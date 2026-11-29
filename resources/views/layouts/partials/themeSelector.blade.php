@@ -28,19 +28,19 @@
                         <img src="{{ asset('img/xiangqiboards/banco-cozy.svg') }}" alt="{{ __("Bàn cờ mặc định") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-default')" />
                     </div>
                 </button>
-                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="ban-co-go" title="{{ __("Gỗ nhạt") }}">
+                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="banco-floral" title="{{ __("Gỗ nhạt") }}">
                     <div class="theme-preview board-preview">
-                        <img src="{{ asset('img/xiangqiboards/ban-co-go.svg') }}" alt="{{ __("Gỗ nhạt") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-wood-light')" />
+                        <img src="{{ asset('img/xiangqiboards/banco-floral.svg') }}" alt="{{ __("Gỗ nhạt") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-wood-light')" />
                     </div>
                 </button>
-                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="wood-board" title="{{ __("Gỗ đậm") }}">
+                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="banco-wood" title="{{ __("Gỗ đậm") }}">
                     <div class="theme-preview board-preview">
-                        <img src="{{ asset('img/xiangqiboards/wood-board.svg') }}" alt="{{ __("Gỗ đậm") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-wood-dark')" />
+                        <img src="{{ asset('img/xiangqiboards/banco-wood.svg') }}" alt="{{ __("Gỗ đậm") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-wood-dark')" />
                     </div>
                 </button>
-                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="banco" title="{{ __("Sáng") }}">
+                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="banco-gold" title="{{ __("Sáng") }}">
                     <div class="theme-preview board-preview">
-                        <img src="{{ asset('img/xiangqiboards/banco.svg') }}" alt="{{ __("Sáng") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-light')" />
+                        <img src="{{ asset('img/xiangqiboards/banco-gold.svg') }}" alt="{{ __("Sáng") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-light')" />
                     </div>
                 </button>
             </div>
@@ -56,6 +56,21 @@
                         <img src="{{ asset('img/xiangqipieces/cozy/rK.svg') }}" alt="{{ __("Quân cờ mặc định") }}" />
                     </div>
                 </button>
+                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="golden" title="{{ __("Cam") }}">
+                    <div class="theme-preview piece-preview">
+                        <img src="{{ asset('img/xiangqipieces/golden/rK.svg') }}" alt="{{ __("Cam") }}" />
+                    </div>
+                </button>
+                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="floral" title="{{ __("Cam") }}">
+                    <div class="theme-preview piece-preview">
+                        <img src="{{ asset('img/xiangqipieces/floral/rK.svg') }}" alt="{{ __("Cam") }}" />
+                    </div>
+                </button>
+                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="wooden" title="{{ __("Vàng đậm") }}">
+                    <div class="theme-preview piece-preview">
+                        <img src="{{ asset('img/xiangqipieces/wooden/rK.svg') }}" alt="{{ __("Vàng đậm") }}" />
+                    </div>
+                </button>
                 <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="tung" title="{{ __("Đặc biệt") }}">
                     <div class="theme-preview piece-preview">
                         <img src="{{ asset('img/xiangqipieces/tung/rK.svg') }}" alt="{{ __("Đặc biệt") }}" />
@@ -69,16 +84,6 @@
                 <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="graphic" title="{{ __("Phương Tây") }}">
                     <div class="theme-preview piece-preview">
                         <img src="{{ asset('img/xiangqipieces/graphic/rK.svg') }}" alt="{{ __("Phương Tây") }}" />
-                    </div>
-                </button>
-                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="co" title="{{ __("Cam") }}">
-                    <div class="theme-preview piece-preview">
-                        <img src="{{ asset('img/xiangqipieces/co/rK.svg') }}" alt="{{ __("Cam") }}" />
-                    </div>
-                </button>
-                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="wikimedia" title="{{ __("Vàng đậm") }}">
-                    <div class="theme-preview piece-preview">
-                        <img src="{{ asset('img/xiangqipieces/wikimedia/rK.svg') }}" alt="{{ __("Vàng đậm") }}" />
                     </div>
                 </button>
                 <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="quan" title="{{ __("Sáng") }}">

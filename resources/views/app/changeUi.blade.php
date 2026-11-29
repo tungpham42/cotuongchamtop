@@ -41,11 +41,9 @@
                                     <label for="board_theme" class="font-weight-bold"><i class="fas fa-chess-board text-muted"></i> {{ __("Bàn cờ") }}</label>
                                     <select data-step="1" data-intro="{{ __("Chọn giao diện bàn cờ") }}" class="form-control form-control-lg @error('board_theme') is-invalid @enderror" name="board_theme" id="board_theme">
                                         <option value="banco-cozy" @if(empty(auth()->user()->board_theme) || auth()->user()->board_theme === 'banco-cozy') selected @endif>{{ __("Bàn cờ mặc định") }}</option>
-                                        <option value="ban-co-go" @if(auth()->user()->board_theme === 'ban-co-go') selected @endif>{{ __("Gỗ nhạt") }}</option>
-                                        <option value="wood-board" @if(auth()->user()->board_theme === 'wood-board') selected @endif>{{ __("Gỗ đậm") }}</option>
-                                        <option value="ban-co" @if(auth()->user()->board_theme === 'ban-co') selected @endif>{{ __("Vàng chói") }}</option>
-                                        <option value="banco" @if(auth()->user()->board_theme === 'banco') selected @endif>{{ __("Sáng") }}</option>
-                                        <option value="chess-board" @if(auth()->user()->board_theme === 'chess-board') selected @endif>{{ __("Cam nhạt") }}</option>
+                                        <option value="banco-floral" @if(auth()->user()->board_theme === 'banco-floral') selected @endif>{{ __("Gỗ nhạt") }}</option>
+                                        <option value="banco-wood" @if(auth()->user()->board_theme === 'banco-wood') selected @endif>{{ __("Gỗ đậm") }}</option>
+                                        <option value="banco-gold" @if(auth()->user()->board_theme === 'banco-gold') selected @endif>{{ __("Sáng") }}</option>
                                     </select>
                                     @error('board_theme')
                                         <span class="invalid-feedback" role="alert">
