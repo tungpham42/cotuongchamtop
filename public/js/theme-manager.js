@@ -1,3 +1,22 @@
+/**
+ * Xiangqi theme manager
+ *
+ * Single source of truth: <html data-board-theme="banco-cozy">
+ *   board SVG  -> {base}/img/xiangqiboards/banco-cozy.svg
+ *   pieces     -> {base}/img/xiangqipieces/cozy/{piece}.svg
+ *
+ * Pieces follow the board: the pairing comes from the theme bundles (the
+ * .theme-bundle buttons in themeSelector, or window.XQ_THEME_BUNDLES =
+ * { 'banco-cozy': 'cozy', ... }) and falls back to stripping the "banco-" prefix.
+ *
+ * Changing the attribute (XQTheme.set(), updateBoardTheme(), or by hand) re-renders
+ * every board on the page. Load this file BEFORE the Xiangqiboard library.
+ */
+
+/* ------------------------------------------------------------------ *
+ * 1. Constructor tracking (unchanged): lets us reach the live game
+ *    board(s) created by page scripts.
+ * ------------------------------------------------------------------ */
 (function setupXiangqiBoardTracking() {
   if (window.__XIANGQI_TRACKER_READY__) {
     return;
@@ -85,113 +104,311 @@
   }
 })();
 
-// Global function to update board theme (propagates to every tracked board instance)
-window.updateBoardTheme = function () {
-  try {
-    let boardTheme = document.getElementById('boardTheme')?.value || 'banco-cozy';
-    let piecesTheme = document.getElementById('piecesTheme')?.value || 'cozy';
+/* ------------------------------------------------------------------ *
+ * 2. Theme engine
+ * ------------------------------------------------------------------ */
+(function (window, document) {
+  'use strict';
 
-    // Lets themes.css colour the notation margin / frame to match the active board
-    document.documentElement.setAttribute('data-board-theme', boardTheme);
-    const piecesUrlRaw = document.getElementById('piecesUrl')?.value || window.location.origin;
-    const baseUrl = piecesUrlRaw.replace(/\/+$/, '');
+  if (window.XQTheme) {
+    return;
+  }
 
-    console.log('Updating board theme:', boardTheme, piecesTheme);
+  const DEFAULT_BOARD = 'banco-cozy';
+  const root = document.documentElement;
 
-    const newBoardTheme = baseUrl + '/img/xiangqiboards/' + boardTheme + '.svg';
-    const newPieceTheme = baseUrl + '/img/xiangqipieces/' + piecesTheme + '/{piece}.svg';
+  // Static grid boards (lists of games / puzzles) that we can safely rebuild.
+  const registry = new Map();
 
-    const store = window.__XIANGQI_BOARD_INSTANCES__ = window.__XIANGQI_BOARD_INSTANCES__ || [];
-    const uniqueBoards = [];
-    const seenBoards = new Set();
+  // Set when a board + pieces pair is NOT a standard bundle (legacy / mixed saved themes).
+  let explicitPair = null;
+  let renderQueued = false;
 
-    const addBoardInstance = instance => {
-      if (!instance || typeof instance !== 'object') {
+  const byId = id => document.getElementById(id);
+  const inputValue = id => {
+    const el = byId(id);
+    return el && el.value ? el.value : '';
+  };
+  const stored = key => {
+    try { return localStorage.getItem(key) || ''; } catch (error) { return ''; }
+  };
+  const baseUrl = () => (inputValue('piecesUrl') || window.location.origin).replace(/\/+$/, '');
+  const instanceStore = () => (window.__XIANGQI_BOARD_INSTANCES__ = window.__XIANGQI_BOARD_INSTANCES__ || []);
+
+  /* ---------- theme resolution ---------- */
+
+  function bundleMap() {
+    const map = Object.assign({}, window.XQ_THEME_BUNDLES || {});
+    document.querySelectorAll('.theme-bundle[data-board][data-pieces]').forEach(btn => {
+      map[btn.dataset.board] = btn.dataset.pieces;
+    });
+    return map;
+  }
+
+  // banco-cozy -> cozy
+  function piecesFor(board) {
+    if (explicitPair && explicitPair.board === board) {
+      return explicitPair.pieces;
+    }
+    return bundleMap()[board] || board.replace(/^banco-/, '');
+  }
+
+  function resolve() {
+    const board = root.getAttribute('data-board-theme')
+      || inputValue('boardTheme')
+      || stored('guest_board_theme')
+      || DEFAULT_BOARD;
+    const pieces = piecesFor(board);
+    const base = baseUrl();
+
+    return {
+      board,
+      pieces,
+      boardTheme: base + '/img/xiangqiboards/' + board + '.svg',
+      pieceTheme: base + '/img/xiangqipieces/' + pieces + '/{piece}.svg'
+    };
+  }
+
+  /* ---------- rendering ---------- */
+
+  function forget(instance) {
+    if (!instance) return;
+    try {
+      if (typeof instance.destroy === 'function') instance.destroy();
+    } catch (error) {
+      console.debug('Board destroy error:', error);
+    }
+    const store = instanceStore();
+    const index = store.indexOf(instance);
+    if (index > -1) store.splice(index, 1);
+  }
+
+  function mount(entry, cfg, key) {
+    const el = byId(entry.id);
+    if (!el || typeof window.Xiangqiboard !== 'function') return null;
+
+    const instance = window.Xiangqiboard(entry.id, Object.assign({}, entry.options, {
+      boardTheme: cfg.boardTheme,
+      pieceTheme: cfg.pieceTheme
+    }));
+
+    if (instance) {
+      instance.__xqManaged = true; // skipped by the "live board" refresh below
+      if (typeof instance.resize === 'function') instance.resize();
+    }
+
+    entry.instance = instance;
+    entry.key = key;
+    return instance;
+  }
+
+  function remount(entry, cfg, key) {
+    const old = entry.instance;
+
+    if (old && typeof old.applyTheme === 'function') {
+      try {
+        old.applyTheme(cfg.boardTheme, cfg.pieceTheme);
+        entry.key = key;
         return;
+      } catch (error) {
+        console.debug('applyTheme failed, rebuilding board:', error);
       }
+    }
 
+    forget(old);
+    const el = byId(entry.id);
+    if (el) el.innerHTML = '';
+    mount(entry, cfg, key);
+  }
+
+  // Boards created by page scripts (game room, etc.): same behaviour as before.
+  function liveInstances() {
+    const seen = new Set();
+    const list = [];
+    const add = instance => {
+      if (!instance || typeof instance !== 'object' || instance.__xqManaged || seen.has(instance)) return;
       if (!instance.__themeTrackerRegistered) {
         instance.__themeTrackerRegistered = true;
-        store.push(instance);
+        instanceStore().push(instance);
       }
+      seen.add(instance);
+      list.push(instance);
+    };
 
-      if (seenBoards.has(instance)) {
+    add(window.board);
+    instanceStore().slice().forEach(add);
+    return list;
+  }
+
+  function refreshLive(instance, cfg) {
+    try {
+      if (typeof instance.applyTheme === 'function') {
+        instance.applyTheme(cfg.boardTheme, cfg.pieceTheme);
+      } else if (instance.config) {
+        instance.config.boardTheme = cfg.boardTheme;
+        instance.config.pieceTheme = cfg.pieceTheme;
+        if (typeof instance.resize === 'function') instance.resize();
+      }
+    } catch (error) {
+      console.log('Board theme update error for instance:', error);
+    }
+  }
+
+  function renderAll() {
+    const cfg = resolve();
+    const key = cfg.board + '|' + cfg.pieces;
+
+    registry.forEach((entry, id) => {
+      if (!byId(id)) {          // card removed from the DOM
+        forget(entry.instance);
+        registry.delete(id);
         return;
       }
+      if (entry.key !== key) remount(entry, cfg, key);
+    });
 
-      seenBoards.add(instance);
-      uniqueBoards.push(instance);
-    };
-
-    if (typeof window.board !== 'undefined' && window.board) {
-      addBoardInstance(window.board);
-    }
-
-    store.forEach(addBoardInstance);
-
-    const refreshInstance = instance => {
-      try {
-        if (typeof instance.applyTheme === 'function') {
-          instance.applyTheme(newBoardTheme, newPieceTheme);
-        } else if (instance.config) {
-          instance.config.boardTheme = newBoardTheme;
-          instance.config.pieceTheme = newPieceTheme;
-          if (typeof instance.resize === 'function') instance.resize();
-        }
-      } catch (instanceError) {
-        console.log('Board theme update error for instance:', instanceError);
-      }
-    };
-
-    if (uniqueBoards.length === 0) {
-      console.log('No Xiangqi boards registered yet; new theme will apply on future boards.');
-    }
-
-    uniqueBoards.forEach(refreshInstance);
-  } catch (error) {
-    console.log('Theme update error:', error);
+    liveInstances().forEach(instance => refreshLive(instance, cfg));
   }
-};
 
-// Simple DOMContentLoaded listener - no observers to avoid conflicts
-document.addEventListener('DOMContentLoaded', function () {
-  console.log('Theme manager loaded');
+  // Coalesces bursts (attribute change + explicit call) into one render.
+  function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    (window.requestAnimationFrame || window.setTimeout)(function () {
+      renderQueued = false;
+      renderAll();
+    });
+  }
 
-  const ensureMainBoardTracked = () => {
-    if (typeof window.board === 'undefined' || !window.board) {
-      return false;
+  /* ---------- public API ---------- */
+
+  function setTheme(board, pieces) {
+    if (!board) return;
+
+    explicitPair = pieces ? { board: board, pieces: pieces } : null;
+    const resolvedPieces = piecesFor(board);
+
+    document.querySelectorAll('#boardTheme').forEach(input => { input.value = board; });
+    document.querySelectorAll('#piecesTheme').forEach(input => { input.value = resolvedPieces; });
+
+    root.setAttribute('data-pieces-theme', resolvedPieces);
+    root.setAttribute('data-board-theme', board); // also wakes the observer below
+    scheduleRender();
+  }
+
+  function createBoard(id, options) {
+    if (typeof options === 'string') options = { position: options };
+
+    const cfg = resolve();
+    const entry = { id: id, options: options || {}, instance: null, key: null };
+    registry.set(id, entry);
+    return mount(entry, cfg, cfg.board + '|' + cfg.pieces);
+  }
+
+  function go(event) {
+    const el = event.currentTarget;
+    const href = el.dataset.xqHref;
+    event.preventDefault();
+    if (!href) return;
+    if (el.dataset.xqTarget === '_blank') {
+      window.open(href, '_blank');
+    } else {
+      window.location.href = href;
     }
+  }
 
-    const store = window.__XIANGQI_BOARD_INSTANCES__ = window.__XIANGQI_BOARD_INSTANCES__ || [];
-    if (!window.board.__themeTrackerRegistered) {
-      window.board.__themeTrackerRegistered = true;
-      store.push(window.board);
-    }
+  function bindLinks(scope) {
+    (scope || document).querySelectorAll('[data-xq-href]:not([data-xq-bound])').forEach(el => {
+      el.setAttribute('data-xq-bound', '1');
+      el.addEventListener('click', go);
+      el.addEventListener('auxclick', go);
+    });
+  }
 
-    return true;
+  /**
+   * Mounts every <div class="xq-grid-board" id data-fen data-orientation> that is not mounted yet,
+   * and wires [data-xq-href] click targets. Safe to call repeatedly.
+   */
+  function mountAll(scope) {
+    bindLinks(scope);
+    if (typeof window.Xiangqiboard !== 'function') return; // library not loaded yet; retried on DOMContentLoaded
+
+    (scope || document).querySelectorAll('.xq-grid-board:not([data-xq-mounted])').forEach(el => {
+      if (!el.id) return;
+      el.setAttribute('data-xq-mounted', '1');
+      createBoard(el.id, {
+        position: el.dataset.fen || 'start',
+        orientation: el.dataset.orientation || 'red'
+      });
+    });
+  }
+
+  window.XQTheme = {
+    set: setTheme,
+    resolve: resolve,
+    refresh: scheduleRender,
+    create: createBoard,
+    mountAll: mountAll
   };
 
-  // Try immediately and again shortly after in case the board initializes late
-  ensureMainBoardTracked();
-  setTimeout(ensureMainBoardTracked, 800);
+  // Backwards compatible entry point (themeSelector / other pages still call it).
+  window.updateBoardTheme = function () {
+    const board = inputValue('boardTheme') || stored('guest_board_theme') || DEFAULT_BOARD;
+    const pieces = inputValue('piecesTheme') || stored('guest_pieces_theme') || null;
+    setTheme(board, pieces);
+  };
 
-  // For guest users, automatically apply localStorage themes
-  const hasGuestBoardTheme = localStorage.getItem('guest_board_theme');
-  const hasGuestPiecesTheme = localStorage.getItem('guest_pieces_theme');
+  /* ---------- reactive part ---------- */
 
-  if (hasGuestBoardTheme || hasGuestPiecesTheme) {
-    console.log('Found guest themes in localStorage, applying...');
-
-    // Update hidden inputs to reflect localStorage values
-    if (hasGuestBoardTheme && document.getElementById('boardTheme')) {
-      document.getElementById('boardTheme').value = hasGuestBoardTheme;
-    }
-
-    if (hasGuestPiecesTheme && document.getElementById('piecesTheme')) {
-      document.getElementById('piecesTheme').value = hasGuestPiecesTheme;
-    }
-
-    // Page scripts initialize the boards before DOMContentLoaded.
-    window.updateBoardTheme();
+  // Anything that changes data-board-theme re-renders the boards.
+  try {
+    new MutationObserver(scheduleRender).observe(root, {
+      attributes: true,
+      attributeFilter: ['data-board-theme']
+    });
+  } catch (error) {
+    console.log('Theme observer error:', error);
   }
-});
+
+  // One debounced resize handler for all grid boards (replaces a $(window).resize per board).
+  let resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      registry.forEach(entry => {
+        if (entry.instance && typeof entry.instance.resize === 'function') entry.instance.resize();
+      });
+    }, 60);
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const ensureMainBoardTracked = () => {
+      if (typeof window.board === 'undefined' || !window.board) {
+        return false;
+      }
+
+      const store = instanceStore();
+      if (!window.board.__themeTrackerRegistered) {
+        window.board.__themeTrackerRegistered = true;
+        store.push(window.board);
+      }
+
+      return true;
+    };
+
+    // Try immediately and again shortly after in case the board initializes late
+    ensureMainBoardTracked();
+    setTimeout(ensureMainBoardTracked, 800);
+
+    // Guest localStorage wins (as before); otherwise use the saved account theme from the hidden inputs.
+    const board = stored('guest_board_theme') || inputValue('boardTheme');
+    const pieces = stored('guest_pieces_theme') || inputValue('piecesTheme');
+    if (board) {
+      setTheme(board, pieces || null);
+    } else {
+      scheduleRender();
+    }
+
+    mountAll();
+  });
+})(window, document);

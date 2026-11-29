@@ -37,16 +37,18 @@
             @foreach($puzzleCollection as $userPuzzle)
             @php
                 $puzzleMd5 = md5($userPuzzle->slug);
+                $puzzleUrl = url('/') . __('/the-co/') . $userPuzzle->slug;
             @endphp
             <div data-likes="{{ $userPuzzle->likes_count }}" data-hard="{{ $userPuzzle->hard_count }}" data-unsolved="{{ $userPuzzle->unsolved_count }}" class="puzzle-div col-xl-4 col-lg-4 col-md-6 col-sm-12 mb-4">
                 <div class="royal-grid-card h-100 d-flex flex-column">
-                    <div class="royal-board-wrapper" style="cursor: pointer;">
-                        <div id="board-{{ $puzzleMd5 }}" style="width: 100%; height: auto;"></div>
+                    <div class="royal-board-wrapper" style="cursor: pointer;" data-xq-href="{{ $puzzleUrl }}">
+                        {{-- Mounted by XQTheme.mountAll(); board + pieces follow <html data-board-theme> --}}
+                        <div id="board-{{ $puzzleMd5 }}" class="xq-grid-board" data-fen="{{ $userPuzzle->fen }}" style="width: 100%; height: auto;"></div>
                     </div>
 
                     <div class="p-3 text-center flex-grow-1 d-flex align-items-center justify-content-center" style="background: linear-gradient(to top, var(--glass-bg-dark), transparent);">
-                        <h5 class="royal-card-title m-0" style="cursor: pointer; font-size: 1.1rem;" data-toggle="tooltip" data-placement="top" title='{{ __("Thế cờ:") }} "{{ $userPuzzle->name }}"'>
-                            <a class="text-reset text-decoration-none" href="{{ url('/') }}{{ __('/the-co/') }}{{ $userPuzzle->slug }}">{{ $userPuzzle->name }}</a>
+                        <h5 class="royal-card-title m-0" style="cursor: pointer; font-size: 1.1rem;" data-xq-href="{{ $puzzleUrl }}" data-toggle="tooltip" data-placement="top" title='{{ __("Thế cờ:") }} "{{ $userPuzzle->name }}"'>
+                            <a class="text-reset text-decoration-none" href="{{ $puzzleUrl }}">{{ $userPuzzle->name }}</a>
                         </h5>
                     </div>
 
@@ -66,22 +68,13 @@
                     </div>
                 </div>
             </div>
-            <script>
-            var board{{ $puzzleMd5 }} = Xiangqiboard('board-{{ $puzzleMd5 }}', '{{ $userPuzzle->fen }}');
-            $('#board-{{ $puzzleMd5 }}').resize();
-            $(window).resize(board{{ $puzzleMd5 }}.resize);
-
-            $('#board-{{ $puzzleMd5 }}').parent().add($('#board-{{ $puzzleMd5 }}').closest('.royal-grid-card').find('h5')).on('click auxclick', function(e){
-                e.preventDefault();
-                window.location.href = '{{ url('/') }}' + '{{ __("/the-co/") }}' + '{{ $userPuzzle->slug }}';
-            });
-            </script>
             @endforeach
 
             {{ $puzzleCollection->links('vendor.pagination.userVi') }}
         </div>
     </div>
 </div>
+<script>window.XQTheme && window.XQTheme.mountAll();</script>
 @endif
 
 <script>

@@ -16,16 +16,18 @@
             {{ $boardCollection->links('vendor.pagination.playedBoardVi') }}
 
             @foreach($boardCollection as $board)
+            @php
+                $route = localized_url('room.watch', ['code' => $board->code]);
+                $orientation = str_contains($board->fen, ' r ') ? 'red' : 'black';
+            @endphp
             <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12 mb-4">
                 <div class="royal-grid-card h-100 d-flex flex-column">
-                    <div class="royal-board-wrapper" style="cursor: pointer;">
-                        <div id="board-{{ $board->code }}" style="width: 100%; height: auto;"></div>
+                    <div class="royal-board-wrapper" style="cursor: pointer;" data-xq-href="{{ $route }}" data-xq-target="_blank">
+                        {{-- Mounted by XQTheme.mountAll(); board + pieces follow <html data-board-theme> --}}
+                        <div id="board-{{ $board->code }}" class="xq-grid-board" data-fen="{{ $board->fen }}" data-orientation="{{ $orientation }}" style="width: 100%; height: auto;"></div>
                     </div>
 
                     <div class="text-center py-2" style="background: linear-gradient(90deg, transparent, var(--glass-bg-red), transparent); border-bottom: 1px solid rgba(212, 175, 55, 0.15);">
-                        @php
-                            $route = localized_url('room.watch', ['code' => $board->code]);
-                        @endphp
                         <a href="{{ $route }}" target="_blank" class="royal-card-title text-decoration-none" style="font-size: 1.1rem; text-transform: none;">{{ $board->name }}</a>
                     </div>
 
@@ -66,24 +68,11 @@
                     </div>
                 </div>
             </div>
-            <script>
-                let board{{ $board->code }}Config = {
-                    position: '{{ $board->fen }}',
-                    orientation: '{{ str_contains($board->fen, ' r ') ? 'red' : 'black' }}'
-                }
-                const board{{ $board->code }} = Xiangqiboard('board-{{ $board->code }}', board{{ $board->code }}Config);
-                board{{ $board->code }}.resize();
-                $(window).resize(board{{ $board->code }}.resize);
-
-                $('#board-{{ $board->code }}').parent().on('click auxclick', function(e){
-                    e.preventDefault();
-                    window.open('{{ $route }}', '_blank');
-                });
-            </script>
             @endforeach
 
             {{ $boardCollection->links('vendor.pagination.playedBoardVi') }}
         </div>
     </div>
 </div>
+<script>window.XQTheme && window.XQTheme.mountAll();</script>
 @endif
