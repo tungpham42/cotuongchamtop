@@ -1,38 +1,43 @@
 <style>
     /* ==========================================================================
-       BOARD CLICK INTERACTION — COZY TEA-HOUSE (honey glow, ember capture, sage dots)
-       Classes toggled by paint(): click-selected, click-target,
-       click-last-from, click-last-to
+       BOARD INTERACTION — themed hover, selection, moves, captures, last move
+       Colours and ornaments come from the --xq-fx-* / --xq-arrow-* tokens in
+       public/css/themes.css, one set per board theme.
+       Classes set by paint(): click-board (on #ban-co), click-movable,
+       click-selected, click-target, click-last-from, click-last-to
+       Layers inside a square: ::before (under the piece) < img < ::after
        ========================================================================== */
     #ban-co .square-2b8ce { pointer-events: auto !important; cursor: pointer; }
+    #ban-co .square-2b8ce.click-target { cursor: pointer !important; }
 
     /* Pieces sit above the halo layers */
     #ban-co .square-2b8ce img {
         position: relative;
         z-index: 2;
-        transition: transform .28s cubic-bezier(.175, .885, .32, 1.275), filter .28s ease;
+        transition: transform .26s cubic-bezier(.34, 1.7, .5, 1), filter .22s ease;
+    }
+    /* Pieces that cannot be played right now keep the normal arrow */
+    #ban-co.click-board .square-2b8ce:not(.click-movable):not(.click-target):not(.click-selected) img {
+        cursor: default !important;
     }
 
-    /* ---------- Last move: soft gold wash (from) + glass tile (to) ---------- */
-    /* No square tile on from/to: only the bead (from) and piece ring (to) remain. */
+    /* ---------- Last move: themed ring (to) + glowing bead (from) ---------- */
     #ban-co .click-last-to img {
         border-radius: 50%;
-        outline: 2.5px solid rgba(255, 200, 97, .95);
+        outline: 2.5px solid var(--xq-fx-main);
         outline-offset: 1px;
-        box-shadow: 0 0 12px rgba(255, 200, 97, .65);
+        box-shadow: 0 0 0 5px rgba(var(--xq-fx-glow-rgb), .28), 0 0 14px rgba(var(--xq-fx-glow-rgb), .85);
     }
-    /* Vacated square: tiny glossy bead */
     #ban-co .click-last-from::after {
         content: '';
-        position: absolute; left: 50%; top: 50%;
-        width: 16%; height: 16%; border-radius: 50%;
-        transform: translate(-50%, -50%);
-        background: radial-gradient(circle at 35% 30%, #fff, rgba(255, 200, 97, .7) 70%);
-        box-shadow: 0 0 8px rgba(255, 200, 97, .8);
+        position: absolute; inset: 39%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #fff, var(--xq-fx-main) 70%);
+        box-shadow: 0 0 0 1.5px var(--xq-fx-deep), 0 0 10px rgba(var(--xq-fx-glow-rgb), .9);
         pointer-events: none; z-index: 3;
     }
 
-    /* ---------- Last move arrow (one arrow, styled for the side that moved): glossy gold glass with ruby trim ---------- */
+    /* ---------- Last move arrow (one arrow, coloured for the side that moved) ---------- */
     #ban-co .click-arrow-layer {
         position: absolute;
         left: 0; top: 0;
@@ -42,7 +47,7 @@
         z-index: 6;
         filter:
             drop-shadow(0 3px 3px rgba(20, 8, 4, .55))
-            drop-shadow(0 0 7px rgba(255, 200, 97, .75));
+            drop-shadow(0 0 7px rgba(var(--xq-fx-glow-rgb), .75));
     }
     #ban-co .click-arrow__inner {
         transform-origin: 0 0;
@@ -51,15 +56,14 @@
             clickArrowPulse 2.2s ease-in-out .35s infinite;
     }
     #ban-co .click-arrow__body {
-        fill: url(#clickArrowGold);
-        stroke: #a8402c;
+        fill: url(#clickArrowRed);
+        stroke: var(--xq-arrow-red-edge);
         stroke-linejoin: round;
         opacity: .93;
     }
-    /* When black made the last move: ink glass with gold trim, so it reads apart from red's gold/ruby arrow */
     #ban-co .click-arrow--black .click-arrow__body {
-        fill: url(#clickArrowInk);
-        stroke: var(--royal-gold, #e0a43a);
+        fill: url(#clickArrowBlack);
+        stroke: var(--xq-arrow-black-edge);
     }
     #ban-co .click-arrow__gloss { fill: rgba(255, 255, 255, .6); }
     #ban-co .click-arrow__rim   { fill: none; stroke: rgba(255, 255, 255, .55); stroke-linejoin: round; }
@@ -73,163 +77,227 @@
         50%      { opacity: .82; }
     }
 
-    /* ---------- Selected piece: lifted, glowing gold halo ---------- */
+    /* ==================== Hover (mouse / trackpad only) ====================
+       Playable piece : jumps up, themed aura spins in, light sweeps across it
+       Other pieces   : a quiet nudge, so "yours to move" is obvious
+       Legal square   : a ghost of the selected piece previews the move
+       Capture        : the ring tightens on the victim
+       Boards without click-board (setup, puzzle editor) treat every piece as playable. */
+    @media (hover: hover) {
+        #ban-co.click-board .square-2b8ce:not(.click-movable):not(.click-target):not(.click-selected):hover img {
+            transform: scale(1.04) !important;
+            filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4)) !important;
+        }
+
+        #ban-co .square-2b8ce.click-movable:not(.click-selected):hover,
+        #ban-co:not(.click-board):not(.pz-armed) .square-2b8ce:not(.pz-selected):has(img):hover {
+            z-index: 5;
+            background: radial-gradient(circle,
+                rgba(var(--xq-fx-glow-rgb), .75) 0%, rgba(var(--xq-fx-glow-rgb), .3) 52%, transparent 74%) !important;
+        }
+        #ban-co .square-2b8ce.click-movable:not(.click-selected):hover img,
+        #ban-co:not(.click-board):not(.pz-armed) .square-2b8ce:not(.pz-selected):hover img {
+            transform: translateY(-7px) scale(1.16) !important;
+            filter:
+                drop-shadow(0 10px 6px rgba(0, 0, 0, .5))
+                drop-shadow(0 0 3px var(--xq-fx-hi))
+                drop-shadow(0 0 11px rgba(var(--xq-fx-glow-rgb), 1))
+                brightness(1.08) !important;
+        }
+        /* Aura: stays on the board while the piece floats above it */
+        #ban-co .square-2b8ce.click-movable:not(.click-selected):hover::before,
+        #ban-co:not(.click-board):not(.pz-armed) .square-2b8ce:not(.pz-selected):has(img):hover::before {
+            content: '';
+            position: absolute; inset: -30%;
+            background: var(--xq-fx-aura) center / contain no-repeat;
+            filter: drop-shadow(0 0 5px rgba(var(--xq-fx-glow-rgb), .9));
+            pointer-events: none; z-index: 1;
+            animation: clickAuraIn .34s cubic-bezier(.34, 1.56, .64, 1) both,
+                       clickSpin 7s linear .34s infinite;
+        }
+        /* Light sweeping across the lifted piece */
+        #ban-co .square-2b8ce.click-movable:not(.click-selected):hover::after,
+        #ban-co:not(.click-board):not(.pz-armed) .square-2b8ce:not(.pz-selected):has(img):hover::after {
+            content: '';
+            position: absolute; inset: 0;
+            border-radius: 50%;
+            transform: translateY(-7px) scale(1.1);
+            background: linear-gradient(115deg,
+                transparent 38%, rgba(255, 255, 255, .75) 50%, transparent 62%) no-repeat;
+            background-size: 260% 100%;
+            mix-blend-mode: soft-light;
+            pointer-events: none; z-index: 3;
+            animation: clickSheen 1.5s ease-in-out infinite;
+        }
+
+        /* Legal empty square: ghost preview inside a spinning aura */
+        #ban-co .square-2b8ce.click-target:not(:has(img)):hover {
+            z-index: 5;
+            background: radial-gradient(circle,
+                rgba(var(--xq-fx-glow-rgb), .65), rgba(var(--xq-fx-glow-rgb), .22) 55%, transparent 76%) !important;
+        }
+        #ban-co .square-2b8ce.click-target:not(:has(img)):hover::before {
+            inset: 0;
+            background: var(--xq-ghost, none) center / contain no-repeat;
+            opacity: .62;
+            filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .4));
+            animation: clickGhost 1.2s ease-in-out infinite;
+            z-index: 2;
+        }
+        #ban-co .square-2b8ce.click-target:not(:has(img)):hover::after {
+            inset: -30%;
+            background-image: var(--xq-fx-aura);
+            filter: drop-shadow(0 0 6px rgba(var(--xq-fx-glow-rgb), 1));
+            animation: clickAuraIn .3s cubic-bezier(.34, 1.56, .64, 1) both,
+                       clickSpin 5s linear .3s infinite;
+        }
+
+        /* Capture: lock on */
+        #ban-co .square-2b8ce.click-target:has(img):hover { z-index: 5; }
+        #ban-co .square-2b8ce.click-target:has(img):hover::after {
+            inset: -8%;
+            filter: drop-shadow(0 0 8px rgba(var(--xq-fx-capture-rgb), 1)) brightness(1.15);
+            animation: clickSpin 1.4s linear infinite;
+        }
+        #ban-co .square-2b8ce.click-target:has(img):hover img {
+            transform: scale(.94);
+            animation: clickShiver .45s ease-in-out infinite;
+        }
+    }
+
+    /* ---------- Selected piece: held up, themed halo + breathing aura ---------- */
     #ban-co .square-2b8ce.click-selected {
-        background:
-            radial-gradient(circle at 50% 50%, rgba(255, 200, 97, .6), rgba(255, 170, 70, .18) 60%, transparent 76%) !important;
+        background: radial-gradient(circle,
+            rgba(var(--xq-fx-glow-rgb), .8) 0%, rgba(var(--xq-fx-glow-rgb), .32) 55%, transparent 76%) !important;
         z-index: 4;
     }
     #ban-co .square-2b8ce.click-selected img,
     #ban-co .square-2b8ce.click-selected:hover img {
-        transform: translateY(-6px) scale(1.12) !important;
+        transform: translateY(-8px) scale(1.18) !important;
         filter:
-            drop-shadow(0 8px 6px rgba(0, 0, 0, .55))
-            drop-shadow(0 0 10px rgba(255, 200, 97, .95)) !important;
+            drop-shadow(0 12px 7px rgba(0, 0, 0, .5))
+            drop-shadow(0 0 3px var(--xq-fx-hi))
+            drop-shadow(0 0 12px rgba(var(--xq-fx-glow-rgb), 1)) !important;
     }
-    @keyframes clickSelectedPulse {
-        0%, 100% { box-shadow: inset 0 0 0 2px var(--royal-gold), inset 0 0 14px rgba(255, 200, 97, .6); }
-        50%      { box-shadow: inset 0 0 0 2px #fff,              inset 0 0 26px rgba(255, 200, 97, .95); }
-    }
-
-    /* ---------- Selected piece: breathing lantern ring under the lifted piece ---------- */
     #ban-co .square-2b8ce.click-selected::before {
         content: '';
-        position: absolute; left: 50%; top: 50%;
-        width: 88%; height: 88%; border-radius: 50%;
-        transform: translate(-50%, -50%);
-        border: 2px solid rgba(255, 226, 160, .9);
-        box-shadow: 0 0 16px rgba(255, 190, 90, .75), inset 0 0 14px rgba(255, 190, 90, .45);
+        position: absolute; inset: -34%;
+        background: var(--xq-fx-aura) center / contain no-repeat;
+        filter: drop-shadow(0 0 7px rgba(var(--xq-fx-glow-rgb), 1));
         pointer-events: none; z-index: 1;
-        animation: clickSelectedBreath 1.9s ease-in-out infinite;
-    }
-    @keyframes clickSelectedBreath {
-        0%, 100% { transform: translate(-50%, -50%) scale(.94); opacity: .75; }
-        50%      { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
+        animation: clickSelectedAura 6s linear infinite;
     }
 
-    /* ---------- Legal move (empty square): warm "honey pearl" + tea-ripple ----------
-       A cream-to-amber glossy pearl with a soft ink halo (readable on any board
-       colour). A gentle ripple ring spreads out from it, like a drop in a teacup.
-       Hovering turns the pearl into a bigger lantern and warms the whole square. */
+    /* ---------- Legal move (empty square): the theme's marker + a ripple ---------- */
     #ban-co .click-target::after {
         content: '';
-        position: absolute; left: 50%; top: 50%;
-        width: 25%; height: 25%; border-radius: 50%;
-        transform: translate(-50%, -50%);
-        background:
-            radial-gradient(circle at 33% 28%, #ffffff 0%, #fff4d9 18%, #ffd47a 52%, #f0a23a 82%, #d9822a 100%);
-        box-shadow:
-            0 0 0 2px rgba(255, 250, 235, .9),
-            0 0 0 4px rgba(90, 38, 18, .38),
-            0 4px 8px rgba(20, 8, 4, .5),
-            0 0 16px 3px rgba(255, 184, 82, .75),
-            inset 0 -3px 5px rgba(160, 80, 20, .35);
+        position: absolute; inset: 26%;
+        background: var(--xq-fx-mark) center / contain no-repeat;
+        filter:
+            drop-shadow(0 3px 3px rgba(20, 8, 4, .45))
+            drop-shadow(0 0 6px rgba(var(--xq-fx-glow-rgb), .95));
         pointer-events: none; z-index: 3;
-        animation: clickOrbIn .38s cubic-bezier(.34, 1.56, .64, 1) both,
-                   clickOrbBreath 2.2s ease-in-out .4s infinite;
+        animation: clickMarkIn .38s cubic-bezier(.34, 1.56, .64, 1) both,
+                   clickMarkBreath 2.2s ease-in-out .4s infinite;
     }
     #ban-co .click-target::before {
         content: '';
-        position: absolute; left: 50%; top: 50%;
-        width: 25%; height: 25%; border-radius: 50%;
-        transform: translate(-50%, -50%);
-        border: 2px solid rgba(255, 206, 120, .85);
+        position: absolute; inset: 31%;
+        border-radius: 50%;
+        border: 2px solid var(--xq-fx-main);
+        opacity: 0;
         pointer-events: none; z-index: 2;
         animation: clickRipple 2.2s ease-out .4s infinite;
     }
-    /* Tiny cascade so the dots "bloom" across the board instead of all at once */
+    /* Tiny cascade so the markers "bloom" across the board instead of all at once */
     #ban-co .click-target:nth-child(2n)::after { animation-delay: .04s, .44s; }
     #ban-co .click-target:nth-child(3n)::after { animation-delay: .08s, .48s; }
     #ban-co .click-target:nth-child(5n)::after { animation-delay: .12s, .52s; }
 
-    #ban-co .click-target:not(:has(img)):hover {
-        background: radial-gradient(circle, rgba(255, 190, 90, .5), rgba(255, 170, 70, .16) 55%, transparent 78%) !important;
-    }
-    #ban-co .click-target:not(:has(img)):hover::after {
-        width: 40%; height: 40%;
-        transition: width .22s cubic-bezier(.34, 1.56, .64, 1), height .22s cubic-bezier(.34, 1.56, .64, 1);
-        box-shadow:
-            0 0 0 2px #fff,
-            0 0 0 4px rgba(90, 38, 18, .4),
-            0 6px 12px rgba(20, 8, 4, .55),
-            0 0 26px 7px rgba(255, 184, 82, .95),
-            inset 0 -3px 5px rgba(160, 80, 20, .35);
-    }
-    #ban-co .click-target:not(:has(img)):hover::before { animation-duration: 1.1s; }
-
-    /* ---------- Capture (square holds an enemy piece): ember ring + warm glow ----------
-       A soft terracotta glow pools under the piece and a honey/ember ring turns
-       around it, so "you can take this" reads differently from "you can go here". */
+    /* ---------- Capture (square holds an enemy piece): turning lock-on ring ---------- */
     #ban-co .click-target:has(img)::before {
-        content: '';
-        position: absolute; left: 50%; top: 50%;
-        width: 96%; height: 96%; border-radius: 50%;
-        transform: translate(-50%, -50%);
-        background: radial-gradient(circle, rgba(255, 120, 70, .55), rgba(238, 100, 60, .25) 55%, transparent 74%);
+        inset: -4%;
         border: 0;
-        animation: clickEmberBreath 1.4s ease-in-out infinite;
-        pointer-events: none; z-index: 1;
+        opacity: 1;
+        background: radial-gradient(circle,
+            rgba(var(--xq-fx-capture-rgb), .75), rgba(var(--xq-fx-capture-rgb), .35) 58%, transparent 74%);
+        animation: clickEmberBreath 1.2s ease-in-out infinite;
+        z-index: 1;
     }
     #ban-co .click-target:has(img)::after {
-        width: 94%; height: 94%;
-        background: conic-gradient(from 0deg, #ff8a4c, #ffe3a0, #ee5a3c, #ffc861, #ff8a4c);
-            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-            mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-        box-shadow:
-            0 0 0 1px rgba(90, 38, 18, .35),
-            0 0 16px rgba(255, 120, 70, .9),
-            inset 0 0 14px rgba(255, 120, 70, .55);
+        inset: -17%;
+        background-image: var(--xq-fx-lock);
+        filter: drop-shadow(0 0 6px rgba(var(--xq-fx-capture-rgb), .95));
         animation: clickRingIn .34s cubic-bezier(.34, 1.56, .64, 1) both,
-                   clickRingSpin 4s linear .35s infinite;
+                   clickSpin 6s linear .34s infinite;
     }
     #ban-co .click-target:has(img) img {
-        filter: drop-shadow(0 0 9px rgba(255, 138, 76, .95));
+        filter: drop-shadow(0 0 9px rgba(var(--xq-fx-capture-rgb), 1));
     }
-    #ban-co .click-target:has(img):hover::after { filter: brightness(1.15); }
 
-    @keyframes clickOrbIn {
-        from { transform: translate(-50%, -50%) scale(0); opacity: 0; }
-        to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    @keyframes clickSpin { to { transform: rotate(360deg); } }
+    @keyframes clickAuraIn {
+        from { transform: scale(.5) rotate(-120deg); opacity: 0; }
+        to   { transform: scale(1) rotate(0deg); opacity: 1; }
     }
-    @keyframes clickOrbBreath {
-        0%, 100% { transform: translate(-50%, -50%) scale(1); }
-        50%      { transform: translate(-50%, -50%) scale(1.14); }
+    @keyframes clickSheen {
+        from { background-position: 120% 0; }
+        to   { background-position: -20% 0; }
+    }
+    @keyframes clickGhost {
+        0%, 100% { transform: translateY(-3px) scale(1); }
+        50%      { transform: translateY(-7px) scale(1.06); }
+    }
+    @keyframes clickShiver {
+        0%, 100% { translate: 0 0; }
+        25%      { translate: -1.5px 0; }
+        75%      { translate: 1.5px 0; }
+    }
+    @keyframes clickSelectedAura {
+        0%        { transform: rotate(0deg)   scale(.94); }
+        25%       { transform: rotate(90deg)  scale(1.05); }
+        50%       { transform: rotate(180deg) scale(.94); }
+        75%       { transform: rotate(270deg) scale(1.05); }
+        100%      { transform: rotate(360deg) scale(.94); }
+    }
+    @keyframes clickMarkIn {
+        from { transform: scale(0) rotate(-90deg); opacity: 0; }
+        to   { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes clickMarkBreath {
+        0%, 100% { transform: scale(1); }
+        50%      { transform: scale(1.16); }
     }
     @keyframes clickRipple {
-        0%   { transform: translate(-50%, -50%) scale(1);   opacity: .85; }
-        100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+        0%   { transform: scale(1);   opacity: .85; }
+        100% { transform: scale(2.5); opacity: 0; }
     }
     @keyframes clickEmberBreath {
-        0%, 100% { opacity: .7; }
+        0%, 100% { opacity: .65; }
         50%      { opacity: 1; }
     }
     @keyframes clickRingIn {
-        from { transform: translate(-50%, -50%) scale(.4); opacity: 0; }
-        to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-    }
-    @keyframes clickRingSpin {
-        to { transform: translate(-50%, -50%) rotate(360deg); }
+        from { transform: scale(1.5) rotate(-90deg); opacity: 0; }
+        to   { transform: scale(1) rotate(0deg); opacity: 1; }
     }
 
     /* Existing highlight helpers stay neutral */
     #ban-co .highlight-red, #ban-co .highlight-black { background: transparent !important; box-shadow: none !important; }
 
-    @media (prefers-reduced-motion: reduce) {
-        #ban-co .click-selected,
-        #ban-co .click-selected::before,
-        #ban-co .click-target::before,
-        #ban-co .click-target::after,
-        #ban-co .click-target:has(img)::before,
-        #ban-co .click-target:has(img)::after,
-        #ban-co .click-arrow__inner { animation: none !important; }
-        #ban-co .square-2b8ce img { transition: none; }
-    }
     #ban-co .square-2b8ce.last-move-from {
         background: none !important;
     }
     #ban-co .square-2b8ce.last-move-to {
         box-shadow: none !important;
         background: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #ban-co .square-2b8ce::before,
+        #ban-co .square-2b8ce::after,
+        #ban-co .square-2b8ce img,
+        #ban-co .click-arrow__inner { animation: none !important; }
+        #ban-co .square-2b8ce img { transition: none; }
     }
 </style>
 <script>
@@ -245,6 +313,7 @@ window.initBoardClickInteraction = function (board, game, config) {
             image.src = pieceTheme.replace('{piece}', image.dataset.piece);
         });
         captured?.update();
+        paint();
     };
     let captured = null;
     // Render once, then slide the actual destination image. No flying clones.
@@ -294,6 +363,8 @@ window.initBoardClickInteraction = function (board, game, config) {
     };
     let selected = null;
     let selectedFen = null;
+    let hovered = null;
+    element.classList.add('click-board');
     function square(name) { return element.querySelector('.square-' + name); }
 
     /* ---------- Last-move arrow (SVG overlay) ---------- */
@@ -308,16 +379,15 @@ window.initBoardClickInteraction = function (board, game, config) {
         arrowLayer.setAttribute('aria-hidden', 'true');
         arrowLayer.innerHTML =
             '<defs>' +
-              '<linearGradient id="clickArrowGold" x1="0" y1="0" x2="0" y2="1">' +
-                '<stop offset="0" stop-color="#fff1d6"/>' +
-                '<stop offset=".35" stop-color="#ffc861"/>' +
-                '<stop offset=".78" stop-color="#e8a93f"/>' +
-                '<stop offset="1" stop-color="#d9962e"/>' +
+              '<linearGradient id="clickArrowRed" x1="0" y1="0" x2="0" y2="1">' +
+                '<stop offset="0" style="stop-color: var(--xq-arrow-red-1)"/>' +
+                '<stop offset=".45" style="stop-color: var(--xq-arrow-red-2)"/>' +
+                '<stop offset="1" style="stop-color: var(--xq-arrow-red-3)"/>' +
               '</linearGradient>' +
-              '<linearGradient id="clickArrowInk" x1="0" y1="0" x2="0" y2="1">' +
-                '<stop offset="0" stop-color="#b79a86"/>' +
-                '<stop offset=".4" stop-color="#6b4533"/>' +
-                '<stop offset="1" stop-color="#2a150e"/>' +
+              '<linearGradient id="clickArrowBlack" x1="0" y1="0" x2="0" y2="1">' +
+                '<stop offset="0" style="stop-color: var(--xq-arrow-black-1)"/>' +
+                '<stop offset=".45" style="stop-color: var(--xq-arrow-black-2)"/>' +
+                '<stop offset="1" style="stop-color: var(--xq-arrow-black-3)"/>' +
               '</linearGradient>' +
             '</defs>';
         element.appendChild(arrowLayer);
@@ -435,6 +505,22 @@ window.initBoardClickInteraction = function (board, game, config) {
         layer.appendChild(arrowGroup(g, last.color));
     }
 
+    // Same rule as the click handler: may this piece be picked up right now?
+    function canPick(name) {
+        if (board.isReviewing || config.clickMovesEnabled === false) return false;
+        const position = board.position();
+        const piece = position[name];
+        return !!piece
+            && (!config.onDragStart || config.onDragStart(name, piece, position, board.orientation()) !== false)
+            && game.moves({ square: name, verbose: true }).length > 0;
+    }
+
+    // Checked on hover so it follows turn changes without needing a repaint.
+    function markMovable() {
+        element.querySelectorAll('.click-movable').forEach(el => el.classList.remove('click-movable'));
+        if (hovered && canPick(hovered)) square(hovered)?.classList.add('click-movable');
+    }
+
     function paint() {
         captured?.update();
         if (board.isReviewing || selectedFen !== game.fen()) selected = null;
@@ -449,6 +535,11 @@ window.initBoardClickInteraction = function (board, game, config) {
         } else {
             clearArrow();
         }
+        markMovable();
+        // The selected piece's image, previewed on the hovered destination.
+        const ghost = selected && square(selected)?.querySelector('img');
+        if (ghost) element.style.setProperty('--xq-ghost', `url("${ghost.src}")`);
+        else element.style.removeProperty('--xq-ghost');
         if (selected) {
             square(selected)?.classList.add('click-selected');
             game.moves({ square: selected, verbose: true }).forEach(move => {
@@ -480,14 +571,20 @@ window.initBoardClickInteraction = function (board, game, config) {
             }
         }
         selected = null;
-        const position = board.position();
-        const piece = position[target];
-        if (piece && (!config.onDragStart || config.onDragStart(target, piece, position, board.orientation()) !== false)
-            && game.moves({ square: target, verbose: true }).length) {
+        if (canPick(target)) {
             selected = target;
             selectedFen = game.fen();
         }
         paint();
+    });
+    element.addEventListener('pointerover', function (event) {
+        const cell = event.target.closest('[data-square]');
+        hovered = cell ? cell.dataset.square : null;
+        markMovable();
+    });
+    element.addEventListener('pointerleave', function () {
+        hovered = null;
+        markMovable();
     });
     // Ignore mutations caused by the arrow overlay itself, otherwise drawing loops forever.
     new MutationObserver(mutations => {

@@ -81,104 +81,90 @@
         }
         #ban-co .square-2b8ce img { position: relative; z-index: 2; }
 
-        /* ---------- Selected piece (board square or tray): honey halo, lifted ---------- */
+        /* Colours and ornaments: --xq-fx-* tokens in public/css/themes.css.
+           Hover on a board piece comes from boardClickInteraction. */
+
+        /* ---------- Tray piece hover: pop up with a themed glow ---------- */
+        @media (hover: hover) {
+            #ban-co [class*="spare-pieces"] img[data-piece]:not(.pz-selected):hover {
+                transform: translateY(-7px) scale(1.18) rotate(-4deg);
+                filter:
+                    drop-shadow(0 9px 6px rgba(0, 0, 0, .5))
+                    drop-shadow(0 0 3px var(--xq-fx-hi))
+                    drop-shadow(0 0 11px rgba(var(--xq-fx-glow-rgb), 1));
+            }
+        }
+
+        /* ---------- Selected piece (board square or tray): themed halo, lifted ---------- */
         #ban-co .square-2b8ce.pz-selected {
-            background:
-                radial-gradient(circle at 50% 50%, rgba(255, 200, 97, .6), rgba(255, 170, 70, .18) 60%, transparent 76%) !important;
+            background: radial-gradient(circle,
+                rgba(var(--xq-fx-glow-rgb), .8) 0%, rgba(var(--xq-fx-glow-rgb), .32) 55%, transparent 76%) !important;
             z-index: 4;
+        }
+        #ban-co .square-2b8ce.pz-selected::before {
+            content: '';
+            position: absolute; inset: -34%;
+            background: var(--xq-fx-aura) center / contain no-repeat;
+            pointer-events: none; z-index: 1;
+            animation: pzSpin 6s linear infinite;
         }
         #ban-co .square-2b8ce.pz-selected img,
         #ban-co img[data-piece].pz-selected {
-            transform: translateY(-6px) scale(1.12);
+            transform: translateY(-8px) scale(1.18);
             filter:
-                drop-shadow(0 8px 6px rgba(0, 0, 0, .55))
-                drop-shadow(0 0 10px rgba(255, 200, 97, .95));
+                drop-shadow(0 12px 7px rgba(0, 0, 0, .5))
+                drop-shadow(0 0 3px var(--xq-fx-hi))
+                drop-shadow(0 0 12px rgba(var(--xq-fx-glow-rgb), 1));
         }
 
-        /* ---------- Drop preview (empty square): warm honey pearl + tea-ripple ---------- */
-        #ban-co.pz-armed .square-2b8ce:hover::after {
+        /* ---------- Drop preview (empty square): themed marker inside a spinning aura ---------- */
+        #ban-co.pz-armed .square-2b8ce:not(.pz-selected):hover {
+            z-index: 5;
+            background: radial-gradient(circle,
+                rgba(var(--xq-fx-glow-rgb), .65), rgba(var(--xq-fx-glow-rgb), .22) 55%, transparent 76%) !important;
+        }
+        #ban-co.pz-armed .square-2b8ce:not(.pz-selected):hover::after {
             content: '';
-            position: absolute; left: 50%; top: 50%;
-            width: 38%; height: 38%; border-radius: 50%;
-            transform: translate(-50%, -50%);
-            background:
-                radial-gradient(circle at 33% 28%, #ffffff 0%, #fff4d9 18%, #ffd47a 52%, #f0a23a 82%, #d9822a 100%);
-            box-shadow:
-                0 0 0 2px #fff,
-                0 0 0 4px rgba(90, 38, 18, .4),
-                0 6px 12px rgba(20, 8, 4, .55),
-                0 0 26px 7px rgba(255, 184, 82, .95),
-                inset 0 -3px 5px rgba(160, 80, 20, .35);
+            position: absolute; inset: 23%;
+            background: var(--xq-fx-mark) center / contain no-repeat;
+            filter: drop-shadow(0 0 7px rgba(var(--xq-fx-glow-rgb), 1));
             pointer-events: none; z-index: 3;
-            animation: pzOrbIn .38s cubic-bezier(.34, 1.56, .64, 1) both,
-                       pzOrbBreath 2.2s ease-in-out .4s infinite;
+            animation: pzPop .38s cubic-bezier(.34, 1.56, .64, 1) both;
         }
-        #ban-co.pz-armed .square-2b8ce:hover::before {
+        #ban-co.pz-armed .square-2b8ce:not(.pz-selected):hover::before {
             content: '';
-            position: absolute; left: 50%; top: 50%;
-            width: 38%; height: 38%; border-radius: 50%;
-            transform: translate(-50%, -50%);
-            border: 2px solid rgba(255, 206, 120, .85);
-            pointer-events: none; z-index: 2;
-            animation: pzRipple 1.2s ease-out infinite;
-        }
-        #ban-co.pz-armed .square-2b8ce:not(:has(img)):hover {
-            background: radial-gradient(circle, rgba(255, 190, 90, .5), rgba(255, 170, 70, .16) 55%, transparent 78%) !important;
+            position: absolute; inset: -30%;
+            background: var(--xq-fx-aura) center / contain no-repeat;
+            pointer-events: none; z-index: 1;
+            animation: pzSpin 5s linear infinite;
         }
 
-        /* ---------- Drop preview (occupied square, will be replaced): ember ring ---------- */
-        #ban-co.pz-armed .square-2b8ce:hover:has(img)::before {
-            width: 96%; height: 96%;
-            background: radial-gradient(circle, rgba(255, 120, 70, .55), rgba(238, 100, 60, .25) 55%, transparent 74%);
-            border: 0;
-            animation: pzEmber 1.4s ease-in-out infinite;
-            z-index: 1;
+        /* ---------- Drop preview (occupied square, will be replaced): lock-on ring ---------- */
+        #ban-co.pz-armed .square-2b8ce:not(.pz-selected):hover:has(img) {
+            background: radial-gradient(circle,
+                rgba(var(--xq-fx-capture-rgb), .75), rgba(var(--xq-fx-capture-rgb), .3) 58%, transparent 74%) !important;
         }
-        #ban-co.pz-armed .square-2b8ce:hover:has(img)::after {
-            width: 94%; height: 94%;
-            background: conic-gradient(from 0deg, #ff8a4c, #ffe3a0, #ee5a3c, #ffc861, #ff8a4c);
-                -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-                mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-            box-shadow:
-                0 0 0 1px rgba(90, 38, 18, .35),
-                0 0 16px rgba(255, 120, 70, .9),
-                inset 0 0 14px rgba(255, 120, 70, .55);
-            animation: pzRingIn .34s cubic-bezier(.34, 1.56, .64, 1) both,
-                       pzRingSpin 4s linear .35s infinite;
+        #ban-co.pz-armed .square-2b8ce:not(.pz-selected):hover:has(img)::before { content: none; }
+        #ban-co.pz-armed .square-2b8ce:not(.pz-selected):hover:has(img)::after {
+            inset: -17%;
+            background-image: var(--xq-fx-lock);
+            filter: drop-shadow(0 0 7px rgba(var(--xq-fx-capture-rgb), 1));
+            animation: pzSpin 2s linear infinite;
         }
-        #ban-co.pz-armed .square-2b8ce:hover:has(img) img {
-            filter: drop-shadow(0 0 9px rgba(255, 138, 76, .95));
+        #ban-co.pz-armed .square-2b8ce:not(.pz-selected):hover:has(img) img {
+            transform: scale(.92);
+            filter: drop-shadow(0 0 9px rgba(var(--xq-fx-capture-rgb), 1));
         }
 
-        @keyframes pzOrbIn {
-            from { transform: translate(-50%, -50%) scale(0); opacity: 0; }
-            to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        @keyframes pzPop {
+            from { transform: scale(0) rotate(-90deg); opacity: 0; }
+            to   { transform: scale(1) rotate(0deg); opacity: 1; }
         }
-        @keyframes pzOrbBreath {
-            0%, 100% { transform: translate(-50%, -50%) scale(1); }
-            50%      { transform: translate(-50%, -50%) scale(1.12); }
-        }
-        @keyframes pzRipple {
-            0%   { transform: translate(-50%, -50%) scale(1);   opacity: .85; }
-            100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
-        }
-        @keyframes pzEmber {
-            0%, 100% { opacity: .7; }
-            50%      { opacity: 1; }
-        }
-        @keyframes pzRingIn {
-            from { transform: translate(-50%, -50%) scale(.4); opacity: 0; }
-            to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-        }
-        @keyframes pzRingSpin {
-            to { transform: translate(-50%, -50%) rotate(360deg); }
-        }
+        @keyframes pzSpin { to { transform: rotate(360deg); } }
 
         @media (prefers-reduced-motion: reduce) {
-            #ban-co.pz-armed .square-2b8ce:hover::before,
-            #ban-co.pz-armed .square-2b8ce:hover::after,
-            #ban-co.pz-armed .square-2b8ce:hover:has(img)::before,
-            #ban-co.pz-armed .square-2b8ce:hover:has(img)::after { animation: none !important; }
+            #ban-co .square-2b8ce::before,
+            #ban-co .square-2b8ce::after { animation: none !important; }
             #ban-co img[data-piece] { transition: none; }
         }
     </style>

@@ -8,13 +8,12 @@
 @include('common.head')
 
 <style>
-    /* Keep the board plain while pointing, selecting and moving pieces. */
+    /* The board itself stays still; piece effects live in boardClickInteraction. */
     #ban-co, #ban-co:hover, #ban-co:active, #ban-co:focus-within {
         transform: none !important;
         scale: none !important;
         transition: none !important;
     }
-    #ban-co .square-2b8ce:hover img { filter: none !important; transform: none !important; }
     #ban-co .highlight1-e13fc,
     #ban-co .highlight2-e0a03 { box-shadow: none !important; background: transparent !important; }
 </style>

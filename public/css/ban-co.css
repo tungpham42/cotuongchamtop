@@ -126,9 +126,7 @@ img.piece-1e8b9 {
 #ban-co .square-2b8ce:hover {
     z-index: 2;
 }
-#ban-co .square-2b8ce:hover img {
-    filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.8));
-}
+/* Piece hover effects: layouts/partials/boardClickInteraction.blade.php */
 
 /* Coordinate notation */
 #ban-co .notation-8c7a2 {
