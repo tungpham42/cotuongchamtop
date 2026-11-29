@@ -70,48 +70,51 @@
 
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     const toggleBtn = document.getElementById('theme-toggle-btn');
-    const panel = document.querySelector('.theme-selector-panel');
+    const panel = document.getElementById('theme-selector-panel');
+    if (!toggleBtn || !panel) return;
 
-    // 1. Establish user context using Blade injection
-    const isAuthenticated = {{ auth()->check() ? 'true' : 'false' }};
+    const isAuthenticated = @json(auth()->check());
+    const DEFAULT_BUNDLE = @json($defaultBundleKey);
+    const I18N = {
+        apply: @json(__('Áp dụng Theme')),
+        applied: @json(__('Đã áp dụng')),
+        notSaved: @json(__('Đã áp dụng trên máy này; chưa lưu tài khoản'))
+    };
 
-    // Panel visibility (keeps aria-expanded truthful for assistive tech)
+    const storageGet = key => { try { return localStorage.getItem(key); } catch (err) { return null; } };
+    const storageSet = (key, value) => { try { localStorage.setItem(key, value); } catch (err) {} };
+
+    /* ---------------------------------------------------------------- Panel */
     function setPanelOpen(open) {
         panel.classList.toggle('show', open);
         toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 
-    toggleBtn.addEventListener('click', function(e) {
+    toggleBtn.addEventListener('click', e => {
         e.stopPropagation();
         setPanelOpen(!panel.classList.contains('show'));
     });
 
-    // Close panel when clicking outside
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('.theme-selector-wrapper')) {
-            setPanelOpen(false);
-        }
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.theme-selector-wrapper')) setPanelOpen(false);
     });
 
-    // Escape closes the panel and returns focus to its button
-    document.addEventListener('keydown', function(e) {
+    document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && panel.classList.contains('show')) {
             setPanelOpen(false);
             toggleBtn.focus();
         }
     });
 
-    // ---- Appearance (Sáng / Tối) -------------------------------------------
-    // One preference, shared with the header switch: <html data-theme> + localStorage "xq-theme".
-    // When the header switch is on the page we click it (single source of truth: it also animates,
-    // updates <meta theme-color> and syncs other tabs). On layouts without a header we do the same ourselves.
+    /* ------------------------------------------- Appearance (light / dark) */
+    // Shares the "xq-theme" preference with the header switch (#czThemeToggle).
     const MODE_KEY = 'xq-theme';
+    const MODE_COLORS = { dark: '#7a291c', light: '#b4472f' };
     const rootEl = document.documentElement;
     const modeGroup = document.querySelector('.ts-mode');
     const modeBtns = Array.from(document.querySelectorAll('.ts-mode-btn'));
-    const MODE_COLORS = { dark: '#7a291c', light: '#b4472f' };
 
     const currentMode = () => rootEl.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
 
@@ -120,7 +123,7 @@ document.addEventListener('DOMContentLoaded', function() {
         modeBtns.forEach(btn => {
             const on = btn.dataset.mode === mode;
             btn.setAttribute('aria-checked', on ? 'true' : 'false');
-            btn.tabIndex = on ? 0 : -1; // roving tabindex for the radio group
+            btn.tabIndex = on ? 0 : -1;
         });
     }
 
@@ -135,22 +138,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         rootEl.classList.add('theme-switching');
-        window.setTimeout(() => rootEl.classList.remove('theme-switching'), 450);
+        setTimeout(() => rootEl.classList.remove('theme-switching'), 450);
         rootEl.setAttribute('data-theme', mode);
         const metaColor = document.querySelector('meta[name="theme-color"]');
         if (metaColor) metaColor.setAttribute('content', MODE_COLORS[mode]);
-        try { localStorage.setItem(MODE_KEY, mode); } catch (err) {}
+        storageSet(MODE_KEY, mode);
         document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: mode } }));
     }
 
-    modeBtns.forEach(btn => {
-        btn.addEventListener('click', () => setMode(btn.dataset.mode));
-    });
+    modeBtns.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
 
     if (modeGroup) {
-        modeGroup.addEventListener('keydown', function(e) {
-            const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-            if (!keys.includes(e.key)) return;
+        modeGroup.addEventListener('keydown', e => {
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
             e.preventDefault();
             const next = modeBtns.find(b => b.dataset.mode !== currentMode());
             if (next) { setMode(next.dataset.mode); next.focus(); }
@@ -158,34 +158,86 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     document.addEventListener('themechange', syncMode);
-    // Layouts without the header switch still follow other tabs.
-    window.addEventListener('storage', function(e) {
-        if (e.key === MODE_KEY && (e.newValue === 'light' || e.newValue === 'dark') && !document.getElementById('czThemeToggle')) {
+    window.addEventListener('storage', e => {
+        if (e.key === MODE_KEY && (e.newValue === 'light' || e.newValue === 'dark')
+            && !document.getElementById('czThemeToggle')) {
             rootEl.setAttribute('data-theme', e.newValue);
             syncMode();
         }
     });
     syncMode();
 
-    // ---- Theme bundles (board + pieces) -------------------------------------
-    // Persistence is unchanged (hidden inputs / user columns / guest localStorage keys),
-    // so the backend and theme-manager.js keep working with a board + pieces pair.
+    /* ------------------------------------------ Live board / pieces update */
+    // Pages are not guaranteed to define window.updateBoardTheme() (the puzzle page does not),
+    // so the selector must not depend on it. Order of work:
+    //   1. publish the new theme (window.XQ_THEME + "xqthemechange" event),
+    //   2. call window.updateBoardTheme() if the page provides one,
+    //   3. otherwise rewrite the board / piece asset URLs already in the DOM.
+    const BOARD_RE = /(\/xiangqiboards\/)[^\/."')\s]+/g;
+    const PIECES_RE = /(\/xiangqipieces\/)[^\/"')\s]+/g;
+
+    function retargetAssets(theme) {
+        const roots = document.querySelectorAll('#ban-co, .board-1ef78, [class*="spare-pieces"]');
+        const touched = new Set();
+
+        roots.forEach(root => {
+            [root, ...root.querySelectorAll('*')].forEach(el => {
+                if (touched.has(el)) return;
+                touched.add(el);
+
+                if (el.tagName === 'IMG') {
+                    const src = el.getAttribute('src') || '';
+                    const next = src.replace(PIECES_RE, '$1' + theme.pieces).replace(BOARD_RE, '$1' + theme.board);
+                    if (next !== src) el.setAttribute('src', next);
+                }
+
+                const bg = getComputedStyle(el).backgroundImage;
+                if (bg && bg !== 'none' && (bg.includes('/xiangqiboards/') || bg.includes('/xiangqipieces/'))) {
+                    const next = bg.replace(BOARD_RE, '$1' + theme.board).replace(PIECES_RE, '$1' + theme.pieces);
+                    if (next !== bg) el.style.backgroundImage = next;
+                }
+            });
+        });
+    }
+
+    let observer = null;
+    function watchBoard(theme) {
+        // The board library re-renders pieces on resize / flip / move using its own (old) theme,
+        // so re-apply ours whenever the DOM changes. Only mismatching URLs are rewritten, so no loop.
+        const host = document.getElementById('ban-co');
+        if (!host) return;
+        if (observer) observer.disconnect();
+        let queued = false;
+        observer = new MutationObserver(() => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; retargetAssets(theme); });
+        });
+        observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    }
+
+    function applyLiveTheme(board, pieces) {
+        const theme = { ...(window.XQ_THEME || {}), board, pieces };
+        window.XQ_THEME = theme;
+
+        document.dispatchEvent(new CustomEvent('xqthemechange', { detail: theme }));
+
+        if (typeof window.updateBoardTheme === 'function') {
+            try { window.updateBoardTheme(); } catch (err) { console.error('updateBoardTheme failed', err); }
+        }
+        retargetAssets(theme); // also runs when updateBoardTheme exists but does nothing on this page
+        watchBoard(theme);
+    }
+
+    /* --------------------------------------------------- Theme bundles */
     const bundleBtns = Array.from(document.querySelectorAll('.theme-bundle'));
-    const DEFAULT_BUNDLE = @json($defaultBundleKey);
-    const I18N = {
-        apply: @json(__('Áp dụng Theme')),
-        applied: @json(__('Đã áp dụng')),
-        notSaved: @json(__('Đã áp dụng trên máy này; chưa lưu tài khoản'))
-    };
+    const applyBtn = document.getElementById('apply-theme-btn');
+    const themeForm = document.getElementById('theme-apply-form');
 
-    const storageGet = key => { try { return localStorage.getItem(key); } catch (err) { return null; } };
-    const storageSet = (key, value) => { try { localStorage.setItem(key, value); } catch (err) {} };
-
-    // Which bundle matches a board + pieces pair? (null for legacy / mixed pairs)
-    function findBundle(board, pieces) {
+    const findBundle = (board, pieces) => {
         const match = bundleBtns.find(b => b.dataset.board === board && b.dataset.pieces === pieces);
         return match ? match.dataset.bundle : null;
-    }
+    };
 
     function setActiveBundle(key) {
         bundleBtns.forEach(btn => {
@@ -197,63 +249,70 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const activeBundleBtn = () => bundleBtns.find(b => b.classList.contains('active'));
 
-    // Initial state: the theme resolved in <head> (common/themeBoot)
-    const activeTheme = window.XQ_THEME || {};
-    setActiveBundle(findBundle(activeTheme.board, activeTheme.pieces));
+    function setApplyState(state) {
+        if (!applyBtn) return;
+        const states = {
+            pending: { cls: 'btn-primary', html: '<i class="fas fa-circle"></i> ' + I18N.apply, disabled: false },
+            done:    { cls: 'btn-success', html: '<i class="fas fa-check"></i> ' + I18N.applied, disabled: false },
+            unsaved: { cls: 'btn-warning', html: I18N.notSaved, disabled: false },
+            saving:  { cls: 'btn-success', html: '<i class="fas fa-check"></i> ' + I18N.applied, disabled: true }
+        };
+        const s = states[state];
+        applyBtn.classList.remove('btn-danger', 'btn-primary', 'btn-success', 'btn-warning', 'btn-info');
+        applyBtn.classList.add(s.cls);
+        applyBtn.innerHTML = s.html;
+        applyBtn.disabled = s.disabled;
+    }
 
-    const applyBtn = document.getElementById('apply-theme-btn');
+    async function saveToAccount() {
+        if (!isAuthenticated || !themeForm) return;
+        setApplyState('saving');
+        try {
+            const response = await fetch(themeForm.action, {
+                method: 'POST',
+                body: new FormData(themeForm),
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!response.ok) throw new Error('Theme save failed');
+            setApplyState('done');
+        } catch (err) {
+            setApplyState('unsaved');
+        }
+    }
+
+    // Initial state: theme resolved in <head> (common/themeBoot)
+    const boot = window.XQ_THEME || {};
+    setActiveBundle(findBundle(boot.board, boot.pieces));
 
     bundleBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            setActiveBundle(this.dataset.bundle);
-            if (applyBtn) {
-                applyBtn.disabled = false;
-                applyBtn.classList.remove('btn-danger', 'btn-success', 'btn-warning', 'btn-info');
-                applyBtn.classList.add('btn-primary');
-                applyBtn.innerHTML = '<i class="fas fa-circle"></i> ' + I18N.apply;
-            }
+        btn.addEventListener('click', () => {
+            setActiveBundle(btn.dataset.bundle);
+            setApplyState('pending');
         });
     });
 
     if (applyBtn) {
-        applyBtn.addEventListener('click', async function() {
-            const chosen = activeBundleBtn() || bundleBtns.find(b => b.dataset.bundle === DEFAULT_BUNDLE) || bundleBtns[0];
+        applyBtn.addEventListener('click', async () => {
+            const chosen = activeBundleBtn()
+                || bundleBtns.find(b => b.dataset.bundle === DEFAULT_BUNDLE)
+                || bundleBtns[0];
             if (!chosen) return;
-            const selectedBoardTheme = chosen.dataset.board;
-            const selectedPiecesTheme = chosen.dataset.pieces;
 
-            // Always save to localStorage as a guest-mode fallback / cache
-            storageSet('guest_board_theme', selectedBoardTheme);
-            storageSet('guest_pieces_theme', selectedPiecesTheme);
+            const { board, pieces } = chosen.dataset;
 
-            // Change only visual assets; keep the live board, game and timers intact.
-            document.querySelectorAll('#boardTheme').forEach(input => input.value = selectedBoardTheme);
-            document.querySelectorAll('#piecesTheme').forEach(input => input.value = selectedPiecesTheme);
-            if (typeof window.updateBoardTheme === 'function') window.updateBoardTheme();
+            // Guest-mode fallback / cache
+            storageSet('guest_board_theme', board);
+            storageSet('guest_pieces_theme', pieces);
+
+            // Keep every hidden input in sync (ids may be duplicated across partials)
+            document.querySelectorAll('#boardTheme, [name="board_theme"]').forEach(i => i.value = board);
+            document.querySelectorAll('#piecesTheme, [name="pieces_theme"]').forEach(i => i.value = pieces);
+
             setActiveBundle(chosen.dataset.bundle);
+            applyLiveTheme(board, pieces);
+            setApplyState('done');
 
-            this.classList.remove('btn-danger', 'btn-primary', 'btn-warning', 'btn-info');
-            this.classList.add('btn-success');
-            this.innerHTML = '<i class="fas fa-check"></i> ' + I18N.applied;
-
-            const themeForm = document.getElementById('theme-apply-form');
-            if (isAuthenticated && themeForm) {
-                this.disabled = true;
-                try {
-                    const response = await fetch(themeForm.action, {
-                        method: 'POST',
-                        body: new FormData(themeForm),
-                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-                    });
-                    if (!response.ok) throw new Error('Theme save failed');
-                } catch (error) {
-                    this.classList.remove('btn-success');
-                    this.classList.add('btn-warning');
-                    this.innerHTML = I18N.notSaved;
-                } finally {
-                    this.disabled = false;
-                }
-            }
+            await saveToAccount();
         });
     }
 });

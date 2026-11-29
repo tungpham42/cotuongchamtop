@@ -1,15 +1,14 @@
 // 1. Versioning: Change this version string to force a cache update
-const CACHE_VERSION = "v39"; // Increment this version to force the service worker to update and re-cache assets
+const CACHE_VERSION = "v40"; // Increment this version to force the service worker to update and re-cache assets
 const CACHE_NAME = `game-pwa-${CACHE_VERSION}`;
 
 // 2. Updated Asset List based on latest HTML/layout includes
 const FILES_TO_CACHE = [
     "/css/fa/css/all.min.css?v=2",
-    "/js/theme-manager.js?v=6",
-    "/js/scripts.js?v=18",
-    "/js/manipulation.js",
-    "/js/xiangqiboard.js",
-    "/js/xiangqi.js?v=62",
+    "/js/theme-manager.js?v=7",
+    "/js/xiangqiboard.js?v=35",
+    "/js/xiangqiboard_mobile.js?v=5",
+    "/js/kypho.js?v=18",
     "/sound/nuocCo.mp3",
     "/sound/nuocCo.wav",
     "/sound/hetTran.mp3",
@@ -24,7 +23,14 @@ self.addEventListener("install", (event) => {
             .open(CACHE_NAME)
             .then((cache) => {
                 console.log("[Service Worker] Caching app shell");
-                return cache.addAll(FILES_TO_CACHE);
+                // One missing file must not abort the whole install (cache.addAll is all-or-nothing)
+                return Promise.allSettled(
+                    FILES_TO_CACHE.map((url) =>
+                        cache.add(url).catch((err) =>
+                            console.warn("[Service Worker] Skipped precache:", url, err),
+                        ),
+                    ),
+                );
             })
             .then(() => self.skipWaiting()) // Forces the waiting service worker to become active immediately
             .catch((error) =>

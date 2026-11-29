@@ -249,11 +249,19 @@
     try {
       if (typeof instance.applyTheme === 'function') {
         instance.applyTheme(cfg.boardTheme, cfg.pieceTheme);
-      } else if (instance.config) {
+        return;
+      }
+
+      if (instance.config) {
         instance.config.boardTheme = cfg.boardTheme;
         instance.config.pieceTheme = cfg.pieceTheme;
-        if (typeof instance.resize === 'function') instance.resize();
       }
+
+      // Library has no applyTheme(): redraw the pieces from the current position so the
+      // new pieceTheme is actually used (resize() alone does not re-render piece images).
+      const pos = typeof instance.position === 'function' ? instance.position() : null;
+      if (typeof instance.resize === 'function') instance.resize();
+      if (pos && typeof instance.position === 'function') instance.position(pos, false);
     } catch (error) {
       console.log('Board theme update error for instance:', error);
     }
