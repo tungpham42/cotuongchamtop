@@ -37,41 +37,30 @@
                             <form method="POST" action="{{ localized_url('change.ui') }}">
                                 @csrf
 
+                                {{-- A theme is a bundle (board + pieces), defined in config/xq_themes.php --}}
+                                @php
+                                    $themeBundles = config('xq_themes.bundles', []);
+                                    $defaultBundleKey = config('xq_themes.default', 'default');
+                                    $currentBundleKey = $defaultBundleKey;
+                                    foreach ($themeBundles as $key => $bundle) {
+                                        if ($bundle['board'] === auth()->user()->board_theme && $bundle['pieces'] === auth()->user()->pieces_theme) {
+                                            $currentBundleKey = $key;
+                                            break;
+                                        }
+                                    }
+                                @endphp
                                 <div class="form-group">
-                                    <label for="board_theme" class="font-weight-bold"><i class="fas fa-chess-board text-muted"></i> {{ __("Bàn cờ") }}</label>
-                                    <select data-step="1" data-intro="{{ __("Chọn giao diện bàn cờ") }}" class="form-control form-control-lg @error('board_theme') is-invalid @enderror" name="board_theme" id="board_theme">
-                                        <option value="banco-cozy" @if(empty(auth()->user()->board_theme) || auth()->user()->board_theme === 'banco-cozy') selected @endif>{{ __("Bàn cờ mặc định") }}</option>
-                                        <option value="banco-floral" @if(auth()->user()->board_theme === 'banco-floral') selected @endif>{{ __("Gỗ nhạt") }}</option>
-                                        <option value="banco-wood" @if(auth()->user()->board_theme === 'banco-wood') selected @endif>{{ __("Gỗ đậm") }}</option>
-                                        <option value="banco-gold" @if(auth()->user()->board_theme === 'banco-gold') selected @endif>{{ __("Sáng") }}</option>
+                                    <label for="theme_bundle" class="font-weight-bold"><i class="fas fa-palette text-muted"></i> {{ __("themes.heading") }}</label>
+                                    <select data-step="1" data-intro="{{ __("themes.choose") }}" class="form-control form-control-lg @if($errors->has('board_theme') || $errors->has('pieces_theme')) is-invalid @endif" id="theme_bundle">
+                                        @foreach ($themeBundles as $key => $bundle)
+                                            <option value="{{ $key }}" data-board="{{ $bundle['board'] }}" data-pieces="{{ $bundle['pieces'] }}" @selected($key === $currentBundleKey)>{{ __("themes.names.{$key}") }}</option>
+                                        @endforeach
                                     </select>
-                                    @error('board_theme')
-                                        <span class="invalid-feedback" role="alert">
-                                            <strong>{{ $message }}</strong>
-                                        </span>
-                                    @enderror
+                                    <input type="hidden" name="board_theme" id="board_theme" value="{{ $themeBundles[$currentBundleKey]['board'] }}">
+                                    <input type="hidden" name="pieces_theme" id="pieces_theme" value="{{ $themeBundles[$currentBundleKey]['pieces'] }}">
                                 </div>
 
-                                <div class="form-group">
-                                    <label for="pieces_theme" class="font-weight-bold"><i class="fas fa-chess-knight text-muted"></i> {{ __("Quân cờ") }}</label>
-                                    <select data-step="2" data-intro="{{ __("Chọn giao diện quân cờ") }}" class="form-control form-control-lg @error('pieces_theme') is-invalid @enderror" name="pieces_theme" id="pieces_theme">
-                                        <option value="cozy" @if(empty(auth()->user()->pieces_theme) || auth()->user()->pieces_theme === 'cozy') selected @endif>{{ __("Quân cờ mặc định") }}</option>
-                                        <option value="tung" @if(auth()->user()->pieces_theme === 'tung') selected @endif>{{ __("Đặc biệt") }}</option>
-                                        <option value="do-den" @if(auth()->user()->pieces_theme === 'do-den') selected @endif>{{ __("Đỏ đen") }}</option>
-                                        <option value="graphic" @if(auth()->user()->pieces_theme === 'graphic') selected @endif>{{ __("Phương Tây") }}</option>
-                                        <option value="co" @if(auth()->user()->pieces_theme === 'co') selected @endif>{{ __("Cam") }}</option>
-                                        <option value="wikimedia" @if(auth()->user()->pieces_theme === 'wikimedia') selected @endif>{{ __("Vàng đậm") }}</option>
-                                        <option value="quan" @if(auth()->user()->pieces_theme === 'quan') selected @endif>{{ __("Sáng") }}</option>
-                                        <option value="traditional" @if(auth()->user()->pieces_theme === 'traditional') selected @endif>{{ __("Truyền thống") }}</option>
-                                    </select>
-                                    @error('pieces_theme')
-                                        <span class="invalid-feedback" role="alert">
-                                            <strong>{{ $message }}</strong>
-                                        </span>
-                                    @enderror
-                                </div>
-
-                                <button data-step="3" data-intro="{{ __("Ấn vào đây để đổi giao diện") }}" type="submit" class="btn btn-lg btn-danger mt-3 w-100">
+                                <button data-step="2" data-intro="{{ __("Ấn vào đây để đổi giao diện") }}" type="submit" class="btn btn-lg btn-danger mt-3 w-100">
                                     <i class="fad fa-palette"></i> {{ __("Đổi giao diện") }}
                                 </button>
                             </form>
@@ -98,15 +87,21 @@
         const imgBaseUrl = "{{ asset('img') }}";
 
         // DOM Elements
-        const boardSelect = document.getElementById('board_theme');
-        const pieceSelect = document.getElementById('pieces_theme');
+        const bundleSelect = document.getElementById('theme_bundle');
+        const boardInput = document.getElementById('board_theme');
+        const piecesInput = document.getElementById('pieces_theme');
         const previewBoard = document.getElementById('ui-preview-board');
         const previewPieceRed = document.getElementById('ui-preview-piece-red');
         const previewPieceBlack = document.getElementById('ui-preview-piece-black');
 
         function updatePreview() {
-            const selectedBoard = boardSelect.value;
-            const selectedPiece = pieceSelect.value;
+            const option = bundleSelect.options[bundleSelect.selectedIndex];
+            const selectedBoard = option.dataset.board;
+            const selectedPiece = option.dataset.pieces;
+
+            // Submit the bundle as its board + pieces pair
+            boardInput.value = selectedBoard;
+            piecesInput.value = selectedPiece;
 
             // Reset opacity to 0 before loading new assets for a smooth transition
             previewPieceRed.style.opacity = 0;
@@ -129,8 +124,7 @@
         previewPieceBlack.onerror = () => previewPieceBlack.style.opacity = 0;
 
         // Listen for user changes
-        boardSelect.addEventListener('change', updatePreview);
-        pieceSelect.addEventListener('change', updatePreview);
+        bundleSelect.addEventListener('change', updatePreview);
 
         // Initialize preview on page load
         updatePreview();

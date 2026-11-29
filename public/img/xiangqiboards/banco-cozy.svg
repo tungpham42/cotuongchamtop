@@ -13,7 +13,6 @@
 <clipPath id="xq-riverclip"><rect x="52" y="453" width="796" height="94" rx="10"/></clipPath>
 <path id="xq-mr" d="M9 -27V-9H27 M9 27V9H27"/><path id="xq-ml" d="M-9 -27V-9H-27 M-9 27V9H-27"/>
 </defs>
-<rect width="900" height="1000" rx="30" fill="#E0C088"/>
 <rect x="14" y="14" width="872" height="972" rx="20" fill="none" stroke="#6b3a22" stroke-width="2"/>
 <rect x="23" y="23" width="854" height="954" rx="13" fill="#2a140b" opacity="0.55"/>
 <rect x="25" y="25" width="850" height="950" rx="11" fill="url(#xq-paper)"/>

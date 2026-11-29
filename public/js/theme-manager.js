@@ -88,8 +88,11 @@
 // Global function to update board theme (propagates to every tracked board instance)
 window.updateBoardTheme = function () {
   try {
-    let boardTheme = document.getElementById('boardTheme')?.value || 'xiangqi-board';
-    let piecesTheme = document.getElementById('piecesTheme')?.value || 'wiki';
+    let boardTheme = document.getElementById('boardTheme')?.value || 'banco-cozy';
+    let piecesTheme = document.getElementById('piecesTheme')?.value || 'cozy';
+
+    // Lets themes.css colour the notation margin / frame to match the active board
+    document.documentElement.setAttribute('data-board-theme', boardTheme);
     const piecesUrlRaw = document.getElementById('piecesUrl')?.value || window.location.origin;
     const baseUrl = piecesUrlRaw.replace(/\/+$/, '');
 

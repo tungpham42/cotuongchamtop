@@ -7,9 +7,10 @@ use Illuminate\Validation\Rule;
 
 class ChangeUserInterfaceRequest extends FormRequest
 {
-    // Kept in sync with the <option> values in app/changeUi.blade.php.
+    // Must include every board/pieces value used by config/xq_themes.php (theme bundles)
+    // and the <option> values in app/changeUi.blade.php.
     public const BOARD_THEMES = ['banco-cozy', 'banco-floral', 'banco-wood', 'banco-gold'];
-    public const PIECES_THEMES = ['cozy', 'tung', 'do-den', 'graphic', 'co', 'wikimedia', 'quan', 'traditional'];
+    public const PIECES_THEMES = ['cozy', 'floral', 'golden', 'wooden', 'tung', 'do-den', 'graphic', 'co', 'wikimedia', 'quan', 'traditional'];
 
     public function authorize(): bool
     {

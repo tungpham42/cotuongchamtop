@@ -78,6 +78,7 @@
 <link href="{{ asset('css/header-cozy.css?v=16') }}" rel="stylesheet">
 <link href="{{ asset('css/ads-cozy.css?v=6') }}" rel="stylesheet">
 <link href="{{ asset('css/theme-light.css?v=50') }}" rel="stylesheet">
+<link href="{{ asset('css/themes.css?v=1') }}" rel="stylesheet">
 <style>
   #st-3, #st-3 * {
     z-index: 0 !important;
@@ -132,7 +133,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-WM9GZXN');</script>
 @include('common.schemaOrg')
-<script type="text/javascript" src="{{ asset('js/theme-manager.js?v=2') }}"></script>
+<script type="text/javascript" src="{{ asset('js/theme-manager.js?v=3') }}"></script>
 
 @guest
 <script src="https://accounts.google.com/gsi/client" async defer></script>
