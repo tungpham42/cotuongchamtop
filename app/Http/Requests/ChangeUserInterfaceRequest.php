@@ -8,8 +8,8 @@ use Illuminate\Validation\Rule;
 class ChangeUserInterfaceRequest extends FormRequest
 {
     // Kept in sync with the <option> values in app/changeUi.blade.php.
-    public const BOARD_THEMES = ['xiangqi-board', 'ban-co-go', 'wood-board', 'ban-co', 'banco', 'chess-board'];
-    public const PIECES_THEMES = ['wiki', 'tung', 'do-den', 'graphic', 'co', 'wikimedia', 'quan', 'traditional'];
+    public const BOARD_THEMES = ['banco-cozy', 'ban-co-go', 'wood-board', 'ban-co', 'banco', 'chess-board'];
+    public const PIECES_THEMES = ['cozy', 'tung', 'do-den', 'graphic', 'co', 'wikimedia', 'quan', 'traditional'];
 
     public function authorize(): bool
     {
