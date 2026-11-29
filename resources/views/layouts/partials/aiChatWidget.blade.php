@@ -1,37 +1,61 @@
 <style>
     /* ==========================================================================
-       AI COACH WIDGET - COZY TEA-HOUSE (warm glass, cream & terracotta)
-       Dùng chung token với index_new.css (--royal-*, --glass-*, --liquid-*).
-       Mọi selector đều nằm trong #ai-coach-widget để không đụng .btn / .form-control
-       / .card toàn site. Có fallback nếu biến site chưa được nạp.
-
-       Ý tưởng thiết kế:
-         - Nền trong suốt, để hình nền bàn cờ của site xuyên qua (blur + saturate).
-         - Mọi bề mặt là "kính": lớp nền tint mỏng + vệt phản chiếu (gloss) nửa trên
-           + viền sáng mảnh (specular) + bóng đổ mềm.
-         - Chữ vẫn đủ tương phản nhờ lớp tint tối nhẹ phía sau bong bóng chat.
+       AI COACH WIDGET — follows data-board-theme
+       Every colour is read from the per-board tokens (html[data-board-theme],
+       themes section of full.css), so the widget re-skins itself with the board:
+         Cozy   : terracotta lacquer · honey gold · lantern ring
+         Floral : berry lacquer      · blossom pink · orbiting petals (on jade glass)
+         Golden : ruby lacquer       · bright gold  · ruby sunburst
+         Wooden : jade lacquer       · brass        · jade lock-on ring
+       Board ornaments are reused directly:
+         --xq-body-pattern  header + chat-body texture
+         --xq-fx-aura       ring around the launcher, avatar and medal
+         --xq-fx-mark       "thinking" dots
+       Everything is scoped to #ai-coach-widget (no clash with site .btn/.card).
        ========================================================================== */
     #ai-coach-widget {
-        --aic-red: var(--royal-red, #a8402c);
-        --aic-red-bright: var(--royal-red-dark, #c4513a);
-        --aic-red-light: var(--royal-red-light, #ee7a5f);
-        --aic-red-deep: #4a1c12;
-        --aic-gold: var(--royal-gold, #ffc861);
-        --aic-gold-soft: var(--royal-gold-light, #fff1d6);
-        --aic-ink: var(--royal-bg, #1f110c);
-        --aic-wood: var(--royal-wood, #4a2511);
-
-        /* Kính: alpha thấp = trong hơn */
-        --aic-glass: rgba(46, 26, 19, 0.72);
-        --aic-glass-strong: rgba(46, 26, 19, 0.86);
+        /* ---- lacquer (header, launcher, your bubbles, primary button) ---- */
+        --aic-lacquer: linear-gradient(135deg,
+            rgba(var(--xq-primary-light-rgb), 0.62) 0%,
+            rgba(var(--xq-primary-rgb), 0.6) 55%,
+            rgba(var(--xq-crimson-rgb), 0.72) 100%);
+        --aic-lacquer-flat: linear-gradient(135deg,
+            rgba(var(--xq-primary-dark-rgb), 0.66),
+            rgba(var(--xq-crimson-rgb), 0.62));
+        /* ---- metal (VIP tag, badge, send, gold button) ---- */
+        --aic-metal: linear-gradient(135deg,
+            rgba(var(--xq-highlight-rgb), 0.92) 0%,
+            rgba(var(--xq-accent-rgb), 0.9) 52%,
+            rgba(var(--xq-accent-lo-rgb), 0.9) 100%);
+        --aic-metal-ink: var(--xq-fx-deep);
+        /* ---- text ---- */
+        --aic-gold: var(--xq-accent);
+        --aic-gold-soft: var(--xq-highlight);
+        --aic-text: var(--xq-highlight);
+        --aic-text-soft: rgba(var(--xq-highlight-rgb), 0.82);
+        /* ---- glass ---- */
+        --aic-glass: rgba(var(--xq-surface-rgb), 0.74);
+        --aic-glass-solid: rgba(var(--xq-surface-rgb), 0.97);
+        --aic-bubble: rgba(var(--xq-surface-hi-rgb), 0.6);
         --aic-blur: blur(20px) saturate(140%);
-        --aic-border: var(--glass-border, rgba(255, 200, 97, 0.55));
-        --aic-line: rgba(255, 200, 97, 0.2);
-        --aic-edge: rgba(255, 255, 255, 0.55);   /* viền sáng phía trên */
-        --aic-gloss: linear-gradient(180deg, rgba(255, 241, 214, 0.2) 0%, rgba(255, 241, 214, 0.05) 48%, rgba(255, 255, 255, 0) 52%);
+        --aic-line: rgba(var(--xq-accent-rgb), 0.22);
+        --aic-rim: rgba(var(--xq-accent-rgb), 0.45);
+        --aic-edge: rgba(var(--xq-cream-rgb), 0.55);
+        --aic-gloss: linear-gradient(180deg,
+            rgba(var(--xq-highlight-rgb), 0.2) 0%,
+            rgba(var(--xq-highlight-rgb), 0.05) 48%,
+            transparent 52%);
+        --aic-gloss-hard: linear-gradient(180deg,
+            rgba(var(--xq-cream-rgb), 0.6) 0%,
+            rgba(var(--xq-cream-rgb), 0.08) 50%,
+            transparent 52%);
+        --aic-glow: rgba(var(--xq-fx-glow-rgb), 0.38);
+        --aic-glow-strong: rgba(var(--xq-fx-glow-rgb), 0.62);
+        --aic-drop: rgba(var(--xq-shadow-rgb), 0.5);
+        --aic-drop-strong: rgba(var(--xq-shadow-rgb), 0.65);
         --aic-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-        /* Góc DƯỚI BÊN TRÁI: tách khỏi cụm Zalo / Online Counter / To-top ở góc phải */
+        /* Bottom-left: keeps clear of the Zalo / online counter / to-top stack on the right */
         position: fixed;
         bottom: 25px;
         left: 25px;
@@ -44,19 +68,16 @@
     #ai-coach-widget *::after {
         box-sizing: border-box;
     }
-
-    /* Site đặt margin-right cho mọi icon FA; widget tự canh khoảng cách bằng gap */
     #ai-coach-widget .fas {
         margin-right: 0 !important;
     }
-
     #ai-coach-widget :focus-visible {
-        outline: 2px solid var(--aic-gold);
+        outline: 2px solid var(--xq-rim);
         outline-offset: 2px;
     }
 
     /* --------------------------------------------------------------------------
-       LAUNCHER - viên ngọc ruby trong suốt, phản chiếu như giọt kính
+       LAUNCHER — lacquer orb wrapped in the board's hover aura
        -------------------------------------------------------------------------- */
     #ai-chat-btn {
         appearance: none;
@@ -70,46 +91,66 @@
         width: 62px;
         height: 62px;
         border-radius: 50%;
-        border: 1.5px solid rgba(255, 200, 97, 0.75);
-        border-top-color: rgba(255, 255, 255, 0.85);
+        border: 1.5px solid rgba(var(--xq-accent-rgb), 0.75);
+        border-top-color: var(--aic-edge);
         color: var(--aic-gold-soft);
         font-size: 25px;
         cursor: pointer;
         background:
-            radial-gradient(circle at 50% 120%, rgba(255, 200, 97, 0.35) 0%, rgba(255, 200, 97, 0) 55%),
-            linear-gradient(145deg, rgba(238, 122, 95, 0.62) 0%, rgba(168, 64, 44, 0.58) 55%, rgba(110, 38, 26, 0.7) 100%);
+            radial-gradient(circle at 50% 120%, rgba(var(--xq-accent-rgb), 0.35) 0%, transparent 55%),
+            var(--aic-lacquer);
         backdrop-filter: blur(14px) saturate(180%);
         -webkit-backdrop-filter: blur(14px) saturate(180%);
         box-shadow:
-            0 10px 28px rgba(20, 8, 4, 0.55),
-            0 0 22px rgba(255, 200, 97, 0.3),
-            inset 0 2px 6px rgba(255, 255, 255, 0.55),
-            inset 0 -8px 14px rgba(20, 8, 4, 0.3),
-            inset 0 0 18px rgba(255, 200, 97, 0.18);
+            0 10px 28px var(--aic-drop),
+            0 0 22px var(--aic-glow),
+            inset 0 2px 6px rgba(var(--xq-cream-rgb), 0.55),
+            inset 0 -8px 14px rgba(var(--xq-shadow-rgb), 0.3),
+            inset 0 0 18px rgba(var(--xq-accent-rgb), 0.18);
         transition: transform 0.4s var(--aic-ease), box-shadow 0.4s ease;
+    }
+    /* Board aura ring (lantern dashes / petals / ruby studs / jade markers) */
+    #ai-chat-btn::before {
+        content: "";
+        position: absolute;
+        inset: -11px;
+        background: var(--xq-fx-aura) center / contain no-repeat;
+        opacity: 0.85;
+        pointer-events: none;
+        animation: aicSpin 18s linear infinite;
+        transition: opacity 0.3s ease, inset 0.4s var(--aic-ease);
     }
     #ai-chat-btn:hover {
         transform: translateY(-3px) scale(1.08);
         box-shadow:
-            0 16px 34px rgba(20, 8, 4, 0.65),
-            0 0 30px rgba(255, 200, 97, 0.6),
-            inset 0 2px 8px rgba(255, 255, 255, 0.7),
-            inset 0 -8px 14px rgba(20, 8, 4, 0.3),
-            inset 0 0 22px rgba(255, 200, 97, 0.28);
+            0 16px 34px var(--aic-drop-strong),
+            0 0 30px var(--aic-glow-strong),
+            inset 0 2px 8px rgba(var(--xq-cream-rgb), 0.7),
+            inset 0 -8px 14px rgba(var(--xq-shadow-rgb), 0.3),
+            inset 0 0 22px rgba(var(--xq-accent-rgb), 0.28);
+    }
+    #ai-chat-btn:hover::before {
+        opacity: 1;
+        inset: -13px;
+        animation-duration: 6s;
     }
     #ai-chat-btn:active {
         transform: scale(0.95);
     }
+    #ai-chat-btn[aria-expanded="true"]::before {
+        opacity: 0.45;
+    }
+    @keyframes aicSpin {
+        to { transform: rotate(360deg); }
+    }
 
-    /* Mặt kính cong: vệt sáng nửa trên + quét ngang khi hover */
     #ai-chat-btn .aic-orb-sheen {
         position: absolute;
         inset: 0;
         border-radius: 50%;
         overflow: hidden;
         pointer-events: none;
-        background:
-            radial-gradient(ellipse 70% 42% at 50% 14%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 100%);
+        background: radial-gradient(ellipse 70% 42% at 50% 14%, rgba(var(--xq-cream-rgb), 0.7) 0%, transparent 100%);
     }
     #ai-chat-btn .aic-orb-sheen::after {
         content: "";
@@ -118,7 +159,7 @@
         left: -130%;
         width: 90%;
         height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+        background: linear-gradient(90deg, transparent, rgba(var(--xq-cream-rgb), 0.6), transparent);
         transform: skewX(-20deg);
         transition: left 0.7s ease;
     }
@@ -128,10 +169,10 @@
     #ai-chat-btn .aic-orb-icon {
         position: relative;
         z-index: 1;
-        filter: drop-shadow(0 2px 4px rgba(20, 8, 4, 0.55)) drop-shadow(0 0 6px rgba(255, 200, 97, 0.35));
+        filter: drop-shadow(0 2px 4px rgba(var(--xq-shadow-rgb), 0.55)) drop-shadow(0 0 6px var(--aic-glow));
     }
 
-    /* Vòng xung vàng - chỉ chạy tới khi khách mở chat lần đầu */
+    /* Attention pulse until the first open */
     #ai-chat-btn.is-attn::after {
         content: "";
         position: absolute;
@@ -141,9 +182,9 @@
         animation: aicPulse 2.4s ease-out infinite;
     }
     @keyframes aicPulse {
-        0%   { box-shadow: 0 0 0 0 rgba(255, 200, 97, 0.6); }
-        70%  { box-shadow: 0 0 0 18px rgba(255, 200, 97, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(255, 200, 97, 0); }
+        0%   { box-shadow: 0 0 0 0 rgba(var(--xq-fx-glow-rgb), 0.6); }
+        70%  { box-shadow: 0 0 0 18px rgba(var(--xq-fx-glow-rgb), 0); }
+        100% { box-shadow: 0 0 0 0 rgba(var(--xq-fx-glow-rgb), 0); }
     }
 
     .ai-btn-badge {
@@ -151,24 +192,20 @@
         top: -6px;
         right: -6px;
         z-index: 2;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 55%),
-            linear-gradient(135deg, rgba(255, 241, 214, 0.92) 0%, rgba(255, 200, 97, 0.9) 55%, rgba(217, 164, 0, 0.9) 100%);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
-        color: var(--aic-red-deep);
+        background: var(--aic-gloss-hard), var(--aic-metal);
+        color: var(--aic-metal-ink);
         font-size: 10px;
         font-weight: 800;
         line-height: 1;
         padding: 3px 7px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.7);
-        box-shadow: 0 3px 8px rgba(20, 8, 4, 0.45), 0 0 10px rgba(255, 200, 97, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(var(--xq-cream-rgb), 0.7);
+        box-shadow: 0 3px 8px var(--aic-drop), 0 0 10px var(--aic-glow), inset 0 1px 2px rgba(var(--xq-cream-rgb), 0.85);
         letter-spacing: 0.5px;
     }
 
     /* --------------------------------------------------------------------------
-       PANEL - tấm kính trong mờ, viền sáng, vệt phản chiếu phía trên
+       PANEL — board-tinted glass
        -------------------------------------------------------------------------- */
     #ai-chat-box {
         position: absolute;
@@ -177,30 +214,29 @@
         width: 372px;
         height: 540px;
         max-height: calc(100vh - 125px);
-        display: none; /* JS bật flex */
+        display: none; /* JS sets flex */
         flex-direction: column;
         overflow: hidden;
         isolation: isolate;
         border-radius: 24px;
         background:
-            linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 30%, rgba(255, 255, 255, 0) 55%),
-            radial-gradient(120% 70% at 0% 0%, rgba(168, 64, 44, 0.3), transparent 60%),
-            radial-gradient(100% 60% at 100% 100%, rgba(255, 200, 97, 0.1), transparent 60%),
+            linear-gradient(155deg, rgba(var(--xq-cream-rgb), 0.12) 0%, rgba(var(--xq-cream-rgb), 0.03) 30%, transparent 55%),
+            radial-gradient(120% 70% at 0% 0%, rgba(var(--xq-primary-rgb), 0.3), transparent 60%),
+            radial-gradient(100% 60% at 100% 100%, rgba(var(--xq-accent-rgb), 0.1), transparent 60%),
             var(--aic-glass);
         backdrop-filter: var(--aic-blur);
         -webkit-backdrop-filter: var(--aic-blur);
-        border: 1px solid rgba(255, 200, 97, 0.42);
+        border: 1px solid rgba(var(--xq-accent-rgb), 0.42);
         border-top: 1.5px solid var(--aic-edge);
         box-shadow:
-            0 12px 40px rgba(20, 8, 4, 0.55),
-            0 28px 70px rgba(20, 8, 4, 0.4),
-            0 0 30px rgba(255, 200, 97, 0.1),
-            inset 0 2px 18px rgba(255, 255, 255, 0.22),
-            inset 0 -1px 0 rgba(255, 200, 97, 0.25);
+            0 12px 40px var(--aic-drop),
+            0 28px 70px rgba(var(--xq-shadow-rgb), 0.4),
+            0 0 30px rgba(var(--xq-fx-glow-rgb), 0.12),
+            inset 0 2px 18px rgba(var(--xq-cream-rgb), 0.18),
+            inset 0 -1px 0 rgba(var(--xq-accent-rgb), 0.25);
         transform-origin: bottom left;
         animation: aicOpen 0.4s var(--aic-ease);
     }
-    /* Vệt phản chiếu cong phía trên (như mặt kính bóng) */
     #ai-chat-box::before {
         content: "";
         position: absolute;
@@ -208,7 +244,7 @@
         left: 0;
         right: 0;
         height: 34%;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%);
+        background: linear-gradient(180deg, rgba(var(--xq-cream-rgb), 0.14) 0%, transparent 100%);
         border-radius: 24px 24px 60% 60% / 24px 24px 22% 22%;
         pointer-events: none;
         z-index: 0;
@@ -222,7 +258,7 @@
         to   { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Header: ruby kính + gloss */
+    /* Header: lacquer + the board's own background pattern */
     #ai-coach-widget .chat-header {
         position: relative;
         display: flex;
@@ -232,9 +268,10 @@
         padding: 12px 14px;
         background:
             var(--aic-gloss),
-            linear-gradient(135deg, rgba(196, 81, 58, 0.62) 0%, rgba(110, 38, 26, 0.55) 100%);
-        border-bottom: 1px solid rgba(255, 200, 97, 0.4);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -6px 14px rgba(255, 200, 97, 0.1);
+            var(--xq-body-pattern, none) 0 0 / var(--xq-body-pattern-size, auto) repeat,
+            var(--aic-lacquer-flat);
+        border-bottom: 1px solid rgba(var(--xq-accent-rgb), 0.4);
+        box-shadow: inset 0 1px 0 rgba(var(--xq-cream-rgb), 0.4), inset 0 -6px 14px rgba(var(--xq-accent-rgb), 0.1);
         flex-shrink: 0;
     }
     #ai-coach-widget .chat-header > * {
@@ -244,13 +281,15 @@
     .aic-title {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         min-width: 0;
     }
     .aic-avatar {
+        position: relative;
         flex-shrink: 0;
         width: 36px;
         height: 36px;
+        margin-left: 3px;
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -258,12 +297,19 @@
         font-size: 16px;
         color: var(--aic-gold);
         background:
-            radial-gradient(ellipse 70% 40% at 50% 15%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0)),
-            rgba(46, 26, 19, 0.7);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        border: 1.5px solid rgba(255, 200, 97, 0.85);
-        box-shadow: 0 0 14px rgba(255, 200, 97, 0.45), inset 0 1px 4px rgba(255, 255, 255, 0.35);
+            radial-gradient(ellipse 70% 40% at 50% 15%, rgba(var(--xq-cream-rgb), 0.45), transparent),
+            rgba(var(--xq-surface-deep-rgb), 0.75);
+        border: 1.5px solid rgba(var(--xq-accent-rgb), 0.85);
+        box-shadow: 0 0 14px var(--aic-glow), inset 0 1px 4px rgba(var(--xq-cream-rgb), 0.3);
+    }
+    .aic-avatar::after {
+        content: "";
+        position: absolute;
+        inset: -7px;
+        background: var(--xq-fx-aura) center / contain no-repeat;
+        opacity: 0.8;
+        pointer-events: none;
+        animation: aicSpin 24s linear infinite;
     }
     .aic-title-text {
         font-family: "Fraunces", "Texturina", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", serif;
@@ -273,7 +319,7 @@
         letter-spacing: 0.1px;
         text-transform: none;
         color: var(--aic-gold);
-        text-shadow: 1px 1px 3px rgba(20, 8, 4, 0.75), 0 0 12px rgba(255, 200, 97, 0.4);
+        text-shadow: 1px 1px 3px rgba(var(--xq-shadow-rgb), 0.75), 0 0 12px var(--aic-glow);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -288,12 +334,10 @@
         letter-spacing: 0.5px;
         padding: 3px 8px;
         border-radius: 999px;
-        color: var(--aic-red-deep);
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 55%),
-            linear-gradient(135deg, rgba(255, 241, 214, 0.92), rgba(255, 200, 97, 0.9) 55%, rgba(217, 164, 0, 0.9));
-        border: 1px solid rgba(255, 255, 255, 0.6);
-        box-shadow: 0 2px 6px rgba(20, 8, 4, 0.4), 0 0 10px rgba(255, 200, 97, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.85);
+        color: var(--aic-metal-ink);
+        background: var(--aic-gloss-hard), var(--aic-metal);
+        border: 1px solid rgba(var(--xq-cream-rgb), 0.6);
+        box-shadow: 0 2px 6px var(--aic-drop), 0 0 10px var(--aic-glow), inset 0 1px 2px rgba(var(--xq-cream-rgb), 0.85);
     }
 
     #close-chat {
@@ -307,24 +351,22 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        border: 1px solid rgba(255, 200, 97, 0.45);
-        background: var(--aic-gloss), rgba(20, 8, 4, 0.25);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        border: 1px solid var(--aic-rim);
+        background: var(--aic-gloss), rgba(var(--xq-shadow-rgb), 0.28);
         color: var(--aic-gold-soft);
         font-size: 14px;
         cursor: pointer;
-        box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.3);
+        box-shadow: inset 0 1px 3px rgba(var(--xq-cream-rgb), 0.3);
         transition: all 0.3s var(--aic-ease);
     }
     #close-chat:hover {
-        color: var(--aic-red-deep);
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 55%), var(--aic-gold);
-        border-color: #fff;
+        color: var(--aic-metal-ink);
+        background: var(--aic-gloss-hard), var(--aic-metal);
+        border-color: var(--xq-cream);
         transform: rotate(90deg);
     }
 
-    /* Banner dùng thử / nâng cấp VIP */
+    /* Trial / upgrade banner */
     #ai-coach-widget .ai-trial-bar {
         display: flex;
         align-items: center;
@@ -334,7 +376,7 @@
         font-size: 11.5px;
         font-weight: 500;
         color: var(--aic-gold-soft);
-        background: linear-gradient(90deg, rgba(255, 200, 97, 0.16), rgba(255, 200, 97, 0.03));
+        background: linear-gradient(90deg, rgba(var(--xq-accent-rgb), 0.16), rgba(var(--xq-accent-rgb), 0.03));
         border-bottom: 1px solid var(--aic-line);
         flex-shrink: 0;
     }
@@ -348,7 +390,7 @@
     }
 
     /* --------------------------------------------------------------------------
-       BUTTONS - nút kính bóng (gloss nửa trên). Không dùng .btn của site.
+       BUTTONS (own classes, not the site .btn)
        -------------------------------------------------------------------------- */
     #ai-coach-widget .aic-btn {
         position: relative;
@@ -377,61 +419,55 @@
         left: -150%;
         width: 120%;
         height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+        background: linear-gradient(90deg, transparent, rgba(var(--xq-cream-rgb), 0.5), transparent);
         transform: skewX(-20deg);
         transition: left 0.6s ease;
         pointer-events: none;
     }
-    #ai-coach-widget .aic-btn:hover::before {
-        left: 150%;
-    }
-    #ai-coach-widget .aic-btn:hover {
-        transform: translateY(-2px);
-    }
+    #ai-coach-widget .aic-btn:hover::before { left: 150%; }
+    #ai-coach-widget .aic-btn:hover { transform: translateY(-2px); }
     #ai-coach-widget .aic-btn-block {
         display: flex;
         width: 100%;
     }
 
+    /* "ruby" = the board's lacquer colour (terracotta / berry / ruby / jade) */
     #ai-coach-widget .aic-btn-ruby {
         color: var(--aic-gold-soft) !important;
-        background: var(--aic-gloss), linear-gradient(135deg, rgba(196, 81, 58, 0.66), rgba(110, 38, 26, 0.6));
-        border-color: rgba(255, 200, 97, 0.7);
-        border-top-color: rgba(255, 255, 255, 0.6);
-        box-shadow: 0 6px 16px rgba(20, 8, 4, 0.4), inset 0 1px 6px rgba(255, 200, 97, 0.22);
+        background: var(--aic-gloss), var(--aic-lacquer-flat);
+        border-color: rgba(var(--xq-accent-rgb), 0.7);
+        border-top-color: var(--aic-edge);
+        box-shadow: 0 6px 16px var(--aic-drop), inset 0 1px 6px rgba(var(--xq-accent-rgb), 0.22);
     }
     #ai-coach-widget .aic-btn-ruby:hover {
-        color: #fff !important;
-        box-shadow: 0 10px 22px rgba(20, 8, 4, 0.5), 0 0 18px rgba(255, 200, 97, 0.4), inset 0 1px 10px rgba(255, 255, 255, 0.3);
+        color: var(--xq-cream) !important;
+        box-shadow: 0 10px 22px var(--aic-drop-strong), 0 0 18px var(--aic-glow), inset 0 1px 10px rgba(var(--xq-cream-rgb), 0.3);
     }
 
     #ai-coach-widget .aic-btn-gold {
-        color: var(--aic-red-deep) !important;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0) 52%),
-            linear-gradient(135deg, rgba(255, 241, 214, 0.88) 0%, rgba(255, 200, 97, 0.85) 50%, rgba(217, 164, 0, 0.85) 100%);
-        border-color: rgba(255, 255, 255, 0.65);
-        box-shadow: 0 6px 16px rgba(20, 8, 4, 0.4), 0 0 14px rgba(255, 200, 97, 0.3), inset 0 1px 3px rgba(255, 255, 255, 0.85);
+        color: var(--aic-metal-ink) !important;
+        background: var(--aic-gloss-hard), var(--aic-metal);
+        border-color: rgba(var(--xq-cream-rgb), 0.65);
+        box-shadow: 0 6px 16px var(--aic-drop), 0 0 14px var(--aic-glow), inset 0 1px 3px rgba(var(--xq-cream-rgb), 0.85);
         font-weight: 800;
     }
     #ai-coach-widget .aic-btn-gold:hover {
-        box-shadow: 0 10px 22px rgba(20, 8, 4, 0.5), 0 0 22px rgba(255, 200, 97, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.95);
+        box-shadow: 0 10px 22px var(--aic-drop-strong), 0 0 22px var(--aic-glow-strong), inset 0 1px 3px rgba(var(--xq-cream-rgb), 0.95);
     }
 
     #ai-coach-widget .aic-btn-ghost {
         color: var(--aic-gold) !important;
-        background: var(--aic-gloss), rgba(255, 255, 255, 0.05);
-        border-color: rgba(255, 200, 97, 0.5);
-        border-top-color: rgba(255, 255, 255, 0.5);
-        box-shadow: inset 0 1px 5px rgba(255, 255, 255, 0.15);
+        background: var(--aic-gloss), rgba(var(--xq-cream-rgb), 0.05);
+        border-color: rgba(var(--xq-accent-rgb), 0.5);
+        border-top-color: rgba(var(--xq-cream-rgb), 0.5);
+        box-shadow: inset 0 1px 5px rgba(var(--xq-cream-rgb), 0.15);
     }
     #ai-coach-widget .aic-btn-ghost:hover {
-        background: var(--aic-gloss), rgba(255, 200, 97, 0.16);
+        background: var(--aic-gloss), rgba(var(--xq-accent-rgb), 0.16);
         border-color: var(--aic-gold);
-        box-shadow: 0 0 16px rgba(255, 200, 97, 0.32), inset 0 1px 8px rgba(255, 255, 255, 0.25);
+        box-shadow: 0 0 16px var(--aic-glow), inset 0 1px 8px rgba(var(--xq-cream-rgb), 0.25);
     }
 
-    /* Nút nâng cấp nhỏ trong banner */
     #ai-coach-widget .btn-upgrade-pill {
         position: relative;
         overflow: hidden;
@@ -444,21 +480,19 @@
         font-size: 10.5px;
         font-weight: 800;
         text-decoration: none !important;
-        color: var(--aic-red-deep) !important;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 55%),
-            linear-gradient(135deg, rgba(255, 241, 214, 0.9) 0%, rgba(255, 200, 97, 0.88) 50%, rgba(217, 164, 0, 0.88) 100%);
-        border: 1px solid rgba(255, 255, 255, 0.6);
-        box-shadow: 0 2px 8px rgba(20, 8, 4, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.85);
+        color: var(--aic-metal-ink) !important;
+        background: var(--aic-gloss-hard), var(--aic-metal);
+        border: 1px solid rgba(var(--xq-cream-rgb), 0.6);
+        box-shadow: 0 2px 8px var(--aic-drop), inset 0 1px 2px rgba(var(--xq-cream-rgb), 0.85);
         transition: transform 0.3s var(--aic-ease), box-shadow 0.3s ease;
     }
     #ai-coach-widget .btn-upgrade-pill:hover {
         transform: scale(1.06);
-        box-shadow: 0 3px 12px rgba(20, 8, 4, 0.5), 0 0 14px rgba(255, 200, 97, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+        box-shadow: 0 3px 12px var(--aic-drop-strong), 0 0 14px var(--aic-glow-strong), inset 0 1px 2px rgba(var(--xq-cream-rgb), 0.95);
     }
 
     /* --------------------------------------------------------------------------
-       MESSAGES - vùng chat gần như trong suốt, bong bóng là các mảnh kính nhỏ
+       MESSAGES
        -------------------------------------------------------------------------- */
     #ai-coach-widget .chat-body {
         flex: 1;
@@ -468,25 +502,23 @@
         gap: 12px;
         padding: 16px 14px;
         overflow-y: auto;
-        /* Lưới mờ gợi bàn cờ, rất nhẹ để nền site vẫn thấy rõ */
+        /* the board's own page pattern, faint enough to read over */
         background:
-            linear-gradient(rgba(255, 200, 97, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
-            linear-gradient(90deg, rgba(255, 200, 97, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
-            linear-gradient(180deg, rgba(20, 8, 4, 0.1), rgba(20, 8, 4, 0.2));
+            linear-gradient(rgba(var(--xq-surface-rgb), 0.35), rgba(var(--xq-surface-rgb), 0.35)),
+            var(--xq-body-pattern, none) 0 0 / var(--xq-body-pattern-size, auto) repeat,
+            linear-gradient(180deg, rgba(var(--xq-shadow-rgb), 0.08), rgba(var(--xq-shadow-rgb), 0.22));
         scrollbar-width: thin;
-        scrollbar-color: rgba(196, 81, 58, 0.8) transparent;
+        scrollbar-color: rgba(var(--xq-primary-dark-rgb), 0.85) transparent;
     }
-    #ai-coach-widget .chat-body::-webkit-scrollbar {
-        width: 8px;
-    }
+    #ai-coach-widget .chat-body::-webkit-scrollbar { width: 8px; }
     #ai-coach-widget .chat-body::-webkit-scrollbar-track {
         background: transparent;
         box-shadow: none;
         border: 0;
     }
     #ai-coach-widget .chat-body::-webkit-scrollbar-thumb {
-        background: linear-gradient(180deg, rgba(196, 81, 58, 0.85), rgba(110, 38, 26, 0.85));
-        border: 1px solid rgba(255, 200, 97, 0.55);
+        background: linear-gradient(180deg, rgba(var(--xq-primary-dark-rgb), 0.9), rgba(var(--xq-crimson-rgb), 0.9));
+        border: 1px solid rgba(var(--xq-accent-rgb), 0.55);
         border-radius: 6px;
     }
 
@@ -506,84 +538,81 @@
         to   { opacity: 1; transform: translateY(0); }
     }
 
-    /* AI: kính khói + vạch vàng bên trái + viền sáng phía trên */
+    /* AI: smoked board glass + accent spine */
     #ai-coach-widget .msg-ai {
         align-self: flex-start;
-        color: #fff1d6;
-        text-shadow: 0 1px 2px rgba(20, 8, 4, 0.55);
+        color: var(--aic-text);
+        text-shadow: 0 1px 2px rgba(var(--xq-shadow-rgb), 0.55);
         background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0) 100%),
-            rgba(40, 22, 16, 0.55);
-        border: 1px solid rgba(255, 200, 97, 0.28);
-        border-top-color: rgba(255, 255, 255, 0.4);
-        border-left: 3px solid rgba(255, 200, 97, 0.85);
+            linear-gradient(180deg, rgba(var(--xq-cream-rgb), 0.12) 0%, rgba(var(--xq-cream-rgb), 0.02) 45%, transparent 100%),
+            var(--aic-bubble);
+        border: 1px solid rgba(var(--xq-accent-rgb), 0.28);
+        border-top-color: rgba(var(--xq-cream-rgb), 0.38);
+        border-left: 3px solid rgba(var(--xq-accent-rgb), 0.85);
         border-radius: 18px 18px 18px 6px;
-        box-shadow: 0 6px 18px rgba(20, 8, 4, 0.35), inset 0 1px 8px rgba(255, 255, 255, 0.1);
+        box-shadow: 0 6px 18px rgba(var(--xq-shadow-rgb), 0.35), inset 0 1px 8px rgba(var(--xq-cream-rgb), 0.08);
     }
     #ai-coach-widget .msg-ai strong,
     #ai-coach-widget .msg-ai b {
         color: var(--aic-gold);
     }
     #ai-coach-widget .msg-ai a:not(.aic-btn) {
-        color: var(--aic-gold);
+        color: var(--xq-accent-hi);
         font-weight: 700;
         text-decoration: underline;
+        text-decoration-color: rgba(var(--xq-accent-rgb), 0.6);
         text-underline-offset: 2px;
     }
     #ai-coach-widget .msg-ai a:not(.aic-btn):hover {
-        color: #fff;
+        color: var(--xq-cream);
     }
     #ai-coach-widget .msg-ai ul,
     #ai-coach-widget .msg-ai ol {
         margin: 6px 0;
         padding-left: 18px;
     }
-    #ai-coach-widget .msg-ai p {
-        margin: 0 0 6px;
-    }
-    #ai-coach-widget .msg-ai p:last-child {
-        margin-bottom: 0;
-    }
+    #ai-coach-widget .msg-ai p { margin: 0 0 6px; }
+    #ai-coach-widget .msg-ai p:last-child { margin-bottom: 0; }
     #ai-coach-widget .msg-ai code {
         padding: 1px 6px;
         border-radius: 6px;
         font-size: 12.5px;
         color: var(--aic-gold);
-        background: rgba(20, 8, 4, 0.35);
-        border: 1px solid rgba(255, 200, 97, 0.25);
+        background: rgba(var(--xq-shadow-rgb), 0.35);
+        border: 1px solid rgba(var(--xq-accent-rgb), 0.25);
     }
 
-    /* Người dùng: ruby kính bóng, viền vàng mảnh */
+    /* You: board lacquer, glossy */
     #ai-coach-widget .msg-user {
         align-self: flex-end;
-        color: #fff;
+        color: var(--xq-cream);
         background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(255, 255, 255, 0) 52%),
-            linear-gradient(135deg, rgba(238, 122, 95, 0.6) 0%, rgba(168, 64, 44, 0.58) 55%, rgba(110, 38, 26, 0.62) 100%);
-        border: 1px solid rgba(255, 200, 97, 0.55);
-        border-top-color: rgba(255, 255, 255, 0.55);
+            linear-gradient(180deg, rgba(var(--xq-cream-rgb), 0.32) 0%, rgba(var(--xq-cream-rgb), 0.06) 48%, transparent 52%),
+            var(--aic-lacquer);
+        border: 1px solid rgba(var(--xq-accent-rgb), 0.55);
+        border-top-color: var(--aic-edge);
         border-radius: 18px 18px 6px 18px;
-        box-shadow: 0 6px 18px rgba(20, 8, 4, 0.4), inset 0 1px 8px rgba(255, 200, 97, 0.22);
-        text-shadow: 0 1px 2px rgba(20, 8, 4, 0.45);
+        box-shadow: 0 6px 18px rgba(var(--xq-shadow-rgb), 0.4), inset 0 1px 8px rgba(var(--xq-accent-rgb), 0.22);
+        text-shadow: 0 1px 2px rgba(var(--xq-shadow-rgb), 0.45);
     }
 
-    /* Thẻ chào khách chưa đăng nhập / yêu cầu VIP */
+    /* Welcome / VIP card */
     #ai-coach-widget .msg-card {
         max-width: 100%;
         width: 100%;
         align-self: stretch;
         text-align: center;
-        padding: 18px 16px;
+        padding: 22px 16px 18px;
         border-left-width: 1px;
-        border-left-color: rgba(255, 200, 97, 0.28);
+        border-left-color: rgba(var(--xq-accent-rgb), 0.28);
         border-radius: 16px;
-        border-top: 1.5px solid rgba(255, 255, 255, 0.5);
+        border-top: 1.5px solid rgba(var(--xq-cream-rgb), 0.45);
     }
     .aic-medal {
         position: relative;
         width: 54px;
         height: 54px;
-        margin: 0 auto 10px;
+        margin: 0 auto 14px;
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -591,11 +620,19 @@
         font-size: 24px;
         color: var(--aic-gold);
         background:
-            radial-gradient(ellipse 70% 40% at 50% 14%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)),
-            radial-gradient(circle at 50% 110%, rgba(255, 200, 97, 0.25), transparent 60%),
-            rgba(110, 38, 26, 0.5);
-        border: 2px solid rgba(255, 200, 97, 0.85);
-        box-shadow: 0 0 20px rgba(255, 200, 97, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.3);
+            radial-gradient(ellipse 70% 40% at 50% 14%, rgba(var(--xq-cream-rgb), 0.5), transparent),
+            radial-gradient(circle at 50% 110%, rgba(var(--xq-accent-rgb), 0.25), transparent 60%),
+            rgba(var(--xq-primary-rgb), 0.55);
+        border: 2px solid rgba(var(--xq-accent-rgb), 0.85);
+        box-shadow: 0 0 20px var(--aic-glow), inset 0 2px 6px rgba(var(--xq-cream-rgb), 0.3);
+    }
+    .aic-medal::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
+        background: var(--xq-fx-aura) center / contain no-repeat;
+        pointer-events: none;
+        animation: aicSpin 20s linear infinite;
     }
     .aic-card-title {
         display: block;
@@ -605,13 +642,13 @@
         letter-spacing: 0.1px;
         text-transform: none;
         color: var(--aic-gold);
-        text-shadow: 1px 1px 3px rgba(20, 8, 4, 0.7), 0 0 10px rgba(255, 200, 97, 0.3);
+        text-shadow: 1px 1px 3px rgba(var(--xq-shadow-rgb), 0.7), 0 0 10px var(--aic-glow);
     }
     .aic-card-text {
         margin: 6px 0 14px;
         font-size: 12.5px;
         line-height: 1.55;
-        color: rgba(255, 241, 214, 0.85);
+        color: var(--aic-text-soft);
     }
     .aic-card-actions {
         display: flex;
@@ -625,58 +662,56 @@
         margin-top: 10px;
     }
 
-    /* Gợi ý nâng cấp dưới câu trả lời */
     .aic-upsell {
         display: flex;
         align-items: center;
         gap: 6px;
         margin-top: 10px;
         padding-top: 8px;
-        border-top: 1px solid rgba(255, 200, 97, 0.25);
+        border-top: 1px solid rgba(var(--xq-accent-rgb), 0.25);
         font-size: 12px;
-        color: rgba(255, 241, 214, 0.78);
+        color: rgba(var(--xq-highlight-rgb), 0.78);
     }
     .aic-upsell .fa-bolt {
         color: var(--aic-gold);
     }
 
-    /* Đang suy nghĩ */
+    /* Thinking: three of the board's legal-move markers */
     .aic-typing {
         display: inline-flex;
         align-items: center;
         gap: 8px;
         font-size: 12.5px;
-        color: rgba(255, 241, 214, 0.85);
+        color: var(--aic-text-soft);
     }
     .aic-dots {
         display: inline-flex;
         gap: 4px;
     }
     .aic-dots i {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 35% 30%, #fff1d6, var(--aic-gold) 60%, #b88600);
-        box-shadow: 0 0 8px rgba(255, 200, 97, 0.7);
+        width: 11px;
+        height: 11px;
+        background: var(--xq-fx-mark) center / contain no-repeat;
+        filter: drop-shadow(0 0 4px var(--aic-glow-strong));
         animation: aicDot 1.1s ease-in-out infinite;
     }
     .aic-dots i:nth-child(2) { animation-delay: 0.15s; }
     .aic-dots i:nth-child(3) { animation-delay: 0.3s; }
     @keyframes aicDot {
-        0%, 60%, 100% { transform: translateY(0); opacity: 0.55; }
-        30%           { transform: translateY(-5px); opacity: 1; }
+        0%, 60%, 100% { transform: translateY(0) scale(0.9); opacity: 0.55; }
+        30%           { transform: translateY(-5px) scale(1.1); opacity: 1; }
     }
 
     /* --------------------------------------------------------------------------
-       QUICK ACTIONS - viên thuốc kính
+       QUICK ACTIONS
        -------------------------------------------------------------------------- */
     #ai-coach-widget .quick-actions-area {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
         padding: 9px 12px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(20, 8, 4, 0.15));
-        border-top: 1px solid rgba(255, 200, 97, 0.22);
+        background: linear-gradient(180deg, rgba(var(--xq-cream-rgb), 0.06), rgba(var(--xq-shadow-rgb), 0.15));
+        border-top: 1px solid var(--aic-line);
         flex-shrink: 0;
     }
     #ai-coach-widget .quick-btn {
@@ -694,13 +729,13 @@
         font-weight: 600;
         line-height: 1.2;
         color: var(--aic-gold-soft);
-        text-shadow: 0 1px 2px rgba(20, 8, 4, 0.5);
-        background: var(--aic-gloss), rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 200, 97, 0.38);
-        border-top-color: rgba(255, 255, 255, 0.45);
+        text-shadow: 0 1px 2px rgba(var(--xq-shadow-rgb), 0.5);
+        background: var(--aic-gloss), rgba(var(--xq-cream-rgb), 0.05);
+        border: 1px solid rgba(var(--xq-accent-rgb), 0.38);
+        border-top-color: rgba(var(--xq-cream-rgb), 0.42);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
-        box-shadow: inset 0 1px 5px rgba(255, 255, 255, 0.12);
+        box-shadow: inset 0 1px 5px rgba(var(--xq-cream-rgb), 0.1);
         cursor: pointer;
         transition: all 0.3s var(--aic-ease);
     }
@@ -710,10 +745,10 @@
     }
     #ai-coach-widget .quick-btn:hover {
         color: var(--aic-gold);
-        background: var(--aic-gloss), rgba(255, 200, 97, 0.16);
+        background: var(--aic-gloss), rgba(var(--xq-accent-rgb), 0.16);
         border-color: var(--aic-gold);
         transform: translateY(-2px);
-        box-shadow: 0 8px 16px rgba(20, 8, 4, 0.4), 0 0 14px rgba(255, 200, 97, 0.3), inset 0 1px 8px rgba(255, 255, 255, 0.2);
+        box-shadow: 0 8px 16px rgba(var(--xq-shadow-rgb), 0.4), 0 0 14px var(--aic-glow), inset 0 1px 8px rgba(var(--xq-cream-rgb), 0.2);
     }
 
     /* --------------------------------------------------------------------------
@@ -724,12 +759,12 @@
         align-items: center;
         gap: 8px;
         padding: 10px 12px 12px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(20, 8, 4, 0.22));
-        border-top: 1px solid rgba(255, 200, 97, 0.3);
+        background: linear-gradient(180deg, rgba(var(--xq-cream-rgb), 0.05), rgba(var(--xq-shadow-rgb), 0.22));
+        border-top: 1px solid rgba(var(--xq-accent-rgb), 0.3);
         flex-shrink: 0;
     }
 
-    /* Ô nhập: kính kem vàng trong mờ, vẫn đọc rõ chữ tối */
+    /* Input: board paper with board ink */
     #ai-coach-widget #chat-input {
         flex: 1;
         min-width: 0;
@@ -738,23 +773,21 @@
         border-radius: 999px;
         font-family: inherit;
         font-size: 13.5px;
-        color: #3a1f14;
+        color: var(--xq-ink);
         background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 55%),
-            rgba(255, 241, 214, 0.82) !important;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.6) !important;
-        box-shadow: inset 0 2px 5px rgba(74, 37, 17, 0.22), 0 2px 8px rgba(20, 8, 4, 0.25);
+            linear-gradient(180deg, rgba(var(--xq-cream-rgb), 0.55) 0%, transparent 55%),
+            rgba(var(--xq-paper-rgb), 0.9) !important;
+        border: 1px solid rgba(var(--xq-cream-rgb), 0.6) !important;
+        box-shadow: inset 0 2px 5px rgba(var(--xq-ink-rgb), 0.22), 0 2px 8px rgba(var(--xq-shadow-rgb), 0.25);
         transition: box-shadow 0.25s ease, border-color 0.25s ease;
     }
     #ai-coach-widget #chat-input::placeholder {
-        color: rgba(58, 31, 20, 0.55);
+        color: rgba(var(--xq-ink-rgb), 0.55);
     }
     #ai-coach-widget #chat-input:focus {
         outline: none;
         border-color: var(--aic-gold) !important;
-        box-shadow: 0 0 0 0.22rem rgba(255, 190, 90, 0.35), 0 0 18px rgba(255, 200, 97, 0.4) !important;
+        box-shadow: 0 0 0 0.22rem rgba(var(--xq-fx-glow-rgb), 0.35), 0 0 18px var(--aic-glow) !important;
     }
 
     #ai-coach-widget #send-chat {
@@ -770,59 +803,45 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.65);
+        border: 1px solid rgba(var(--xq-cream-rgb), 0.65);
         font-size: 14px;
-        color: var(--aic-red-deep);
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0) 52%),
-            linear-gradient(145deg, rgba(255, 241, 214, 0.9) 0%, rgba(255, 200, 97, 0.88) 50%, rgba(201, 151, 10, 0.88) 100%);
-        box-shadow: 0 6px 14px rgba(20, 8, 4, 0.4), 0 0 14px rgba(255, 200, 97, 0.3), inset 0 1px 3px rgba(255, 255, 255, 0.9);
+        color: var(--aic-metal-ink);
+        background: var(--aic-gloss-hard), var(--aic-metal);
+        box-shadow: 0 6px 14px var(--aic-drop), 0 0 14px var(--aic-glow), inset 0 1px 3px rgba(var(--xq-cream-rgb), 0.9);
         cursor: pointer;
         transition: transform 0.3s var(--aic-ease), box-shadow 0.3s ease;
     }
     #ai-coach-widget #send-chat:hover {
         transform: scale(1.1) rotate(-8deg);
-        box-shadow: 0 10px 20px rgba(20, 8, 4, 0.5), 0 0 22px rgba(255, 200, 97, 0.6), inset 0 1px 3px rgba(255, 255, 255, 1);
+        box-shadow: 0 10px 20px var(--aic-drop-strong), 0 0 22px var(--aic-glow-strong), inset 0 1px 3px var(--xq-cream);
     }
     #ai-coach-widget #send-chat:active {
         transform: scale(0.95);
     }
 
-    /* Footer cho khách */
     #ai-coach-widget .chat-footer-guest {
         justify-content: center;
         font-size: 12px;
-        color: rgba(255, 241, 214, 0.85);
-        text-shadow: 0 1px 2px rgba(20, 8, 4, 0.5);
+        color: var(--aic-text-soft);
+        text-shadow: 0 1px 2px rgba(var(--xq-shadow-rgb), 0.5);
     }
-    #ai-coach-widget .chat-footer-guest .fa-lock {
-        color: var(--aic-gold);
-    }
+    #ai-coach-widget .chat-footer-guest .fa-lock { color: var(--aic-gold); }
     #ai-coach-widget .chat-footer-guest a {
         color: var(--aic-gold);
         font-weight: 700;
         text-decoration: underline;
         text-underline-offset: 2px;
     }
-    #ai-coach-widget .chat-footer-guest a:hover {
-        color: #fff;
-    }
+    #ai-coach-widget .chat-footer-guest a:hover { color: var(--xq-cream); }
 
     /* --------------------------------------------------------------------------
-       FALLBACK: trình duyệt không hỗ trợ backdrop-filter -> tăng độ đặc để dễ đọc
+       FALLBACKS, RESPONSIVE, REDUCED MOTION / TRANSPARENCY
        -------------------------------------------------------------------------- */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        #ai-chat-box {
-            background-color: rgba(46, 26, 19, 0.96);
-        }
-        #ai-coach-widget .msg-ai {
-            background-color: rgba(66, 38, 28, 0.9);
-        }
+        #ai-chat-box { background-color: var(--aic-glass-solid); }
+        #ai-coach-widget .msg-ai { background-color: rgba(var(--xq-surface-hi-rgb), 0.92); }
     }
 
-    /* --------------------------------------------------------------------------
-       RESPONSIVE + REDUCED MOTION
-       -------------------------------------------------------------------------- */
     @media (max-width: 576px) {
         #ai-coach-widget {
             bottom: 16px;
@@ -835,13 +854,17 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+        #ai-chat-btn::before,
         #ai-chat-btn.is-attn::after,
         #ai-chat-box,
         #ai-coach-widget .msg,
+        .aic-avatar::after,
+        .aic-medal::after,
         .aic-dots i {
             animation: none;
         }
         #ai-chat-btn,
+        #ai-chat-btn::before,
         #close-chat,
         #ai-coach-widget .aic-btn,
         #ai-coach-widget .quick-btn,
@@ -856,193 +879,7 @@
             -webkit-backdrop-filter: none;
             backdrop-filter: none;
         }
-        #ai-chat-box { background-color: rgba(46, 26, 19, 0.97); }
-    }
-    /* ==========================================================================
-       LIGHT MODE — cream glass panel. The lacquered parts (launcher orb, header,
-       ruby buttons, your own bubbles) keep their ruby/gold look; everything that
-       sits on the panel becomes ink-on-paper. Dark mode above is untouched.
-       ========================================================================== */
-    :root[data-theme="light"] #ai-coach-widget {
-        /* keep the lacquer tokens bright: they are only used on ruby/gold surfaces */
-        --aic-gold: #ffc861;
-        --aic-gold-soft: #fff1d6;
-        --aic-red: #b4472f;
-        --aic-red-bright: #c4513a;
-        --aic-red-light: #d9674c;
-        --aic-ink: #3a1f14;
-        --aic-wood: #6b3a22;
-        --aic-glass: rgba(255, 248, 232, 0.8);
-        --aic-glass-strong: rgba(255, 248, 232, 0.93);
-        --aic-border: rgba(138, 74, 36, 0.35);
-        --aic-line: rgba(138, 74, 36, 0.22);
-        --aic-edge: rgba(255, 255, 255, 0.95);
-        /* new: colours for text that sits on the cream panel */
-        --aic-text: #3a1f14;
-        --aic-text-soft: rgba(58, 31, 20, 0.78);
-        --aic-accent: #9a5b12;
-        --aic-accent-strong: #8a2f1d;
-    }
-    :root[data-theme="light"] #ai-coach-widget :focus-visible { outline-color: #c4513a; }
-
-    /* Launcher */
-    :root[data-theme="light"] #ai-chat-btn {
-        box-shadow:
-            0 10px 24px rgba(107, 58, 34, 0.4),
-            0 0 20px rgba(255, 190, 90, 0.35),
-            inset 0 2px 6px rgba(255, 255, 255, 0.55),
-            inset 0 -8px 14px rgba(20, 8, 4, 0.25),
-            inset 0 0 18px rgba(255, 200, 97, 0.18);
-    }
-    :root[data-theme="light"] .ai-btn-badge { box-shadow: 0 3px 8px rgba(107, 58, 34, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.85); }
-
-    /* Panel */
-    :root[data-theme="light"] #ai-chat-box {
-        background:
-            linear-gradient(155deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.12) 35%, rgba(255, 255, 255, 0) 60%),
-            radial-gradient(120% 70% at 0% 0%, rgba(196, 81, 58, 0.14), transparent 60%),
-            radial-gradient(100% 60% at 100% 100%, rgba(255, 200, 97, 0.24), transparent 60%),
-            var(--aic-glass);
-        border: 1px solid rgba(138, 74, 36, 0.35);
-        border-top: 1.5px solid var(--aic-edge);
-        box-shadow:
-            0 12px 34px rgba(107, 58, 34, 0.32),
-            0 28px 60px rgba(107, 58, 34, 0.18),
-            0 0 26px rgba(255, 190, 90, 0.16),
-            inset 0 2px 18px rgba(255, 255, 255, 0.6),
-            inset 0 -1px 0 rgba(154, 91, 18, 0.2);
-    }
-    :root[data-theme="light"] #ai-chat-box::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%); }
-    :root[data-theme="light"] #ai-coach-widget .chat-header { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 8px rgba(107, 58, 34, 0.2); }
-
-    /* Trial / upgrade banner */
-    :root[data-theme="light"] #ai-coach-widget .ai-trial-bar {
-        color: var(--aic-text);
-        background: linear-gradient(90deg, rgba(255, 200, 97, 0.38), rgba(255, 200, 97, 0.08));
-    }
-    :root[data-theme="light"] #ai-coach-widget .ai-trial-bar .fa-gift { color: var(--aic-accent); }
-    :root[data-theme="light"] #ai-coach-widget .btn-upgrade-pill { box-shadow: 0 2px 8px rgba(107, 58, 34, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.85); }
-
-    /* Buttons on the panel */
-    :root[data-theme="light"] #ai-coach-widget .aic-btn-ghost {
-        color: var(--aic-accent-strong) !important;
-        background: rgba(255, 255, 255, 0.6);
-        border-color: rgba(138, 74, 36, 0.45);
-        border-top-color: #fff;
-        box-shadow: inset 0 1px 4px rgba(255, 255, 255, 0.8), 0 2px 6px rgba(107, 58, 34, 0.12);
-    }
-    :root[data-theme="light"] #ai-coach-widget .aic-btn-ghost:hover {
-        background: rgba(196, 81, 58, 0.1);
-        border-color: #c4513a;
-        box-shadow: 0 6px 14px rgba(107, 58, 34, 0.2);
-    }
-    :root[data-theme="light"] #ai-coach-widget .aic-btn-ruby,
-    :root[data-theme="light"] #ai-coach-widget .aic-btn-gold { box-shadow: 0 6px 14px rgba(107, 58, 34, 0.3), inset 0 1px 3px rgba(255, 255, 255, 0.6); }
-
-    /* Messages */
-    :root[data-theme="light"] #ai-coach-widget .chat-body {
-        background:
-            linear-gradient(rgba(154, 91, 18, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
-            linear-gradient(90deg, rgba(154, 91, 18, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
-            linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(247, 231, 198, 0.32));
-    }
-    :root[data-theme="light"] #ai-coach-widget .msg-ai {
-        color: var(--aic-text);
-        text-shadow: none;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.3) 100%),
-            rgba(255, 253, 246, 0.8);
-        border: 1px solid rgba(138, 74, 36, 0.25);
-        border-top-color: #fff;
-        border-left: 3px solid #c4513a;
-        box-shadow: 0 6px 16px rgba(107, 58, 34, 0.15), inset 0 1px 6px rgba(255, 255, 255, 0.7);
-    }
-    :root[data-theme="light"] #ai-coach-widget .msg-ai strong,
-    :root[data-theme="light"] #ai-coach-widget .msg-ai b { color: var(--aic-accent-strong); }
-    :root[data-theme="light"] #ai-coach-widget .msg-ai a:not(.aic-btn) { color: #a8402c; }
-    :root[data-theme="light"] #ai-coach-widget .msg-ai a:not(.aic-btn):hover { color: #7a291c; }
-    :root[data-theme="light"] #ai-coach-widget .msg-ai code {
-        color: var(--aic-accent-strong);
-        background: rgba(196, 81, 58, 0.1);
-        border-color: rgba(138, 74, 36, 0.25);
-    }
-    :root[data-theme="light"] #ai-coach-widget .msg-user { box-shadow: 0 6px 14px rgba(107, 58, 34, 0.3), inset 0 1px 8px rgba(255, 200, 97, 0.22); }
-    :root[data-theme="light"] #ai-coach-widget .msg-card {
-        border-left-color: rgba(138, 74, 36, 0.25);
-        border-top: 1.5px solid #fff;
-    }
-    :root[data-theme="light"] .aic-medal {
-        color: #fff1d6;
-        background:
-            radial-gradient(ellipse 70% 40% at 50% 14%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0)),
-            linear-gradient(145deg, #d9674c, #a8402c);
-        border-color: #ffc861;
-        box-shadow: 0 6px 16px rgba(168, 64, 44, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.3);
-    }
-    :root[data-theme="light"] .aic-card-title { color: #8a2f1d; text-shadow: none; }
-    :root[data-theme="light"] .aic-card-text { color: rgba(58, 31, 20, 0.78); }
-    :root[data-theme="light"] .aic-upsell {
-        color: rgba(58, 31, 20, 0.72);
-        border-top-color: rgba(138, 74, 36, 0.25);
-    }
-    :root[data-theme="light"] .aic-upsell .fa-bolt { color: #9a5b12; }
-    :root[data-theme="light"] .aic-typing { color: rgba(58, 31, 20, 0.78); }
-    :root[data-theme="light"] .aic-dots i {
-        background: radial-gradient(circle at 35% 30%, #fff1d6, #c4513a 60%, #8a2f1d);
-        box-shadow: 0 0 8px rgba(196, 81, 58, 0.45);
-    }
-
-    /* Quick actions */
-    :root[data-theme="light"] #ai-coach-widget .quick-actions-area {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(247, 231, 198, 0.55));
-        border-top-color: rgba(138, 74, 36, 0.2);
-    }
-    :root[data-theme="light"] #ai-coach-widget .quick-btn {
-        color: #5a2f1b;
-        text-shadow: none;
-        background: rgba(255, 255, 255, 0.65);
-        border-color: rgba(138, 74, 36, 0.35);
-        border-top-color: #fff;
-        box-shadow: inset 0 1px 4px rgba(255, 255, 255, 0.8);
-    }
-    :root[data-theme="light"] #ai-coach-widget .quick-btn .fas { color: var(--aic-accent); }
-    :root[data-theme="light"] #ai-coach-widget .quick-btn:hover {
-        color: var(--aic-accent-strong);
-        background: rgba(255, 200, 97, 0.35);
-        border-color: #c4513a;
-        box-shadow: 0 8px 16px rgba(107, 58, 34, 0.2), inset 0 1px 6px rgba(255, 255, 255, 0.6);
-    }
-
-    /* Footer */
-    :root[data-theme="light"] #ai-coach-widget .chat-footer {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(247, 231, 198, 0.6));
-        border-top-color: rgba(138, 74, 36, 0.25);
-    }
-    :root[data-theme="light"] #ai-coach-widget #chat-input {
-        background: #fffdf6 !important;
-        border: 1px solid rgba(138, 74, 36, 0.45) !important;
-        box-shadow: inset 0 2px 5px rgba(107, 58, 34, 0.14), 0 2px 6px rgba(107, 58, 34, 0.1);
-    }
-    :root[data-theme="light"] #ai-coach-widget #chat-input:focus {
-        border-color: #c4513a !important;
-        box-shadow: 0 0 0 0.22rem rgba(196, 81, 58, 0.22), 0 0 14px rgba(255, 190, 90, 0.35) !important;
-    }
-    :root[data-theme="light"] #ai-coach-widget #send-chat { box-shadow: 0 6px 14px rgba(107, 58, 34, 0.3), inset 0 1px 3px rgba(255, 255, 255, 0.9); }
-    :root[data-theme="light"] #ai-coach-widget .chat-footer-guest {
-        color: var(--aic-text-soft);
-        text-shadow: none;
-    }
-    :root[data-theme="light"] #ai-coach-widget .chat-footer-guest .fa-lock { color: var(--aic-accent); }
-    :root[data-theme="light"] #ai-coach-widget .chat-footer-guest a { color: #a8402c; }
-    :root[data-theme="light"] #ai-coach-widget .chat-footer-guest a:hover { color: #7a291c; }
-
-    /* Fallbacks */
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        :root[data-theme="light"] #ai-chat-box { background-color: rgba(255, 248, 232, 0.97); }
-        :root[data-theme="light"] #ai-coach-widget .msg-ai { background-color: rgba(255, 253, 246, 0.95); }
-    }
-    @media (prefers-reduced-transparency: reduce) {
-        :root[data-theme="light"] #ai-chat-box { background-color: rgba(255, 248, 232, 0.98); }
+        #ai-chat-box { background-color: var(--aic-glass-solid); }
     }
 </style>
 
