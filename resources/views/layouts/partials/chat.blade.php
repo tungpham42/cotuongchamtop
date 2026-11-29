@@ -40,390 +40,216 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
 
 <style>
 /* ==========================================================================
-   GIAO DIỆN CHAT HOÀNG GIA - LIQUID GLASS & GUEST MODE
+   PLAYER CHAT
+   Follows <html data-board-theme data-pieces-theme> (full.css: PATTERNS + SURFACES).
+   Buttons are regular themed .btn elements; only their size is set here.
    ========================================================================== */
-
 #chat-wrapper {
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     width: 100%;
     max-width: 420px;
     height: 450px;
-
-    /* Integrated Liquid Glass Enclosure */
-    background: var(--glass-bg-dark);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-border);
-    border-top: 2px solid rgba(255, 215, 0, 0.5);
-    border-radius: 12px;
-    box-shadow: var(--liquid-shadow), inset 0 3px 15px var(--liquid-highlight);
-
+    margin: 0 auto;
     overflow: hidden;
     font-family: "Plus Jakarta Sans", "Noto Sans JP", sans-serif;
-    justify-content: space-between;
-    align-content: center;
-    margin: 0 auto;
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-#chat-wrapper:hover {
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.9), 0 0 30px rgba(212, 175, 55, 0.3), inset 0 2px 20px var(--liquid-highlight);
-}
-
-/* Glassy Chat Header aligned with .card-header */
 #menu {
-    background: linear-gradient(90deg, transparent, var(--glass-bg-red), transparent);
-    padding: 16px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid rgba(255, 215, 0, 0.2);
-    z-index: 10;
+    gap: 10px;
+    padding: 12px 16px 15px;
 }
 #menu p.welcome {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
     margin: 0;
     font-size: 15px;
-    color: var(--royal-gold-light);
     font-weight: 600;
+    color: var(--xq-cream);
+    text-shadow: 0 1px 4px rgba(var(--xq-shadow-rgb), 0.85);
+    overflow-wrap: anywhere;
 }
-#menu p.welcome b {
-    color: var(--royal-gold);
-    font-weight: bold;
-    text-transform: uppercase;
-    text-shadow: 0 0 8px rgba(255,215,0,0.4);
+#menu p.welcome::before {
+    content: "";
+    flex: 0 0 34px;
+    height: 34px;
+    background: var(--xqd-piece-red) center / contain no-repeat;
+    filter: var(--xq-piece-filter, none);
 }
-#menu p.welcome i {
-    color: var(--royal-gold);
-    margin-right: 6px;
-    text-shadow: 0 0 10px rgba(255,215,0,0.5);
-}
-a#exit {
-    color: var(--royal-gold-light);
-    background: rgba(11, 12, 16, 0.6);
-    backdrop-filter: blur(4px);
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-weight: bold;
-    font-size: 13px;
-    text-decoration: none;
-    text-transform: uppercase;
-    border: 1px solid rgba(255,255,255,0.2);
-    transition: all 0.3s ease;
-}
-a#exit:hover {
-    background: rgba(183, 34, 34, 0.6);
-    border-color: var(--royal-gold);
-    color: var(--royal-gold);
-    box-shadow: 0 0 10px rgba(255,215,0,0.3);
-}
+#menu p.welcome b { color: var(--xq-accent-hi); font-weight: bold; text-transform: uppercase; }
+#menu p.welcome i { color: var(--xq-accent-hi); }
+#chat-wrapper a#exit { flex: none; border-radius: 999px; font-size: 12px; }
 
-/* Chat Content Area */
+/* Messages sit on the board's own page pattern */
 #chatbox {
     flex: 1;
-    padding: 20px 16px;
-    background: transparent;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 16px;
+    padding: 20px 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--xq-accent-rgb), 0.65) transparent;
+    background-color: rgba(var(--xq-shadow-rgb), 0.28);
+    background-image: var(--xq-body-pattern, none);
+    background-size: var(--xq-body-pattern-size, auto);
 }
-
-/* Royal Custom Scrollbar */
 #chatbox::-webkit-scrollbar { width: 8px; }
-#chatbox::-webkit-scrollbar-track { background: var(--royal-bg); border-left: 1px solid rgba(212, 175, 55, 0.2); border-radius: 4px; }
-#chatbox::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--royal-red), #5c0a0a); border: 1px solid var(--royal-gold); border-radius: 6px; }
-#chatbox::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #d4af37, #b89020); border-color: #fff; }
+#chatbox::-webkit-scrollbar-track { background: transparent; }
+#chatbox::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--xq-accent-hi), var(--xq-accent-lo)); border: 2px solid rgb(var(--xq-surface-deep-rgb)); border-radius: 6px; }
 
-/* Chat Bubbles Container */
 .msg-container {
     display: flex;
     flex-direction: column;
     max-width: 85%;
     animation: slideUpFade 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
+.msg-content {
+    padding: 10px 14px;
+    font-size: 15px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.msg-content a { color: var(--xq-accent-hi); text-decoration: underline; }
+.msg-meta {
+    margin: 0 4px 4px;
+    font-size: 12px;
+    font-weight: bold;
+    color: rgba(var(--xq-highlight-rgb), 0.75);
+}
 
-/* Other Player (Obsidian Glass Bubbles) */
+/* Other player: the black side */
 .message-theirs { align-self: flex-start; }
+.message-theirs .msg-meta { display: flex; align-items: center; gap: 5px; }
+.message-theirs .msg-meta::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: var(--xqd-piece-black) center / contain no-repeat;
+}
+.message-theirs .msg-meta b { color: var(--xq-accent); }
 .message-theirs .msg-content {
-    background: var(--glass-bg-dark);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    color: var(--royal-gold-light);
-    border: 1px solid rgba(255, 215, 0, 0.15);
-    border-radius: 4px 12px 12px 12px;
-    padding: 10px 14px;
-    font-size: 15px;
-    line-height: 1.4;
-    box-shadow: inset 0 2px 5px rgba(255,255,255,0.1), 0 4px 10px rgba(0,0,0,0.4);
+    color: var(--xq-cream);
+    background: linear-gradient(180deg, rgb(var(--xq-surface-hi-rgb)), rgb(var(--xq-surface-rgb)));
+    border: 1px solid rgba(var(--xq-accent-rgb), 0.3);
+    border-radius: 4px 16px 16px 16px;
+    box-shadow: 0 4px 12px rgba(var(--xq-shadow-rgb), 0.4), inset 0 1px 0 rgba(var(--xq-sheen-rgb), 0.12);
 }
-.message-theirs .msg-meta {
-    font-size: 12px;
-    color: #aa8c4a;
-    margin-bottom: 4px;
-    margin-left: 4px;
-    font-weight: bold;
-}
-.message-theirs .msg-meta b { color: var(--royal-gold); }
 
-/* Current Player (Ruby Glass Bubbles) */
+/* You: the theme's primary lacquer */
 .message-mine { align-self: flex-end; }
+.message-mine .msg-meta { text-align: right; }
 .message-mine .msg-content {
-    background: var(--glass-bg-red);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     color: #fff;
-    border: 1px solid rgba(255, 215, 0, 0.3);
-    border-radius: 12px 4px 12px 12px;
-    padding: 10px 14px;
-    font-size: 15px;
-    line-height: 1.4;
-    box-shadow: inset 0 2px 5px rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.4);
+    background: linear-gradient(180deg, rgb(var(--xq-primary-mid-rgb)), var(--xq-primary));
+    border: 1px solid rgba(var(--xq-accent-hi-rgb), 0.6);
+    border-radius: 16px 4px 16px 16px;
+    box-shadow: 0 5px 14px rgba(var(--xq-primary-rgb), 0.4), inset 0 1px 0 rgba(var(--xq-sheen-rgb), 0.35);
 }
-.message-mine .msg-meta {
-    font-size: 12px;
-    color: #aa8c4a;
-    margin-bottom: 4px;
-    margin-right: 4px;
-    text-align: right;
-    font-weight: bold;
-}
+.message-mine .msg-content a { color: #fff; }
 
-/* System Messages - Proverb Style Integration */
 .message-system {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 8px;
     align-self: center;
-    background: rgba(138, 21, 21, 0.2);
-    border-left: 2px solid var(--royal-gold);
-    border-right: 2px solid var(--royal-gold);
-    backdrop-filter: blur(4px);
-    color: var(--royal-gold);
+    max-width: 90%;
+    margin: 4px 0;
+    padding: 6px 16px;
+    border: 1px dashed rgba(var(--xq-accent-rgb), 0.55);
+    border-radius: 999px;
+    color: var(--xq-accent-hi);
+    background: rgba(var(--xq-surface-deep-rgb), 0.9);
     font-family: "Texturina", serif;
+    font-size: 13px;
     font-style: italic;
     font-weight: bold;
-    font-size: 14px;
-    padding: 8px 20px;
-    border-radius: 4px;
-    margin: 10px 0;
-    max-width: 90%;
     text-align: center;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
 }
-.message-system .welcome-info { color: var(--royal-gold-light); }
-.message-system .enter-info { color: var(--royal-gold); text-shadow: 0 0 5px rgba(255,215,0,0.5); }
-.message-system .left-info { color: #ff6b6b; }
+.message-system .welcome-info { color: var(--xq-cream); }
+.message-system .enter-info { color: var(--xq-accent-hi); }
+.message-system .left-info { color: #ff9a8f; }
 
-/* Input Footer Actions (Guest & User) */
 #footer-action {
-    background: rgba(11, 12, 16, 0.5);
-    border-top: 1px solid rgba(255, 215, 0, 0.2);
-    z-index: 10;
-    padding: 15px;
+    padding: 14px;
+    border-top: 1px solid rgba(var(--xq-accent-rgb), 0.28);
+    background: rgba(var(--xq-surface-lo-rgb), 0.85);
 }
+#guest-action { display: flex; flex-direction: column; }
+#login-form-inline,
+#message-form { display: flex; align-items: center; gap: 10px; width: 100%; }
 
-/* Guest Inline Form */
-#guest-action {
-    display: flex;
-    flex-direction: column;
-}
-#login-form-inline {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    width: 100%;
-}
-
-/* Glossy Inputs */
 #name, #usermsg {
     flex: 1;
-    background: rgba(11, 12, 16, 0.6);
-    backdrop-filter: blur(4px);
-    border: 1px solid var(--royal-wood);
-    color: var(--royal-gold-light);
-    padding: 14px 18px;
+    min-width: 0;
+    padding: 12px 18px;
     font-size: 15px;
     font-weight: 600;
-    border-radius: 8px;
-    box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    color: var(--xq-ink);
+    background: var(--xq-cream);
+    border: 2px solid rgba(var(--xq-accent-rgb), 0.6);
+    border-radius: 999px;
+    box-shadow: inset 0 2px 5px rgba(var(--xq-shadow-rgb), 0.18);
     outline: none;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
-#name::placeholder, #usermsg::placeholder { color: var(--royal-gold-light); opacity: 0.5; }
+#name::placeholder, #usermsg::placeholder { color: var(--xq-ink); opacity: 0.6; }
 #name:focus, #usermsg:focus {
-    border-color: var(--royal-gold);
-    box-shadow: 0 0 0 0.25rem rgba(212, 175, 55, 0.25), inset 0 2px 5px rgba(0,0,0,0.5);
-    background: rgba(11, 12, 16, 0.8);
+    border-color: var(--xq-accent);
+    box-shadow: 0 0 0 4px rgba(var(--xq-accent-rgb), 0.3);
 }
 
-/* User Chat Form */
-#message-form {
+/* Send / sign in: round, like a piece */
+#chat-wrapper #enter,
+#chat-wrapper #submitmsg {
     display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-/* Ruby Glass Buttons aligned with .btn-danger */
-#enter, #submitmsg {
-    position: relative;
-    overflow: hidden;
-    background: var(--glass-bg-red);
-    color: var(--royal-gold);
-    border: 1px solid rgba(255, 215, 0, 0.4);
-    border-radius: 8px;
-    box-shadow: var(--liquid-shadow), inset 0 2px 8px rgba(255, 215, 0, 0.2);
-    width: 48px;
-    height: 48px;
-    display: flex;
+    flex: 0 0 48px;
     align-items: center;
     justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
     font-size: 18px;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    z-index: 1;
-}
-#enter i, #submitmsg i { filter: drop-shadow(0 0 2px rgba(0,0,0,0.5)); }
-
-#enter::before, #submitmsg::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: -150%;
-    width: 150%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-    transform: skewX(-20deg);
-    transition: all 0.6s ease;
-    z-index: -1;
-}
-#enter:hover::before, #submitmsg:hover::before {
-    left: 150%;
-}
-#enter:hover, #submitmsg:hover {
-    background: rgba(183, 34, 34, 0.6);
-    box-shadow: 0 0 15px rgba(212, 175, 55, 0.5), inset 0 2px 10px rgba(255, 215, 0, 0.4);
-    transform: translateY(-2px);
 }
 .error {
-    color: #fff;
-    background: rgba(183, 34, 34, 0.8);
-    backdrop-filter: blur(4px);
-    padding: 8px 12px;
-    border: 1px solid rgba(255, 215, 0, 0.5);
-    border-radius: 8px;
-    font-size: 13px;
     margin-top: 10px;
+    padding: 8px 12px;
+    color: #fff;
+    background: #a3201a;
+    border: 1px solid rgba(var(--xq-accent-rgb), 0.6);
+    border-radius: 12px;
+    font-size: 13px;
     font-weight: bold;
     text-align: center;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
 }
 
-/* Animations */
 @keyframes slideUpFade {
     from { opacity: 0; transform: translateY(15px) scale(0.95); }
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
-/* ==========================================================================
-   LIGHT MODE — daylight tea-house chat (dark look above is untouched)
-   ========================================================================== */
-:root[data-theme="light"] #chat-wrapper {
-    border-top-color: rgba(196, 81, 58, 0.55);
-    box-shadow: var(--liquid-shadow), inset 0 3px 15px var(--liquid-highlight);
-}
-:root[data-theme="light"] #chat-wrapper:hover {
-    box-shadow: 0 14px 34px rgba(107, 58, 34, 0.32), 0 0 26px rgba(255, 190, 90, 0.3), inset 0 2px 18px var(--liquid-highlight);
-}
-:root[data-theme="light"] #menu {
-    background: linear-gradient(90deg, transparent, rgba(196, 81, 58, 0.16), transparent);
-    border-bottom-color: rgba(138, 74, 36, 0.25);
-}
-:root[data-theme="light"] #menu p.welcome { color: #5a2f1b; }
-:root[data-theme="light"] #menu p.welcome b,
-:root[data-theme="light"] #menu p.welcome i { color: #8a2f1d; text-shadow: none; }
-:root[data-theme="light"] a#exit {
-    color: #8a2f1d;
-    background: rgba(255, 248, 232, 0.9);
-    border-color: rgba(138, 74, 36, 0.35);
-}
-:root[data-theme="light"] a#exit:hover {
-    color: #fff6e4;
-    background: #c4513a;
-    border-color: #c4513a;
-    box-shadow: 0 4px 12px rgba(168, 64, 44, 0.35);
-}
-:root[data-theme="light"] #chatbox::-webkit-scrollbar-track { background: #f3e3c3; border-left-color: rgba(138, 74, 36, 0.2); }
-:root[data-theme="light"] #chatbox::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #d9674c, #a8402c); border-color: rgba(255, 246, 228, 0.8); }
-:root[data-theme="light"] #chatbox::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #ffd98a, #f0a93e); border-color: #fff; }
-
-:root[data-theme="light"] .message-theirs .msg-content {
-    color: #3a1f14;
-    background: rgba(255, 253, 246, 0.92);
-    border-color: rgba(138, 74, 36, 0.22);
-    box-shadow: inset 0 1px 4px rgba(255, 255, 255, 0.8), 0 4px 10px rgba(107, 58, 34, 0.14);
-}
-:root[data-theme="light"] .message-theirs .msg-meta,
-:root[data-theme="light"] .message-mine .msg-meta { color: #8a6a2a; }
-:root[data-theme="light"] .message-theirs .msg-meta b { color: #8a2f1d; }
-:root[data-theme="light"] .message-mine .msg-content {
-    color: #fff6e4;
-    background: linear-gradient(180deg, #d9674c, #a8402c);
-    border-color: rgba(255, 214, 160, 0.55);
-    box-shadow: inset 0 1px 0 rgba(255, 236, 200, 0.4), 0 4px 10px rgba(168, 64, 44, 0.3);
-}
-:root[data-theme="light"] .message-system {
-    color: #8a2f1d;
-    background: rgba(196, 81, 58, 0.1);
-    box-shadow: 0 3px 8px rgba(107, 58, 34, 0.12);
-}
-:root[data-theme="light"] .message-system .welcome-info { color: #5a2f1b; }
-:root[data-theme="light"] .message-system .enter-info { color: #3f7a35; text-shadow: none; }
-:root[data-theme="light"] .message-system .left-info { color: #b3261e; }
-
-:root[data-theme="light"] #footer-action {
-    background: rgba(255, 246, 228, 0.75);
-    border-top-color: rgba(138, 74, 36, 0.22);
-}
-:root[data-theme="light"] #name,
-:root[data-theme="light"] #usermsg {
-    color: #3a1f14;
-    background: #fffdf6;
-    border-color: rgba(138, 74, 36, 0.5);
-    box-shadow: inset 0 2px 5px rgba(107, 58, 34, 0.14);
-}
-:root[data-theme="light"] #name::placeholder,
-:root[data-theme="light"] #usermsg::placeholder { color: #3a1f14; opacity: 0.5; }
-:root[data-theme="light"] #name:focus,
-:root[data-theme="light"] #usermsg:focus {
-    background: #fff;
-    border-color: #c4513a;
-    box-shadow: 0 0 0 0.25rem rgba(196, 81, 58, 0.22), inset 0 2px 5px rgba(107, 58, 34, 0.1);
-}
-:root[data-theme="light"] #enter,
-:root[data-theme="light"] #submitmsg {
-    color: #fff6e4;
-    background: linear-gradient(180deg, #d9674c, #a8402c);
-    border-color: rgba(255, 214, 160, 0.6);
-    box-shadow: 0 6px 14px rgba(168, 64, 44, 0.35), inset 0 1px 0 rgba(255, 236, 200, 0.45);
-}
-:root[data-theme="light"] #enter:hover,
-:root[data-theme="light"] #submitmsg:hover {
-    background: linear-gradient(180deg, #e87a5e, #b84a34);
-    box-shadow: 0 10px 20px rgba(168, 64, 44, 0.45), 0 0 16px rgba(255, 190, 90, 0.4), inset 0 1px 0 rgba(255, 236, 200, 0.55);
-}
-:root[data-theme="light"] .error {
-    background: #b3261e;
-    box-shadow: 0 4px 10px rgba(107, 58, 34, 0.3);
+@media (prefers-reduced-motion: reduce) {
+    .msg-container { animation: none; }
 }
 </style>
 
 <!-- Hidden div to hold initial payload for immediate render -->
 <div id="raw-chat-log" style="display:none;">{!! $initialLog !!}</div>
 
-<div id="chat-wrapper">
-    <div id="menu">
+<div id="chat-wrapper" class="xqd-surface">
+    <div id="menu" class="xqd-band">
         @php if (!isset($_SESSION['name'])) { @endphp
             <p class="welcome"><i class="fas fa-eye"></i></p>
         @php } else { @endphp
             <p class="welcome">{{ __('Chào bạn') }}, <b>@php echo $_SESSION['name']; @endphp</b></p>
-            <a id="exit" href="javascript:void(0);">{{ __("Thoát") }}</a>
+            <a id="exit" class="btn btn-dark btn-sm" href="javascript:void(0);">{{ __("Thoát") }}</a>
         @php } @endphp
     </div>
 
@@ -437,7 +263,7 @@ a#exit:hover {
                 <form id="login-form-inline" method="post" action="{{ url()->current() }}">
                     @csrf
                     <input type="text" name="name" id="name" placeholder="{{ __('Danh xưng của ngài...') }}" value="{{ Auth::check() ? Auth::user()->name : (isset($_COOKIE['cotuong_name']) ? $_COOKIE['cotuong_name'] : '') }}" required />
-                    <button type="submit" name="enter" id="enter" class="pulse-gold" title="{{ __('Báo danh') }}">
+                    <button type="submit" name="enter" id="enter" class="btn btn-danger pulse-gold" title="{{ __('Báo danh') }}">
                         <i class="fas fa-sign-in-alt"></i>
                     </button>
                 </form>
@@ -446,7 +272,7 @@ a#exit:hover {
         @php } else { @endphp
             <form name="message" id="message-form">
                 <input name="usermsg" type="text" id="usermsg" placeholder="{{ __('Nhập tin nhắn...') }}" required="required" autocomplete="off" />
-                <button name="submitmsg" type="submit" id="submitmsg">
+                <button name="submitmsg" type="submit" id="submitmsg" class="btn btn-danger">
                     <i class="fas fa-paper-plane"></i>
                 </button>
             </form>
@@ -476,7 +302,7 @@ $(document).ready(function () {
                 <form id="login-form-inline" method="post" action="{{ url()->current() }}">
                     <input type="hidden" name="_token" value="{{ csrf_token() }}">
                     <input type="text" name="name" id="name" placeholder="{{ __('Danh xưng của ngài...') }}" value="${defaultName}" required />
-                    <button type="submit" name="enter" id="enter" class="pulse-gold" title="{{ __('Báo danh') }}">
+                    <button type="submit" name="enter" id="enter" class="btn btn-danger pulse-gold" title="{{ __('Báo danh') }}">
                         <i class="fas fa-sign-in-alt"></i>
                     </button>
                 </form>
@@ -488,13 +314,13 @@ $(document).ready(function () {
     function renderUserState(name) {
         $("#menu").html(`
             <p class="welcome">{{ __('Chào bạn') }}, <b>${name}</b></p>
-            <a id="exit" href="javascript:void(0);">{{ __("Thoát") }}</a>
+            <a id="exit" class="btn btn-dark btn-sm" href="javascript:void(0);">{{ __("Thoát") }}</a>
         `);
 
         $("#footer-action").html(`
             <form name="message" id="message-form">
                 <input name="usermsg" type="text" id="usermsg" placeholder="{{ __('Nhập tin nhắn...') }}" required="required" autocomplete="off" />
-                <button name="submitmsg" type="submit" id="submitmsg">
+                <button name="submitmsg" type="submit" id="submitmsg" class="btn btn-danger">
                     <i class="fas fa-paper-plane"></i>
                 </button>
             </form>

@@ -13,54 +13,112 @@
 @endphp
 
 <style>
-    /* Invite panel. The inline styles that used to live on each element are classes now,
-       so light mode can restyle them. The dark look below is exactly the previous one. */
-    .invite-panel { max-width: 650px; border-radius: 12px; background: var(--glass-bg-dark); backdrop-filter: var(--glass-blur); }
-    .invite-lead { color: var(--royal-gold-light); font-weight: 600; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
-    .invite-lead i { color: var(--royal-gold); }
-    #copy-url-invite { box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6); border-radius: 6px; cursor: pointer; }
-    #url-addon-invite { background: var(--glass-bg-dark); border: 1px solid var(--royal-gold); border-right: none; color: var(--royal-gold); }
-    #url-invite { border-left: none; font-weight: 600; color: var(--royal-bg); }
-    .invite-room-pill {
-        background: var(--glass-bg-red);
-        border: 1px solid rgba(255, 215, 0, 0.5);
-        border-radius: 8px;
-        color: var(--royal-gold-light);
-        box-shadow: inset 0 2px 8px rgba(255, 215, 0, 0.2), 0 4px 10px rgba(0, 0, 0, 0.8);
-        transition: all 0.3s ease;
+    /* Invite panel. Colours, motifs and the piece art follow <html data-board-theme data-pieces-theme>
+       (full.css: PATTERNS + SURFACES); only layout and component states live here. */
+    .invite-panel { max-width: 650px; }
+    .invite-panel .invite-toggle {
+        position: relative;
+        padding: 0.7rem 1rem 0.8rem;
+        border: 0 !important;
+        border-radius: 19px 19px 0 0 !important;
+        font-size: 0.95rem;
     }
-    .invite-room-pill i { color: var(--royal-gold); }
-    .invite-room-pill strong { cursor: pointer; color: var(--royal-gold); letter-spacing: 1px; font-family: 'Noto Sans Mono', monospace; text-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
-    .invite-sep { border-top: 1px solid rgba(212, 175, 55, 0.2); width: 80%; margin: 15px auto; }
-    .invite-pass-label { background: transparent; border: none; color: var(--royal-gold); font-weight: 600; }
-    .invite-pass-input { border-radius: 6px 0 0 6px; }
-    .invite-pass-btn { border-radius: 0 6px 6px 0; border-left: none; }
-    .invite-status { color: var(--royal-gold-light); font-size: 0.9em; font-weight: 600; }
+    .invite-panel .invite-toggle[aria-expanded="false"] { border-radius: 19px !important; }
+    .invite-panel .invite-toggle:hover { transform: none; }
+    /* the piece set's trim under the header button */
+    .invite-panel .invite-toggle::after {
+        content: "";
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 0;
+        height: 5px;
+        background-image: var(--xqd-rim-art);
+        background-size: var(--xqd-rim-size);
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+    }
+    .invite-panel .room-code-mini { color: var(--xq-cream); letter-spacing: 1px; }
 
-    /* ---- Light mode ---- */
-    :root[data-theme="light"] .invite-lead { color: #5a2f1b; text-shadow: none; }
-    :root[data-theme="light"] .invite-lead i { color: #9a5b12; }
-    :root[data-theme="light"] #copy-url-invite { box-shadow: 0 4px 12px rgba(107, 58, 34, 0.2); }
-    :root[data-theme="light"] #url-addon-invite { background: #fff6e4; border-color: rgba(138, 74, 36, 0.5); color: #9a5b12; }
-    :root[data-theme="light"] #url-invite { color: #3a1f14; }
-    /* the room code pill matches the terracotta primary buttons */
-    :root[data-theme="light"] .invite-room-pill {
-        background: linear-gradient(180deg, #d9674c, #a8402c);
-        border-color: rgba(255, 214, 160, 0.6);
-        color: #fff6e4;
-        box-shadow: 0 6px 14px rgba(168, 64, 44, 0.35), inset 0 1px 0 rgba(255, 236, 200, 0.45);
+    .invite-lead { color: var(--xq-cream); font-weight: 600; text-shadow: 0 2px 4px rgba(var(--xq-shadow-rgb), 0.5); }
+    .invite-lead i { color: var(--xq-accent); }
+
+    #copy-url-invite { border-radius: 12px; cursor: pointer; box-shadow: 0 6px 18px rgba(var(--xq-shadow-rgb), 0.45); }
+    #url-addon-invite {
+        border: 1px solid var(--xq-accent);
+        border-right: none;
+        border-radius: 12px 0 0 12px;
+        color: var(--xq-ink);
+        background: linear-gradient(180deg, var(--xq-accent-hi), var(--xq-accent-lo));
     }
-    :root[data-theme="light"] .invite-room-pill i,
-    :root[data-theme="light"] .invite-room-pill strong { color: #ffd98a; text-shadow: 0 1px 2px rgba(60, 14, 6, 0.4); }
-    :root[data-theme="light"] .invite-sep { border-top-color: rgba(138, 74, 36, 0.25); }
-    :root[data-theme="light"] .invite-pass-label { color: #8a2f1d; }
-    :root[data-theme="light"] .invite-status { color: #5a2f1b; }
+    .invite-panel #url-invite {
+        border: 1px solid var(--xq-accent) !important;
+        border-left: none !important;
+        border-radius: 0 12px 12px 0;
+        font-weight: 600;
+        color: var(--xq-ink);
+        background: var(--xq-cream) !important;
+        cursor: pointer;
+    }
+
+    /* QR seal: themed ring, cream card (the ink stays dark so it scans) */
+    .invite-panel .invite-qr-frame {
+        background: conic-gradient(from var(--qr-angle), var(--xq-accent), rgb(var(--xq-primary-light-rgb)), var(--xq-highlight), var(--xq-accent), var(--xq-primary), var(--xq-accent));
+    }
+    .invite-panel .invite-qr-card { background: linear-gradient(145deg, #fff, var(--xq-cream) 60%, var(--xq-paper)); }
+    .invite-panel .invite-qr-caption { color: var(--xq-cream); opacity: 0.75; }
+    .invite-panel .invite-qr-caption i { color: var(--xq-accent); }
+
+    /* Room code: a ticket stamped with the current General */
+    .invite-room-pill {
+        border: 2px dashed rgba(var(--xq-accent-rgb), 0.7);
+        border-radius: 999px;
+        color: var(--xq-cream);
+        background: linear-gradient(180deg, rgba(var(--xq-primary-rgb), 0.55), rgba(var(--xq-surface-lo-rgb), 0.8));
+        box-shadow: 0 6px 16px rgba(var(--xq-shadow-rgb), 0.45), inset 0 1px 0 rgba(var(--xq-sheen-rgb), 0.2);
+        transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .invite-room-pill::before {
+        content: "";
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        margin: -4px 10px -4px -10px;
+        vertical-align: -5px;
+        background: var(--xqd-piece-red) center / contain no-repeat;
+        filter: var(--xq-piece-filter, none);
+    }
+    .invite-room-pill:hover {
+        transform: translateY(-1px);
+        border-color: var(--xq-accent-hi);
+        box-shadow: 0 8px 22px rgba(var(--xq-shadow-rgb), 0.5), 0 0 18px rgba(var(--xq-glow-rgb), 0.35);
+    }
+    .invite-room-pill i { display: none; }
+    .invite-room-pill strong {
+        cursor: pointer;
+        color: var(--xq-accent-hi);
+        font-family: 'Noto Sans Mono', monospace;
+        font-size: 1.1em;
+        letter-spacing: 2px;
+        overflow-wrap: anywhere;
+    }
+
+    .invite-sep { border-top: 1px dashed rgba(var(--xq-accent-rgb), 0.35); width: 80%; margin: 15px auto; }
+    .invite-pass-label { background: transparent; border: none; color: var(--xq-accent); font-weight: 600; }
+    .invite-panel .invite-pass-input { border: 1px solid var(--xq-accent) !important; border-radius: 12px 0 0 12px; color: var(--xq-ink); background: var(--xq-cream) !important; }
+    .invite-panel .invite-pass-btn { border-radius: 0 12px 12px 0; }
+    .invite-status { color: var(--xq-cream); font-size: 0.9em; font-weight: 600; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .invite-room-pill { transition: none; }
+        .invite-room-pill:hover { transform: none; }
+    }
 </style>
 
 {{-- Glassmorphism Wrapper for Controls --}}
-<div class="room-control-panel invite-panel card shadow-lg mb-4 mx-auto">
+<div class="room-control-panel invite-panel xqd-surface card mb-4 mx-auto">
     @php $hasOpponent = isset($room->host_id) && isset($room->guest_id); @endphp
-    <button type="button" id="invite-toggle" class="invite-toggle btn btn-dark btn-sm w-100" aria-expanded="{{ $hasOpponent ? 'false' : 'true' }}" aria-controls="invite-body">
+    <button type="button" id="invite-toggle" class="invite-toggle btn btn-danger w-100" aria-expanded="{{ $hasOpponent ? 'false' : 'true' }}" aria-controls="invite-body">
         <i class="fad fa-user-plus"></i> {{ __('Mời bạn bè') }} · <span class="room-code-mini">{{ $roomCode }}</span>
         <i class="fas fa-chevron-down invite-chevron"></i>
     </button>
@@ -192,11 +250,11 @@
                         }
                     }
                 }
-                // Crimson -> ebony gradient keeps strong contrast on the cream card, so it stays scannable.
+                // Theme crimson -> ink gradient keeps strong contrast on the cream card, so it stays scannable.
                 holder.innerHTML =
                     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="geometricPrecision" role="img" aria-hidden="true">' +
                     '<defs><linearGradient id="inviteQrInk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + size + '" y2="' + size + '">' +
-                    '<stop offset="0" stop-color="#8a1515"/><stop offset="0.55" stop-color="#2a0a0a"/><stop offset="1" stop-color="#0b0c10"/>' +
+                    '<stop offset="0" style="stop-color: var(--xq-crimson, #8a1515)"/><stop offset="0.55" style="stop-color: var(--xq-ink, #2a0a0a)"/><stop offset="1" style="stop-color: var(--xq-ink, #0b0c10)"/>' +
                     '</linearGradient></defs>' +
                     '<g fill="url(#inviteQrInk)">' + rects + '</g></svg>';
                 wrap.classList.remove('d-none');

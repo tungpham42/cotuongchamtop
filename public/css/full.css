@@ -8093,7 +8093,7 @@ html[data-board-theme="banco-wood"] {
 /* --------------------------------------------------------------------------
    1. Inks (r, g, b). Light surfaces swap them for dark ones in section 4.
    -------------------------------------------------------------------------- */
-html :is(.btn, header.site-header.cz-header) {
+html :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-ink: var(--xq-highlight-rgb, 255, 241, 214);
     --xqd-ink-2: var(--xq-accent-rgb, 255, 200, 97);
     --xqd-btn-rest: 0.82;
@@ -8102,19 +8102,19 @@ html :is(.btn, header.site-header.cz-header) {
 html :is(.cz-cta, .cz-login, .cz-burger) {
     --xqd-btn-rest: 0.9;
 }
-html[data-pieces-theme] :is(.btn, header.site-header.cz-header) {
+html[data-pieces-theme] :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 214, 130;
     --xqd-pc-2: 255, 241, 214;
 }
-html[data-pieces-theme="floral"] :is(.btn, header.site-header.cz-header) {
+html[data-pieces-theme="floral"] :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 157, 183;
     --xqd-pc-2: 169, 190, 255;
 }
-html[data-pieces-theme="golden"] :is(.btn, header.site-header.cz-header) {
+html[data-pieces-theme="golden"] :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 214, 107;
     --xqd-pc-2: 255, 253, 240;
 }
-html[data-pieces-theme="wooden"] :is(.btn, header.site-header.cz-header) {
+html[data-pieces-theme="wooden"] :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 240, 196, 130;
     --xqd-pc-2: 255, 234, 194;
 }
@@ -8123,7 +8123,7 @@ html[data-pieces-theme="wooden"] :is(.btn, header.site-header.cz-header) {
    2. Board motifs
    -------------------------------------------------------------------------- */
 /* Cozy (also the fallback): overlapping lantern scallops */
-html :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+html :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-b1: radial-gradient(
         circle at 50% 100%,
         transparent 8px,
@@ -8154,7 +8154,7 @@ html :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
 }
 /* Floral: blossoms drawn as four petals around a golden heart */
 html[data-board-theme="banco-floral"]
-    :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-b1: radial-gradient(
         ellipse 3px 5px at 50% 50%,
         rgba(var(--xqd-ink-2), 0.28) 0 92%,
@@ -8192,7 +8192,7 @@ html[data-board-theme="banco-floral"]
 }
 /* Golden: palace window lattice with a jewel at each crossing */
 html[data-board-theme="banco-gold"]
-    :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-b1: linear-gradient(
         45deg,
         transparent calc(50% - 1px),
@@ -8227,7 +8227,7 @@ html[data-board-theme="banco-gold"]
 }
 /* Wood: flowing grain, growth rings and a knot */
 html[data-board-theme="banco-wood"]
-    :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-b1: repeating-linear-gradient(
         177deg,
         transparent 0 5px,
@@ -8271,7 +8271,7 @@ html[data-board-theme="banco-wood"]
    3. Piece-set accents + header rim
    -------------------------------------------------------------------------- */
 /* Any other piece set (traditional, graphic, wikimedia, …): intersection marks */
-html :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+html :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-p1: linear-gradient(
         90deg,
         transparent 17px,
@@ -8297,7 +8297,7 @@ html :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
 }
 /* Cozy pieces: the beaded honey rim */
 html[data-pieces-theme="cozy"]
-    :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-p1: radial-gradient(
         circle,
         rgba(var(--xqd-pc-1), 0.5) 0 1.2px,
@@ -8323,7 +8323,7 @@ html[data-pieces-theme="cozy"]
 }
 /* Floral pieces: pink and periwinkle petals */
 html[data-pieces-theme="floral"]
-    :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-p1: radial-gradient(
         ellipse 5px 2.5px,
         rgba(var(--xqd-pc-1), 0.34) 0 85%,
@@ -8345,7 +8345,7 @@ html[data-pieces-theme="floral"]
 }
 /* Golden pieces: brushed foil and star glints */
 html[data-pieces-theme="golden"]
-    :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-p1: repeating-linear-gradient(
         115deg,
         transparent 0 9px,
@@ -8374,7 +8374,7 @@ html[data-pieces-theme="golden"]
 }
 /* Wooden pieces: carved rings and hairline grain */
 html[data-pieces-theme="wooden"]
-    :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
     --xqd-p1: radial-gradient(
         circle,
         transparent 7px,
@@ -8773,6 +8773,138 @@ html[data-board-theme="banco-wood"]
     html
         header.site-header.cz-header
         :is(a.cz-cta, a.cz-login, .cz-burger)::before {
+        background-image: none;
+    }
+}
+
+/* ##########################################################################
+   SOURCE: surfaces.css
+   ########################################################################## */
+
+/* ==========================================================================
+   SURFACES — themed panels (invite, move list, chat)
+     .xqd-surface  panel body      colours from data-board-theme
+     .xqd-band     header strip    same motifs as the site header, finished
+                                   with the piece set's rim
+     --xqd-piece-red / -black      the General of data-pieces-theme
+   Component sizing stays in each Blade partial.
+   ========================================================================== */
+:root {
+    --xqd-piece-red: url("/img/xiangqipieces/cozy/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/cozy/bK.svg");
+}
+html[data-pieces-theme="floral"] {
+    --xqd-piece-red: url("/img/xiangqipieces/floral/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/floral/bK.svg");
+}
+html[data-pieces-theme="golden"] {
+    --xqd-piece-red: url("/img/xiangqipieces/golden/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/golden/bK.svg");
+}
+html[data-pieces-theme="wooden"] {
+    --xqd-piece-red: url("/img/xiangqipieces/wooden/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/wooden/bK.svg");
+}
+html[data-pieces-theme="tung"] {
+    --xqd-piece-red: url("/img/xiangqipieces/tung/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/tung/bK.svg");
+}
+html[data-pieces-theme="do-den"] {
+    --xqd-piece-red: url("/img/xiangqipieces/do-den/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/do-den/bK.svg");
+}
+html[data-pieces-theme="graphic"] {
+    --xqd-piece-red: url("/img/xiangqipieces/graphic/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/graphic/bK.svg");
+}
+html[data-pieces-theme="co"] {
+    --xqd-piece-red: url("/img/xiangqipieces/co/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/co/bK.svg");
+}
+html[data-pieces-theme="wikimedia"] {
+    --xqd-piece-red: url("/img/xiangqipieces/wikimedia/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/wikimedia/bK.svg");
+}
+html[data-pieces-theme="quan"] {
+    --xqd-piece-red: url("/img/xiangqipieces/quan/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/quan/bK.svg");
+}
+html[data-pieces-theme="traditional"] {
+    --xqd-piece-red: url("/img/xiangqipieces/traditional/rK.svg");
+    --xqd-piece-black: url("/img/xiangqipieces/traditional/bK.svg");
+}
+
+html .xqd-surface {
+    position: relative;
+    border: 1px solid rgba(var(--xq-accent-rgb), 0.42);
+    border-radius: 20px;
+    color: var(--xq-cream);
+    background: linear-gradient(
+        165deg,
+        rgba(var(--xq-surface-hi-rgb), 0.95),
+        rgba(var(--xq-surface-deep-rgb), 0.97)
+    ) !important;
+    box-shadow:
+        0 18px 40px rgba(var(--xq-shadow-rgb), 0.5),
+        0 0 28px rgba(var(--xq-glow-rgb), 0.12),
+        inset 0 1px 0 rgba(var(--xq-sheen-rgb), 0.18);
+}
+
+html .xqd-band {
+    position: relative;
+    isolation: isolate;
+    background-color: rgb(var(--xq-wood-rgb));
+    background-image:
+        linear-gradient(
+            90deg,
+            transparent,
+            rgba(var(--xq-shadow-rgb), 0.38) 25% 75%,
+            transparent
+        ),
+        var(--xqd-p1), var(--xqd-p2), var(--xqd-b1), var(--xqd-b2),
+        var(--xqd-b3), var(--xqd-b4),
+        linear-gradient(
+            180deg,
+            rgb(var(--xq-primary-mid-rgb)),
+            rgb(var(--xq-wood-rgb))
+        );
+    background-size:
+        100% 100%,
+        var(--xqd-p1-size),
+        var(--xqd-p2-size),
+        var(--xqd-b1-size),
+        var(--xqd-b2-size),
+        var(--xqd-b3-size),
+        var(--xqd-b4-size),
+        100% 100%;
+    background-position:
+        0 0,
+        var(--xqd-p1-pos),
+        var(--xqd-p2-pos),
+        var(--xqd-b1-pos),
+        var(--xqd-b2-pos),
+        var(--xqd-b3-pos),
+        var(--xqd-b4-pos),
+        0 0;
+    background-repeat: repeat;
+}
+html .xqd-band::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 0;
+    height: 5px;
+    pointer-events: none;
+    background-image: var(--xqd-rim-art);
+    background-size: var(--xqd-rim-size);
+    background-repeat: repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+    html .xqd-band {
         background-image: none;
     }
 }
