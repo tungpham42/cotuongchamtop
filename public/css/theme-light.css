@@ -1659,7 +1659,10 @@ pseudo-element (an animation cannot beat an !important declaration). */
     color: var(--cozy-paper) !important;
 }
 
+:root[data-theme="light"] .card.shadow-lg:hover,
+:root[data-theme="light"] #app .card:hover,
+:root[data-theme="light"] .royal-grid-card:hover,
 :root[data-theme="light"] .puzzle-side-card:hover,
 :root[data-theme="light"] .puzzle-comment-feed:hover {
-    box-shadow: 0 0 18px rgba(255, 181, 52, 0.55) !important;
+    box-shadow: var(--lt-card-shadow-hover) !important;
 }
