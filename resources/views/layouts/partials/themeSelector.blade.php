@@ -23,9 +23,9 @@
                 <i class="fas fa-chess-board"></i> {{ __("Màu bàn cờ") }}
             </h6>
             <div class="theme-options board-themes">
-                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="xiangqi-board" title="{{ __("Bàn cờ mặc định") }}">
+                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="banco-cozy" title="{{ __("Bàn cờ mặc định") }}">
                     <div class="theme-preview board-preview">
-                        <img src="{{ asset('img/xiangqiboards/xiangqi-board.svg') }}" alt="{{ __("Bàn cờ mặc định") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-default')" />
+                        <img src="{{ asset('img/xiangqiboards/banco-cozy.svg') }}" alt="{{ __("Bàn cờ mặc định") }}" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-board-default')" />
                     </div>
                 </button>
                 <button type="button" class="theme-option" aria-pressed="false" data-theme-type="board" data-theme="ban-co-go" title="{{ __("Gỗ nhạt") }}">
@@ -51,9 +51,9 @@
                 <i class="fas fa-chess-knight"></i> {{ __("Kiểu quân cờ") }}
             </h6>
             <div class="theme-options piece-themes">
-                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="wiki" title="{{ __("Quân cờ mặc định") }}">
+                <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="cozy" title="{{ __("Quân cờ mặc định") }}">
                     <div class="theme-preview piece-preview">
-                        <img src="{{ asset('img/xiangqipieces/wiki/rK.svg') }}" alt="{{ __("Quân cờ mặc định") }}" />
+                        <img src="{{ asset('img/xiangqipieces/cozy/rK.svg') }}" alt="{{ __("Quân cờ mặc định") }}" />
                     </div>
                 </button>
                 <button type="button" class="theme-option" aria-pressed="false" data-theme-type="pieces" data-theme="tung" title="{{ __("Đặc biệt") }}">
