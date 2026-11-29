@@ -5,9 +5,11 @@
  *   board SVG  -> {base}/img/xiangqiboards/banco-cozy.svg
  *   pieces     -> {base}/img/xiangqipieces/cozy/{piece}.svg
  *
- * Pieces follow the board: the pairing comes from the theme bundles (the
- * .theme-bundle buttons in themeSelector, or window.XQ_THEME_BUNDLES =
- * { 'banco-cozy': 'cozy', ... }) and falls back to stripping the "banco-" prefix.
+ * Both attributes are set before first paint by common/themeBoot.blade.php.
+ *
+ * Pieces follow the board: the pairing comes from window.XQ_THEME_BUNDLES =
+ * { 'banco-cozy': 'cozy', ... } (and the .theme-bundle buttons in themeSelector)
+ * and falls back to stripping the "banco-" prefix.
  *
  * Changing the attribute (XQTheme.set(), updateBoardTheme(), or by hand) re-renders
  * every board on the page. Load this file BEFORE the Xiangqiboard library.
@@ -121,7 +123,10 @@
   const registry = new Map();
 
   // Set when a board + pieces pair is NOT a standard bundle (legacy / mixed saved themes).
-  let explicitPair = null;
+  // Seeded from the <head> boot script so the very first render already uses the saved pair.
+  let explicitPair = root.getAttribute('data-board-theme') && root.getAttribute('data-pieces-theme')
+    ? { board: root.getAttribute('data-board-theme'), pieces: root.getAttribute('data-pieces-theme') }
+    : null;
   let renderQueued = false;
 
   const byId = id => document.getElementById(id);
@@ -400,14 +405,10 @@
     ensureMainBoardTracked();
     setTimeout(ensureMainBoardTracked, 800);
 
-    // Guest localStorage wins (as before); otherwise use the saved account theme from the hidden inputs.
-    const board = stored('guest_board_theme') || inputValue('boardTheme');
-    const pieces = stored('guest_pieces_theme') || inputValue('piecesTheme');
-    if (board) {
-      setTheme(board, pieces || null);
-    } else {
-      scheduleRender();
-    }
+    // The theme was already chosen in <head>; re-apply that same one to sync inputs and
+    // any late boards. Never pick a different source here, or the board would visibly swap.
+    const theme = resolve();
+    setTheme(theme.board, theme.pieces);
 
     mountAll();
   });

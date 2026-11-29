@@ -11,38 +11,12 @@
 @endif
 
 <script>
-// Load guest user theme preferences from localStorage
-@if (!auth()->check())
-// Immediate script - run as soon as possible
-(function() {
-  const savedBoardTheme = localStorage.getItem('guest_board_theme');
-  const savedPiecesTheme = localStorage.getItem('guest_pieces_theme');
-
-  if (savedBoardTheme || savedPiecesTheme) {
-    console.log('Guest themes found:', savedBoardTheme, savedPiecesTheme);
-
-    // Set up a watcher for when inputs are created
-    const checkAndSetInputs = function() {
-      const boardInput = document.getElementById('boardTheme');
-      const piecesInput = document.getElementById('piecesTheme');
-
-      if (boardInput && piecesInput) {
-        if (savedBoardTheme) boardInput.value = savedBoardTheme;
-        if (savedPiecesTheme) piecesInput.value = savedPiecesTheme;
-        console.log('Guest theme inputs updated');
-        return true;
-      }
-      return false;
-    };
-
-    // Try immediately
-    if (!checkAndSetInputs()) {
-      // If not ready, wait for DOM
-      document.addEventListener('DOMContentLoaded', function() {
-        checkAndSetInputs();
-      });
-    }
-  }
+// Copy the theme resolved in <head> (common/themeBoot) into every theme input, including the
+// theme selector's form, before any board script reads them.
+(function () {
+    var theme = window.XQ_THEME;
+    if (!theme) return;
+    document.querySelectorAll('[id="boardTheme"]').forEach(function (input) { input.value = theme.board; });
+    document.querySelectorAll('[id="piecesTheme"]').forEach(function (input) { input.value = theme.pieces; });
 })();
-@endif
 </script>

@@ -76,8 +76,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // 1. Establish user context using Blade injection
     const isAuthenticated = {{ auth()->check() ? 'true' : 'false' }};
-    const dbBoardTheme = @json(auth()->check() ? (string) auth()->user()->board_theme : '');
-    const dbPiecesTheme = @json(auth()->check() ? (string) auth()->user()->pieces_theme : '');
 
     // Panel visibility (keeps aria-expanded truthful for assistive tech)
     function setPanelOpen(open) {
@@ -199,17 +197,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const activeBundleBtn = () => bundleBtns.find(b => b.classList.contains('active'));
 
-    // Initial state: DB values for logged-in users, localStorage for guests
-    let currentBoardTheme = '';
-    let currentPiecesTheme = '';
-    if (isAuthenticated && dbBoardTheme) {
-        currentBoardTheme = dbBoardTheme;
-        currentPiecesTheme = dbPiecesTheme;
-    } else {
-        currentBoardTheme = storageGet('guest_board_theme') || '';
-        currentPiecesTheme = storageGet('guest_pieces_theme') || '';
-    }
-    setActiveBundle(findBundle(currentBoardTheme, currentPiecesTheme));
+    // Initial state: the theme resolved in <head> (common/themeBoot)
+    const activeTheme = window.XQ_THEME || {};
+    setActiveBundle(findBundle(activeTheme.board, activeTheme.pieces));
 
     const applyBtn = document.getElementById('apply-theme-btn');
 
