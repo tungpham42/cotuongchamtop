@@ -5,24 +5,6 @@
 @endphp
 <div class="theme-selector-wrapper mt-2">
     <div class="theme-selector-panel" id="theme-selector-panel" role="dialog" aria-label="{{ __("Đổi giao diện") }}">
-        {{-- Appearance: dark / light. Shares the "xq-theme" preference with the header switch. --}}
-        <div class="theme-section">
-            <h6 class="theme-title">
-                <i class="fas fa-adjust"></i> {{ __("Đổi giao diện") }}
-            </h6>
-            <div class="ts-mode" role="radiogroup" aria-label="{{ __("Đổi giao diện") }}">
-                <span class="ts-mode-thumb" aria-hidden="true"></span>
-                <button type="button" class="ts-mode-btn" data-mode="light" role="radio" aria-checked="false"
-                        title="{{ __("Chuyển sang giao diện sáng") }}">
-                    <i class="fas fa-sun" aria-hidden="true"></i> <span>{{ __("Sáng") }}</span>
-                </button>
-                <button type="button" class="ts-mode-btn" data-mode="dark" role="radio" aria-checked="true"
-                        title="{{ __("Chuyển sang giao diện tối") }}">
-                    <i class="fas fa-moon" aria-hidden="true"></i> <span>{{ __("Tối") }}</span>
-                </button>
-            </div>
-        </div>
-
         {{-- Themes are bundles: one board + one piece set, applied together (config/xq_themes.php). --}}
         <div class="theme-section">
             <h6 class="theme-title">

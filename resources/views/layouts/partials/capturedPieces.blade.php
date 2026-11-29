@@ -2,9 +2,13 @@
     Capture trays: a small lacquer tray on each side of the board holding the pieces that side has
     taken (top tray = top player, bottom tray = bottom player).
 
-      - seal (帥 / 將) says whose tray it is
+      - seal (帥 / 將) says whose tray it is, in that side's colour for the active board theme
       - one token per kind, with a ×N counter
-      - the latest capture keeps a warm ember ring, and flies in from its square
+      - the latest capture keeps a lantern ring, and flies in from its square
+
+    THEMING: no colour is hard-coded. Everything reads the tokens that themes.css sets per
+    html[data-board-theme] (cozy / wood / gold / floral) and html[data-pieces-theme], so the trays
+    re-colour together with the page, the board frame and the pieces. See the token map below.
 
     Included from head; initBoardClickInteraction() creates the trays, so every playable board gets
     them without per-page markup. What is "captured" is derived from the position on screen:
@@ -13,30 +17,41 @@
     (where game.history() is empty).
 --}}
 <style>
-    /* ---------- Tokens: lamp-lit lacquer wood (dark) / morning tea paper (light) ---------- */
-    /* One tray size for every page, game rooms included. */
+    /* ---------- Tokens: mapped from themes.css (works for every board theme) ----------
+         tray body      --xq-wood / --xq-surface*   (same family as the board shell + page)
+         gilded rim     --xq-rim / --xq-accent      (same rim as #ban-co)
+         text / badge   --xq-cream, --xq-ink, --xq-accent-hi
+         seals          --xq-arrow-red-* / --xq-arrow-black-*  (the two sides' colours per board)
+         latest ring    --xq-fx-main / --xq-fx-glow-rgb       (same effect colour as hover/aura)
+       One tray size for every page, game rooms included. */
     :root { --xq-captured-size: clamp(30px, 9vw, 38px); }
     .xq-captured {
         --cap-h: var(--xq-captured-size);
         --cap-piece: calc(var(--cap-h) - 10px);
-        --cap-bg: linear-gradient(180deg, rgba(92, 52, 30, .94), rgba(45, 24, 14, .96));
-        --cap-border: rgba(255, 200, 97, .42);
-        --cap-inner: inset 0 1px 0 rgba(255, 226, 170, .22), inset 0 -6px 14px rgba(0, 0, 0, .32);
-        --cap-shadow: 0 3px 8px rgba(0, 0, 0, .38);
-        --cap-glow: rgba(255, 168, 66, .5);
-        --cap-text: rgba(255, 232, 196, .72);
-        --cap-count-bg: #ffe3a8;
-        --cap-count-text: #3a1c0c;
-    }
-    :root[data-theme="light"] .xq-captured {
-        --cap-bg: linear-gradient(180deg, #fff8e8, #f4dfb8);
-        --cap-border: rgba(160, 84, 40, .38);
-        --cap-inner: inset 0 1px 0 #fff, inset 0 -6px 14px rgba(180, 116, 56, .16);
-        --cap-shadow: 0 3px 8px rgba(107, 58, 34, .2);
-        --cap-glow: rgba(214, 103, 60, .45);
-        --cap-text: #7a4a2c;
-        --cap-count-bg: #a8402c;
-        --cap-count-text: #fff6e4;
+        --cap-bg:
+            linear-gradient(180deg,
+                color-mix(in srgb, var(--xq-wood) 78%, var(--xq-surface-hi)) 0%,
+                var(--xq-surface) 58%,
+                var(--xq-surface-lo) 100%);
+        --cap-border: rgba(var(--xq-accent-rgb), .42);
+        --cap-rim: rgba(var(--xq-rim-rgb), .22);
+        --cap-inner:
+            inset 0 1px 0 rgba(var(--xq-sheen-rgb), .24),
+            inset 0 -6px 14px rgba(var(--xq-shadow-rgb), .42),
+            inset 0 0 14px rgba(var(--xq-rim-rgb), .06);
+        --cap-shadow:
+            0 0 0 1px var(--cap-rim),
+            0 3px 8px rgba(var(--xq-shadow-rgb), .5),
+            0 8px 18px rgba(var(--xq-shadow-rgb), .3);
+        --cap-glow: rgba(var(--xq-fx-glow-rgb), .55);
+        --cap-ring: var(--xq-fx-main);
+        --cap-text: rgba(var(--xq-cream-rgb), .74);
+        --cap-count-bg: var(--xq-accent-hi);
+        --cap-count-text: var(--xq-ink);
+        --cap-seal-text: var(--xq-cream);
+        --cap-seal-edge: rgba(var(--xq-accent-hi-rgb), .7);
+        --cap-bead: color-mix(in srgb, var(--xq-accent-lo) 72%, var(--xq-wood));
+        --cap-ease: var(--cozy-spring, cubic-bezier(.34, 1.56, .64, 1));
     }
 
     /* ---------- Tray ---------- */
@@ -58,15 +73,32 @@
         border-radius: 999px;
         background: var(--cap-bg);
         box-shadow: var(--cap-inner), var(--cap-shadow);
+        font-family: "Plus Jakarta Sans", "Lexend Deca", system-ui, sans-serif;
         line-height: 1;
         user-select: none;
         -webkit-user-select: none;
+        transition: border-color .3s ease, box-shadow .3s ease;
+    }
+    /* soft lantern sheen along the top edge, like the board's inner bevel */
+    .xq-captured::before {
+        content: "";
+        position: absolute;
+        inset: 1px 14px auto;
+        height: 38%;
+        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(var(--xq-sheen-rgb), .16), transparent);
+        pointer-events: none;
+    }
+    .xq-captured:hover {
+        border-color: rgba(var(--xq-accent-hi-rgb), .7);
     }
     /* #ban-co keeps a 15px bottom margin and has a 5px gilded rim: sit just clear of it. */
     .xq-captured-top { margin-bottom: 10px; }
     .xq-captured-bottom { margin-top: -5px; margin-bottom: 10px; }
-    /* ---------- Seal: whose tray this is ---------- */
+
+    /* ---------- Seal: whose tray this is (side colours come from the board theme) ---------- */
     .xqc-seal {
+        position: relative;
         flex: none;
         display: grid;
         place-items: center;
@@ -76,11 +108,19 @@
         font-family: "Texturina", "Noto Serif SC", serif;
         font-size: calc(var(--cap-h) * .43);
         font-weight: 900;
-        color: #fff3da;
-        box-shadow: inset 0 0 0 1.5px rgba(255, 226, 170, .65), 0 1px 3px rgba(0, 0, 0, .35);
+        color: var(--cap-seal-text);
+        text-shadow: 0 1px 1px rgba(var(--xq-shadow-deep-rgb), .55);
+        box-shadow:
+            inset 0 0 0 1.5px var(--cap-seal-edge),
+            inset 0 1px 2px rgba(var(--xq-sheen-rgb), .35),
+            0 1px 3px rgba(var(--xq-shadow-rgb), .5);
     }
-    .xq-captured[data-owner="r"] .xqc-seal { background: linear-gradient(145deg, #d8543b, #8e1f16); }
-    .xq-captured[data-owner="b"] .xqc-seal { background: linear-gradient(145deg, #55464a, #17100f); }
+    .xq-captured[data-owner="r"] .xqc-seal {
+        background: linear-gradient(145deg, var(--xq-arrow-red-2), var(--xq-arrow-red-3));
+    }
+    .xq-captured[data-owner="b"] .xqc-seal {
+        background: linear-gradient(145deg, var(--xq-arrow-black-2), var(--xq-arrow-black-3));
+    }
 
     /* ---------- Captured tokens ---------- */
     .xqc-list {
@@ -99,6 +139,7 @@
         font-style: italic;
         letter-spacing: .3px;
         color: var(--cap-text);
+        text-shadow: 0 1px 1px rgba(var(--xq-shadow-rgb), .5);
     }
     .xqc-item {
         position: relative;
@@ -108,7 +149,7 @@
         aspect-ratio: 1;
         border-radius: 50%;
         cursor: help;
-        transition: transform .2s cubic-bezier(.2, 1.6, .4, 1);
+        transition: transform .2s var(--cap-ease);
     }
     .xqc-item:hover { transform: translateY(-2px) scale(1.14); z-index: 2; }
     .xqc-item img {
@@ -116,7 +157,8 @@
         width: 100%;
         height: 100%;
         object-fit: contain;
-        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45));
+        /* same shadow/glow the board pieces get from html[data-pieces-theme] */
+        filter: var(--xq-piece-filter, drop-shadow(0 2px 2px rgba(var(--xq-shadow-rgb), .55)));
     }
     /* a second bead peeking out underneath = "more than one" */
     .xqc-item.is-stack::before {
@@ -124,8 +166,10 @@
         position: absolute;
         inset: 1px -3px -1px 3px;
         border-radius: 50%;
-        background: #b98a52;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+        background: var(--cap-bead);
+        box-shadow:
+            inset 0 1px 0 rgba(var(--xq-sheen-rgb), .35),
+            0 1px 2px rgba(var(--xq-shadow-rgb), .55);
     }
     .xqc-item.is-stack img { position: relative; }
     .xqc-count {
@@ -141,18 +185,18 @@
         font-size: clamp(8px, calc(var(--cap-h) * .27), 11px);
         font-weight: 800;
         text-align: center;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+        box-shadow: 0 0 0 1px rgba(var(--xq-shadow-rgb), .35), 0 1px 3px rgba(var(--xq-shadow-rgb), .55);
     }
 
-    /* Latest capture: ember ring */
-    .xqc-item.is-latest { box-shadow: 0 0 0 2px #ffb347, 0 0 10px 3px var(--cap-glow); }
+    /* Latest capture: lantern ring (same colour as the board's hover / lock-on effects) */
+    .xqc-item.is-latest { box-shadow: 0 0 0 2px var(--cap-ring), 0 0 10px 3px var(--cap-glow); }
     .xqc-item.is-landing { animation: xqcLand .55s cubic-bezier(.2, 1.5, .4, 1); }
     .xqc-item.is-landing::after {
         content: "";
         position: absolute;
         inset: -3px;
         border-radius: 50%;
-        border: 2px solid #ffd27a;
+        border: 2px solid var(--xq-accent-hi);
         pointer-events: none;
         animation: xqcRipple .65s ease-out forwards;
     }
@@ -224,6 +268,12 @@ window.initCapturedPieces = function (board, element, config) {
     }
 
     const baseline = count(config.capturedBaseline || config.position);
+
+    // Reads an "r, g, b" token of the active board theme (themes.css), so the flight follows it.
+    function themeRgb(name, fallback) {
+        const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return value || fallback;
+    }
 
     function node(tag, className, text) {
         const el = document.createElement(tag);
@@ -342,11 +392,13 @@ window.initCapturedPieces = function (board, element, config) {
         const dx = b.left - a.left;
         const dy = b.top - a.top;
         const scale = b.width / a.width;
+        const glow = themeRgb('--xq-fx-glow-rgb', '255, 190, 90');
+        const shade = themeRgb('--xq-shadow-rgb', '0, 0, 0');
         const animation = flyer.animate([
-            { transform: 'translate(0, 0) scale(1)', filter: 'drop-shadow(0 0 0 rgba(255,190,90,0))' },
+            { transform: 'translate(0, 0) scale(1)', filter: `drop-shadow(0 0 0 rgba(${glow}, 0))` },
             { transform: `translate(${dx * .35}px, ${dy * .35 - a.height * .7}px) scale(1.35)`,
-              filter: 'drop-shadow(0 10px 8px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(255,190,90,1))', offset: .38 },
-            { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, filter: 'drop-shadow(0 0 6px rgba(255,190,90,.8))' }
+              filter: `drop-shadow(0 10px 8px rgba(${shade}, .5)) drop-shadow(0 0 14px rgba(${glow}, 1))`, offset: .38 },
+            { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, filter: `drop-shadow(0 0 6px rgba(${glow}, .8))` }
         ], { duration: 620, easing: 'cubic-bezier(.45, .05, .3, 1)' });
         flight = animation;
         const done = () => {
