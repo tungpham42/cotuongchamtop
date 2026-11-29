@@ -8086,3 +8086,376 @@ html[data-board-theme="banco-wood"] {
         transition: none;
     }
 }
+
+/* ##########################################################################
+   SOURCE: patterns.css
+   ########################################################################## */
+
+/* ==========================================================================
+   PATTERNS — gradient motifs for the header and every button
+   Pure linear / radial gradients, composed from two independent choices:
+
+     html[data-board-theme]   -> 4 "board" layers  (--xqd-b1 … --xqd-b4)
+       cozy  : lantern scallops      floral : five-dot blossoms
+       gold  : imperial lattice      wood   : flowing grain + knots
+     html[data-pieces-theme]  -> 2 "piece" layers  (--xqd-p1, --xqd-p2)
+                                 and the header rim (--xqd-rim-art)
+       cozy  : honey rim beads       floral : pink + blue confetti
+       golden: brushed foil + glints wooden : carved rings + fine grain
+       other sets: board intersection marks
+
+   Buttons paint the layers on ::before (over their own colour, under the
+   label), so every variant, including page-specific ones, keeps its colour.
+   Keep this section last: it has to win over the older ::before sheen rules.
+   Tune the strength with --xqd-btn-rest / --xqd-header-strength.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Inks (r, g, b). Light surfaces swap them for dark ones in section 4.
+   -------------------------------------------------------------------------- */
+html :is(.btn, header.site-header.cz-header) {
+    --xqd-ink: var(--xq-highlight-rgb, 255, 241, 214);
+    --xqd-ink-2: var(--xq-accent-rgb, 255, 200, 97);
+    --xqd-btn-rest: 0.82;
+    --xqd-header-strength: 1;
+}
+html :is(.cz-cta, .cz-login, .cz-burger) {
+    --xqd-btn-rest: 0.9;
+}
+html[data-pieces-theme] :is(.btn, header.site-header.cz-header) {
+    --xqd-pc-1: 255, 214, 130;
+    --xqd-pc-2: 255, 241, 214;
+}
+html[data-pieces-theme="floral"] :is(.btn, header.site-header.cz-header) {
+    --xqd-pc-1: 255, 157, 183;
+    --xqd-pc-2: 169, 190, 255;
+}
+html[data-pieces-theme="golden"] :is(.btn, header.site-header.cz-header) {
+    --xqd-pc-1: 255, 214, 107;
+    --xqd-pc-2: 255, 253, 240;
+}
+html[data-pieces-theme="wooden"] :is(.btn, header.site-header.cz-header) {
+    --xqd-pc-1: 240, 196, 130;
+    --xqd-pc-2: 255, 234, 194;
+}
+
+/* --------------------------------------------------------------------------
+   2. Board motifs
+   -------------------------------------------------------------------------- */
+/* Cozy (also the fallback): overlapping lantern scallops */
+html :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-b1: radial-gradient(circle at 50% 100%, transparent 8px, rgba(var(--xqd-ink-2), 0.2) 8.5px 9.5px, transparent 10px 13px, rgba(var(--xqd-ink-2), 0.13) 13.5px 14.5px, transparent 15px);
+    --xqd-b1-size: 32px 18px;
+    --xqd-b1-pos: 0 0;
+    --xqd-b2: var(--xqd-b1);
+    --xqd-b2-size: 32px 18px;
+    --xqd-b2-pos: 16px 9px;
+    --xqd-b3: radial-gradient(circle at 50% 100%, rgba(var(--xqd-ink), 0.22) 0 2px, transparent 2.5px);
+    --xqd-b3-size: 32px 18px;
+    --xqd-b3-pos: 0 0;
+    --xqd-b4: radial-gradient(ellipse at 50% 120%, rgba(var(--xqd-ink-2), 0.2), transparent 68%);
+    --xqd-b4-size: 100% 100%;
+    --xqd-b4-pos: 0 0;
+}
+/* Floral: blossoms drawn as four petals around a golden heart */
+html[data-board-theme="banco-floral"] :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-b1: radial-gradient(ellipse 3px 5px at 50% 50%, rgba(var(--xqd-ink-2), 0.28) 0 92%, transparent 100%);
+    --xqd-b1-size: 44px 36px;
+    --xqd-b1-pos: 0 -4.5px;
+    --xqd-b2: radial-gradient(ellipse 5px 3px at 50% 50%, rgba(var(--xqd-ink-2), 0.28) 0 92%, transparent 100%);
+    --xqd-b2-size: 44px 36px;
+    --xqd-b2-pos: 4.5px 0;
+    --xqd-b3: radial-gradient(circle at 50% 50%, rgba(255, 226, 122, 0.5) 0 2px, transparent 2.5px);
+    --xqd-b3-size: 44px 36px;
+    --xqd-b3-pos: 0 0;
+    --xqd-b4: radial-gradient(ellipse 3px 5px at 50% 50%, rgba(var(--xqd-ink-2), 0.28) 0 92%, transparent 100%), radial-gradient(ellipse 5px 3px at 50% 50%, rgba(var(--xqd-ink-2), 0.28) 0 92%, transparent 100%);
+    --xqd-b4-size: 44px 36px, 44px 36px;
+    --xqd-b4-pos: 0 4.5px, -4.5px 0;
+}
+/* Golden: palace window lattice with a jewel at each crossing */
+html[data-board-theme="banco-gold"] :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-b1: linear-gradient(45deg, transparent calc(50% - 1px), rgba(var(--xqd-ink-2), 0.22) 50%, transparent calc(50% + 1px));
+    --xqd-b1-size: 22px 22px;
+    --xqd-b1-pos: 0 0;
+    --xqd-b2: linear-gradient(-45deg, transparent calc(50% - 1px), rgba(var(--xqd-ink-2), 0.22) 50%, transparent calc(50% + 1px));
+    --xqd-b2-size: 22px 22px;
+    --xqd-b2-pos: 0 0;
+    --xqd-b3: radial-gradient(circle, rgba(var(--xqd-ink), 0.34) 0 1.5px, transparent 2.2px);
+    --xqd-b3-size: 22px 22px;
+    --xqd-b3-pos: 11px 11px;
+    --xqd-b4: repeating-radial-gradient(circle at 50% 160%, transparent 0 17px, rgba(var(--xqd-ink-2), 0.09) 18px 26px, transparent 27px 34px);
+    --xqd-b4-size: 100% 100%;
+    --xqd-b4-pos: 0 0;
+}
+/* Wood: flowing grain, growth rings and a knot */
+html[data-board-theme="banco-wood"] :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-b1: repeating-linear-gradient(177deg, transparent 0 5px, rgba(var(--xqd-ink-2), 0.13) 5px 6px, transparent 6px 13px, rgba(var(--xqd-ink-2), 0.08) 13px 15px, transparent 15px 19px);
+    --xqd-b1-size: 100% 100%;
+    --xqd-b1-pos: 0 0;
+    --xqd-b2: repeating-radial-gradient(ellipse at 50% 135%, transparent 0 9px, rgba(var(--xqd-ink), 0.11) 10px 11px, transparent 12px 17px);
+    --xqd-b2-size: 190px 100%;
+    --xqd-b2-pos: 0 0;
+    --xqd-b3: radial-gradient(ellipse 22px 9px at 50% 50%, transparent 20%, rgba(var(--xqd-ink-2), 0.26) 28% 36%, transparent 44% 58%, rgba(var(--xqd-ink-2), 0.18) 66% 74%, transparent 84%);
+    --xqd-b3-size: 150px 64px;
+    --xqd-b3-pos: 34px 4px;
+    --xqd-b4: linear-gradient(90deg, rgba(var(--xqd-ink-2), 0.08), transparent 35%, rgba(var(--xqd-ink-2), 0.1) 62%, transparent);
+    --xqd-b4-size: 260px 100%;
+    --xqd-b4-pos: 0 0;
+}
+
+/* --------------------------------------------------------------------------
+   3. Piece-set accents + header rim
+   -------------------------------------------------------------------------- */
+/* Any other piece set (traditional, graphic, wikimedia, …): intersection marks */
+html :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-p1: linear-gradient(90deg, transparent 17px, rgba(var(--xqd-pc-1, 255, 214, 130), 0.2) 17px 18px, transparent 18px);
+    --xqd-p1-size: 36px 12px;
+    --xqd-p1-pos: 0 50%;
+    --xqd-p2: linear-gradient(180deg, transparent 17px, rgba(var(--xqd-pc-1, 255, 214, 130), 0.14) 17px 18px, transparent 18px);
+    --xqd-p2-size: 12px 36px;
+    --xqd-p2-pos: 50% 0;
+    --xqd-rim-art: repeating-linear-gradient(90deg, rgba(var(--xq-accent-rgb), 0.95) 0 18px, transparent 18px 24px);
+    --xqd-rim-size: 240px 100%;
+}
+/* Cozy pieces: the beaded honey rim */
+html[data-pieces-theme="cozy"] :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-p1: radial-gradient(circle, rgba(var(--xqd-pc-1), 0.5) 0 1.2px, transparent 1.8px);
+    --xqd-p1-size: 16px 16px;
+    --xqd-p1-pos: 4px 2px;
+    --xqd-p2: radial-gradient(circle, transparent 5.5px, rgba(var(--xqd-pc-2), 0.17) 6px 7px, transparent 7.5px);
+    --xqd-p2-size: 48px 48px;
+    --xqd-p2-pos: 20px 50%;
+    --xqd-rim-art: radial-gradient(circle, #fffaf0 0 1px, #ffc861 1.6px 2.6px, transparent 3.2px);
+    --xqd-rim-size: 12px 100%;
+}
+/* Floral pieces: pink and periwinkle petals */
+html[data-pieces-theme="floral"] :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-p1: radial-gradient(ellipse 5px 2.5px, rgba(var(--xqd-pc-1), 0.34) 0 85%, transparent 100%);
+    --xqd-p1-size: 58px 34px;
+    --xqd-p1-pos: 9px 3px;
+    --xqd-p2: radial-gradient(ellipse 2.5px 5px, rgba(var(--xqd-pc-2), 0.28) 0 85%, transparent 100%);
+    --xqd-p2-size: 46px 42px;
+    --xqd-p2-pos: 31px 17px;
+    --xqd-rim-art: radial-gradient(circle at 25% 50%, #ff9db7 0 2.6px, transparent 3.2px), radial-gradient(circle at 75% 50%, #a9b9f5 0 2.6px, transparent 3.2px);
+    --xqd-rim-size: 24px 100%, 24px 100%;
+}
+/* Golden pieces: brushed foil and star glints */
+html[data-pieces-theme="golden"] :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-p1: repeating-linear-gradient(115deg, transparent 0 9px, rgba(var(--xqd-pc-1), 0.09) 9px 10px, transparent 10px 13px, rgba(var(--xqd-pc-1), 0.05) 13px 18px);
+    --xqd-p1-size: 100% 100%;
+    --xqd-p1-pos: 0 0;
+    --xqd-p2: radial-gradient(circle, rgba(var(--xqd-pc-2), 0.9) 0 0.8px, rgba(var(--xqd-pc-1), 0.34) 1.6px, transparent 5px);
+    --xqd-p2-size: 62px 38px;
+    --xqd-p2-pos: 13px 5px;
+    --xqd-rim-art: repeating-linear-gradient(115deg, #fff6c2 0 3px, #f4cc55 3px 7px, #a8720f 7px 11px, transparent 11px 13px);
+    --xqd-rim-size: 240px 100%;
+}
+/* Wooden pieces: carved rings and hairline grain */
+html[data-pieces-theme="wooden"] :is(.btn, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    --xqd-p1: radial-gradient(circle, transparent 7px, rgba(var(--xqd-pc-1), 0.2) 7.5px 8.5px, transparent 9px 12px, rgba(var(--xqd-pc-1), 0.13) 12.5px 13.5px, transparent 14px);
+    --xqd-p1-size: 54px 54px;
+    --xqd-p1-pos: 18px 50%;
+    --xqd-p2: repeating-linear-gradient(3deg, transparent 0 3px, rgba(var(--xqd-pc-2), 0.055) 3px 4px);
+    --xqd-p2-size: 100% 100%;
+    --xqd-p2-pos: 0 0;
+    --xqd-rim-art: linear-gradient(90deg, #7a4219, #e3b673 25%, #ffeac2 40%, #8f5523 60%, #e3b673 80%, #7a4219);
+    --xqd-rim-size: 80px 100%;
+}
+
+/* --------------------------------------------------------------------------
+   4. Light surfaces: dark ink so the motif stays visible
+   -------------------------------------------------------------------------- */
+html[data-board-theme] :is(.btn.btn-warning:not(.watch-btn), .btn.btn-light:not(.watch-btn), .btn.btn-secondary, .btn.btn-gold, .btn.previewBtn, a.cz-cta),
+html[data-board-theme][data-pieces-theme] :is(.btn.btn-warning:not(.watch-btn), .btn.btn-light:not(.watch-btn), .btn.btn-secondary, .btn.btn-gold, .btn.previewBtn, a.cz-cta) {
+    --xqd-ink: var(--xq-ink-rgb);
+    --xqd-ink-2: var(--xq-wood-rgb);
+    --xqd-pc-1: var(--xq-wood-rgb);
+    --xqd-pc-2: var(--xq-crimson-rgb);
+}
+
+/* Pale buttons inherited the cream label of .btn and were unreadable */
+html[data-board-theme] .btn:is(.btn-light, .btn-secondary):not(.watch-btn) {
+    color: var(--xq-ink);
+    text-shadow: none;
+}
+html[data-board-theme] .btn:is(.btn-light, .btn-secondary):not(.watch-btn):is(:hover, :focus-visible) {
+    color: var(--xq-ink);
+}
+
+/* --------------------------------------------------------------------------
+   5. Buttons
+   -------------------------------------------------------------------------- */
+html :is(.btn:not(.btn-link):not(.btn-close):not(.btn-social), header.site-header.cz-header a.cz-cta, header.site-header.cz-header a.cz-login, header.site-header.cz-header .cz-burger) {
+    overflow: hidden;
+    isolation: isolate;
+}
+html .btn:not(.btn-link):not(.btn-close):not(.btn-social)::before,
+html header.site-header.cz-header a.cz-cta::before,
+html header.site-header.cz-header a.cz-login::before,
+html header.site-header.cz-header .cz-burger::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    transform: none;
+    opacity: var(--xqd-btn-rest, 0.82);
+    /* order: sweeping sheen, piece layers, board layers */
+    background-image:
+        linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.42) 50%, transparent 60%),
+        var(--xqd-p1), var(--xqd-p2),
+        var(--xqd-b1), var(--xqd-b2), var(--xqd-b3), var(--xqd-b4);
+    background-size:
+        250% 100%,
+        var(--xqd-p1-size), var(--xqd-p2-size),
+        var(--xqd-b1-size), var(--xqd-b2-size), var(--xqd-b3-size), var(--xqd-b4-size);
+    background-position:
+        150% 0,
+        var(--xqd-p1-pos), var(--xqd-p2-pos),
+        var(--xqd-b1-pos), var(--xqd-b2-pos), var(--xqd-b3-pos), var(--xqd-b4-pos);
+    /* spelled out: CSS cycles short lists (floral adds an 8th layer) */
+    background-repeat: no-repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat;
+    /* a coin-like inner rim, echoing the carved edge of a piece */
+    box-shadow:
+        inset 0 0 0 1px rgba(var(--xqd-ink), 0.16),
+        inset 0 -3px 0 rgba(var(--xq-shadow-rgb), 0.2);
+    transition: opacity 0.25s ease;
+}
+/* Hover / keyboard focus: the motif brightens and one streak of light crosses it */
+html .btn:not(.btn-link):not(.btn-close):not(.btn-social):is(:hover, :focus-visible)::before,
+html header.site-header.cz-header :is(a.cz-cta, a.cz-login, .cz-burger):is(:hover, :focus-visible)::before {
+    left: 0;
+    opacity: 1;
+    animation: xqdSweep 0.8s ease-out;
+}
+html .btn:not(.btn-link):active::before {
+    opacity: 0.55;
+}
+html .btn:not(.btn-link):is(:disabled, .disabled)::before {
+    opacity: 0.3;
+    animation: none;
+}
+/* Outline buttons stay quiet until you reach for them */
+html .btn:is([class*="btn-outline"], .btn-royal-outline):not(:hover):not(:focus-visible)::before {
+    opacity: 0.4;
+}
+html .btn:focus-visible {
+    outline: 2px solid var(--xq-accent-hi);
+    outline-offset: 3px;
+}
+/* "Chơi ngay" is the one call to action: its light returns every few seconds */
+html header.site-header.cz-header a.cz-cta::before {
+    animation: xqdBeckon 4.2s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   6. Header
+   -------------------------------------------------------------------------- */
+html header.site-header.cz-header::before,
+html header.site-header.cz-header:hover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    left: 0;
+    width: auto;
+    height: auto;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    transform: none;
+    transition: none;
+    opacity: var(--xqd-header-strength);
+    /* order: vignette, two lantern glows, piece layers, board layers */
+    background-image:
+        linear-gradient(90deg, transparent, rgba(var(--xq-shadow-rgb), 0.34) 28% 72%, transparent),
+        radial-gradient(360px 120px at 9% 0%, rgba(var(--xq-glow-rgb), 0.34), transparent 70%),
+        radial-gradient(360px 120px at 91% 100%, rgba(var(--xqd-pc-1, 255, 214, 130), 0.24), transparent 70%),
+        var(--xqd-p1), var(--xqd-p2),
+        var(--xqd-b1), var(--xqd-b2), var(--xqd-b3), var(--xqd-b4);
+    background-size:
+        100% 100%, 100% 100%, 100% 100%,
+        var(--xqd-p1-size), var(--xqd-p2-size),
+        var(--xqd-b1-size), var(--xqd-b2-size), var(--xqd-b3-size), var(--xqd-b4-size);
+    background-position:
+        0 0, 0 0, 0 0,
+        var(--xqd-p1-pos), var(--xqd-p2-pos),
+        var(--xqd-b1-pos), var(--xqd-b2-pos), var(--xqd-b3-pos), var(--xqd-b4-pos);
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat, repeat, repeat, repeat;
+}
+/* Rim along the bottom edge: the piece set's own trim over a travelling glint */
+html header.site-header.cz-header::after {
+    left: 24px;
+    right: 24px;
+    height: 6px;
+    border-radius: 6px;
+    background-color: transparent;
+    background-image:
+        linear-gradient(90deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%),
+        var(--xqd-rim-art);
+    background-size: 50% 2px, var(--xqd-rim-size);
+    background-position: -100% 50%, 0 0;
+    background-repeat: no-repeat, repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+    animation: xqdRim 8s linear infinite;
+}
+/* The mobile sheet carries the same motif, under a veil so the menu stays calm */
+html header.site-header.cz-header.is-collapsed .cz-nav {
+    background-image:
+        radial-gradient(400px 160px at 100% 0%, rgba(var(--xq-glow-a-rgb), 0.16), transparent 70%),
+        linear-gradient(rgba(var(--xq-bg-color-rgb), 0.66), rgba(var(--xq-bg-color-rgb), 0.82)),
+        var(--xqd-p1), var(--xqd-p2),
+        var(--xqd-b1), var(--xqd-b2), var(--xqd-b3), var(--xqd-b4),
+        linear-gradient(180deg, rgb(var(--xq-wood-rgb)), rgb(var(--xq-bg-color-rgb)));
+    background-size:
+        100% 100%, 100% 100%,
+        var(--xqd-p1-size), var(--xqd-p2-size),
+        var(--xqd-b1-size), var(--xqd-b2-size), var(--xqd-b3-size), var(--xqd-b4-size),
+        100% 100%;
+    background-position:
+        0 0, 0 0,
+        var(--xqd-p1-pos), var(--xqd-p2-pos),
+        var(--xqd-b1-pos), var(--xqd-b2-pos), var(--xqd-b3-pos), var(--xqd-b4-pos),
+        0 0;
+}
+/* Wood: keep the growth rings at header scale inside the tall sheet */
+html[data-board-theme="banco-wood"] header.site-header.cz-header.is-collapsed .cz-nav {
+    --xqd-b1-size: 100% 76px;
+    --xqd-b2-size: 190px 76px;
+    background-repeat: no-repeat, no-repeat, repeat, repeat, repeat, repeat, repeat, repeat, no-repeat;
+}
+
+/* Only the first layer (the sheen) moves; the motif stays put. */
+@keyframes xqdSweep {
+    from { background-position: 150% 0, var(--xqd-p1-pos), var(--xqd-p2-pos), var(--xqd-b1-pos), var(--xqd-b2-pos), var(--xqd-b3-pos), var(--xqd-b4-pos); }
+    to { background-position: -50% 0, var(--xqd-p1-pos), var(--xqd-p2-pos), var(--xqd-b1-pos), var(--xqd-b2-pos), var(--xqd-b3-pos), var(--xqd-b4-pos); }
+}
+@keyframes xqdBeckon {
+    0%, 58% { background-position: 150% 0, var(--xqd-p1-pos), var(--xqd-p2-pos), var(--xqd-b1-pos), var(--xqd-b2-pos), var(--xqd-b3-pos), var(--xqd-b4-pos); }
+    85%, 100% { background-position: -50% 0, var(--xqd-p1-pos), var(--xqd-p2-pos), var(--xqd-b1-pos), var(--xqd-b2-pos), var(--xqd-b3-pos), var(--xqd-b4-pos); }
+}
+/* 240px is a whole number of tiles for every rim, so the loop has no seam. */
+@keyframes xqdRim {
+    from { background-position: -100% 50%, 0 0, 0 0; }
+    to { background-position: 200% 50%, 240px 0, 240px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html .btn::before,
+    html header.site-header.cz-header :is(a.cz-cta, a.cz-login, .cz-burger)::before,
+    html .btn:not(.btn-link):not(.btn-close):not(.btn-social):is(:hover, :focus-visible)::before,
+    html header.site-header.cz-header :is(a.cz-cta, a.cz-login, .cz-burger):is(:hover, :focus-visible)::before,
+    html header.site-header.cz-header::after {
+        animation: none !important;
+    }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+    html .btn::before,
+    html header.site-header.cz-header::before,
+    html header.site-header.cz-header :is(a.cz-cta, a.cz-login, .cz-burger)::before {
+        background-image: none;
+    }
+}
