@@ -15,7 +15,8 @@
 .theme-selector-wrapper {
     --ts-panel-bg: rgba(18, 20, 24, 0.85);
     --ts-panel-border: 1px solid rgba(212, 175, 55, 0.2);
-    --ts-panel-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 30px rgba(212, 175, 55, 0.05);
+    --ts-panel-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.9), 0 0 30px rgba(212, 175, 55, 0.05);
     --ts-title: #fff2cc;
     --ts-title-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
 
@@ -25,8 +26,10 @@
     --ts-btn-text-hover: #fff;
     --ts-btn-border: rgba(212, 175, 55, 0.4);
     --ts-btn-border-hover: rgba(212, 175, 55, 0.9);
-    --ts-btn-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), 0 0 15px rgba(212, 175, 55, 0.15);
-    --ts-btn-shadow-hover: 0 12px 25px rgba(0, 0, 0, 0.8), 0 0 25px rgba(212, 175, 55, 0.4);
+    --ts-btn-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.6), 0 0 15px rgba(212, 175, 55, 0.15);
+    --ts-btn-shadow-hover:
+        0 12px 25px rgba(0, 0, 0, 0.8), 0 0 25px rgba(212, 175, 55, 0.4);
 
     --ts-opt-bg: rgba(255, 255, 255, 0.03);
     --ts-opt-border: rgba(255, 255, 255, 0.1);
@@ -35,7 +38,8 @@
     --ts-opt-hover-shadow: 0 10px 20px rgba(0, 0, 0, 0.6);
     --ts-opt-active-bg: rgba(212, 175, 55, 0.15);
     --ts-opt-active-border: #ffd700;
-    --ts-opt-active-shadow: inset 0 0 15px rgba(212, 175, 55, 0.4), 0 0 20px rgba(212, 175, 55, 0.6);
+    --ts-opt-active-shadow:
+        inset 0 0 15px rgba(212, 175, 55, 0.4), 0 0 20px rgba(212, 175, 55, 0.6);
     --ts-check-bg: #ffd700;
     --ts-check-tick: #2a1a05;
     --ts-img-shadow: rgba(0, 0, 0, 0.8);
@@ -53,14 +57,20 @@
     --ts-apply-bg-hover: linear-gradient(to right, #e63946, #ff5252);
     --ts-apply-border: #ff5252;
     --ts-apply-shadow: 0 4px 15px rgba(230, 57, 70, 0.4);
-    --ts-apply-shadow-hover: 0 6px 20px rgba(230, 57, 70, 0.6), 0 0 15px rgba(255, 255, 255, 0.2);
+    --ts-apply-shadow-hover:
+        0 6px 20px rgba(230, 57, 70, 0.6), 0 0 15px rgba(255, 255, 255, 0.2);
     --ts-apply-shadow-active: 0 2px 5px rgba(230, 57, 70, 0.4);
 }
 
 :root[data-theme="light"] .theme-selector-wrapper {
-    --ts-panel-bg: linear-gradient(180deg, rgba(255, 250, 238, 0.97), rgba(247, 231, 198, 0.97));
+    --ts-panel-bg: linear-gradient(
+        180deg,
+        rgba(255, 250, 238, 0.97),
+        rgba(247, 231, 198, 0.97)
+    );
     --ts-panel-border: 1px solid rgba(138, 74, 36, 0.3);
-    --ts-panel-shadow: 0 20px 44px rgba(107, 58, 34, 0.32), 0 0 28px rgba(255, 190, 90, 0.2);
+    --ts-panel-shadow:
+        0 20px 44px rgba(107, 58, 34, 0.32), 0 0 28px rgba(255, 190, 90, 0.2);
     --ts-title: #8a2f1d;
     --ts-title-shadow: none;
 
@@ -70,8 +80,10 @@
     --ts-btn-text-hover: #fff;
     --ts-btn-border: rgba(255, 200, 97, 0.75);
     --ts-btn-border-hover: #ffc861;
-    --ts-btn-shadow: 0 8px 20px rgba(107, 58, 34, 0.35), 0 0 15px rgba(255, 190, 90, 0.3);
-    --ts-btn-shadow-hover: 0 12px 25px rgba(107, 58, 34, 0.45), 0 0 25px rgba(255, 190, 90, 0.5);
+    --ts-btn-shadow:
+        0 8px 20px rgba(107, 58, 34, 0.35), 0 0 15px rgba(255, 190, 90, 0.3);
+    --ts-btn-shadow-hover:
+        0 12px 25px rgba(107, 58, 34, 0.45), 0 0 25px rgba(255, 190, 90, 0.5);
 
     --ts-opt-bg: rgba(255, 253, 246, 0.7);
     --ts-opt-border: rgba(138, 74, 36, 0.25);
@@ -80,7 +92,9 @@
     --ts-opt-hover-shadow: 0 10px 20px rgba(107, 58, 34, 0.25);
     --ts-opt-active-bg: rgba(255, 200, 97, 0.35);
     --ts-opt-active-border: #c4513a;
-    --ts-opt-active-shadow: inset 0 0 12px rgba(255, 190, 90, 0.45), 0 0 0 3px rgba(196, 81, 58, 0.25), 0 6px 16px rgba(107, 58, 34, 0.3);
+    --ts-opt-active-shadow:
+        inset 0 0 12px rgba(255, 190, 90, 0.45),
+        0 0 0 3px rgba(196, 81, 58, 0.25), 0 6px 16px rgba(107, 58, 34, 0.3);
     --ts-check-bg: #c4513a;
     --ts-check-tick: #fff6e4;
     --ts-img-shadow: rgba(107, 58, 34, 0.35);
@@ -98,7 +112,8 @@
     --ts-apply-bg-hover: linear-gradient(to right, #c4513a, #e0765a);
     --ts-apply-border: #8a2f1d;
     --ts-apply-shadow: 0 4px 15px rgba(180, 71, 47, 0.4);
-    --ts-apply-shadow-hover: 0 6px 20px rgba(180, 71, 47, 0.55), 0 0 15px rgba(255, 200, 97, 0.35);
+    --ts-apply-shadow-hover:
+        0 6px 20px rgba(180, 71, 47, 0.55), 0 0 15px rgba(255, 200, 97, 0.35);
     --ts-apply-shadow-active: 0 2px 5px rgba(180, 71, 47, 0.4);
 }
 
@@ -112,7 +127,7 @@
     max-width: 520px;
     margin: 0 auto;
     text-align: center;
-    z-index: 10;
+    z-index: 50;
     pointer-events: none;
 }
 
@@ -154,8 +169,14 @@
 }
 
 @keyframes floatUp {
-    from { opacity: 0; transform: translate(-50%, 20px) scale(0.95); }
-    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    from {
+        opacity: 0;
+        transform: translate(-50%, 20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
 }
 
 /* Titles */
@@ -297,15 +318,31 @@
     cursor: pointer;
     position: relative;
     text-align: center;
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+    transition:
+        transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+        border-color 0.3s ease,
+        background 0.3s ease,
+        box-shadow 0.3s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
 /* Per-theme tokens (accent ring + fallback colour while/if the board SVG is missing) */
-.theme-bundle[data-bundle="default"] { --tb-accent: #e63946; --tb-fallback: #5a1d12; }
-.theme-bundle[data-bundle="floral"]  { --tb-accent: #e07a9b; --tb-fallback: #f3d9c4; }
-.theme-bundle[data-bundle="golden"]  { --tb-accent: #ffd700; --tb-fallback: #e8c66a; }
-.theme-bundle[data-bundle="wooden"]  { --tb-accent: #b9783a; --tb-fallback: #b98a58; }
+.theme-bundle[data-bundle="default"] {
+    --tb-accent: #e63946;
+    --tb-fallback: #5a1d12;
+}
+.theme-bundle[data-bundle="floral"] {
+    --tb-accent: #e07a9b;
+    --tb-fallback: #f3d9c4;
+}
+.theme-bundle[data-bundle="golden"] {
+    --tb-accent: #ffd700;
+    --tb-fallback: #e8c66a;
+}
+.theme-bundle[data-bundle="wooden"] {
+    --tb-accent: #b9783a;
+    --tb-fallback: #b98a58;
+}
 
 .theme-bundle:hover {
     border-color: var(--tb-accent);
@@ -410,8 +447,13 @@
         padding: 15px;
         bottom: 55px;
     }
-    .theme-bundle-preview { height: 72px; }
-    .tb-piece { width: 30px; height: 30px; }
+    .theme-bundle-preview {
+        height: 72px;
+    }
+    .tb-piece {
+        width: 30px;
+        height: 30px;
+    }
     .theme-toggle-btn {
         padding: 8px 18px;
         font-size: 13px;
@@ -419,11 +461,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .theme-selector-panel.show { animation: none; }
+    .theme-selector-panel.show {
+        animation: none;
+    }
     .ts-mode-thumb,
     .theme-bundle,
     .theme-toggle-btn,
-    #apply-theme-btn { transition: none; }
+    #apply-theme-btn {
+        transition: none;
+    }
 }
 
 /* ==========================================================================
@@ -446,7 +492,12 @@ html:root[data-board-theme="banco-cozy"] #ban-co .notation-8c7a2 {
 
 /* Wooden — dark walnut frame, light cream labels */
 html:root[data-board-theme="banco-wood"] #ban-co:has(.notation-8c7a2) {
-    background: linear-gradient(145deg, #4a2311, #6e3719 50%, #3b1b0c) !important;
+    background: linear-gradient(
+        145deg,
+        #4a2311,
+        #6e3719 50%,
+        #3b1b0c
+    ) !important;
 }
 html:root[data-board-theme="banco-wood"] #ban-co .notation-8c7a2 {
     color: #f6dfb4 !important;
@@ -455,7 +506,13 @@ html:root[data-board-theme="banco-wood"] #ban-co .notation-8c7a2 {
 
 /* Golden — bronze/dark-gold metal frame, pale gold labels */
 html:root[data-board-theme="banco-gold"] #ban-co:has(.notation-8c7a2) {
-    background: linear-gradient(145deg, #6b4a12, #7d5a18 40%, #3d2907 70%, #5a3d0d) !important;
+    background: linear-gradient(
+        145deg,
+        #6b4a12,
+        #7d5a18 40%,
+        #3d2907 70%,
+        #5a3d0d
+    ) !important;
 }
 html:root[data-board-theme="banco-gold"] #ban-co .notation-8c7a2 {
     color: #fff0b4 !important;
@@ -464,7 +521,12 @@ html:root[data-board-theme="banco-gold"] #ban-co .notation-8c7a2 {
 
 /* Floral — deep green frame, soft blush labels */
 html:root[data-board-theme="banco-floral"] #ban-co:has(.notation-8c7a2) {
-    background: linear-gradient(145deg, #2f5b46, #1f4535 50%, #173527) !important;
+    background: linear-gradient(
+        145deg,
+        #2f5b46,
+        #1f4535 50%,
+        #173527
+    ) !important;
 }
 html:root[data-board-theme="banco-floral"] #ban-co .notation-8c7a2 {
     color: #fde4e4 !important;

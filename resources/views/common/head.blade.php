@@ -81,7 +81,7 @@
 <link href="{{ asset('css/header-cozy.css?v=16') }}" rel="stylesheet">
 <link href="{{ asset('css/ads-cozy.css?v=6') }}" rel="stylesheet">
 <link href="{{ asset('css/theme-light.css?v=50') }}" rel="stylesheet">
-<link href="{{ asset('css/themes.css?v=2') }}" rel="stylesheet">
+<link href="{{ asset('css/themes.css?v=3') }}" rel="stylesheet">
 <style>
   #st-3, #st-3 * {
     z-index: 0 !important;
