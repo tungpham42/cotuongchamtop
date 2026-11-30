@@ -694,7 +694,7 @@
             position: getBoardFen(fenHistory[0]),
             showNotation: true,
             draggable: false,
-            pieceTheme: '{{ asset('img/xiangqipieces/quan/{piece}.svg') }}'
+            pieceTheme: '{{ asset('img/xiangqipieces/cozy/{piece}.svg') }}'
         });
 
         $(window).on('resize', function() {
