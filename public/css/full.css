@@ -8213,47 +8213,58 @@ html[data-pieces-theme] :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 214, 130;
     --xqd-pc-2: 255, 241, 214;
 }
-html[data-pieces-theme="cozy"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="cozy"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 206, 122;
     --xqd-pc-2: 255, 241, 214;
 }
-html[data-pieces-theme="floral"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="floral"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 150, 182;
     --xqd-pc-2: 158, 182, 250;
 }
-html[data-pieces-theme="golden"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="golden"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 214, 107;
     --xqd-pc-2: 255, 252, 232;
 }
-html[data-pieces-theme="wooden"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="wooden"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 232, 178, 108;
     --xqd-pc-2: 255, 234, 194;
 }
-html[data-pieces-theme="tung"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="tung"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 242, 128, 92;
     --xqd-pc-2: 255, 238, 190;
 }
-html[data-pieces-theme="do-den"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="do-den"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 84, 84;
     --xqd-pc-2: 206, 216, 232;
 }
-html[data-pieces-theme="graphic"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="graphic"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 112, 120;
     --xqd-pc-2: 255, 218, 164;
 }
-html[data-pieces-theme="co"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="co"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 172, 84;
     --xqd-pc-2: 255, 226, 160;
 }
-html[data-pieces-theme="wikimedia"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="wikimedia"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 240, 196, 98;
     --xqd-pc-2: 255, 240, 200;
 }
-html[data-pieces-theme="quan"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="quan"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 255, 182, 134;
     --xqd-pc-2: 255, 226, 190;
 }
-html[data-pieces-theme="traditional"] :is(.btn, .xqd-band, header.site-header.cz-header) {
+html[data-pieces-theme="traditional"]
+    :is(.btn, .xqd-band, header.site-header.cz-header) {
     --xqd-pc-1: 250, 214, 150;
     --xqd-pc-2: 255, 244, 222;
 }
@@ -8262,7 +8273,15 @@ html[data-pieces-theme="traditional"] :is(.btn, .xqd-band, header.site-header.cz
    2. Board motifs
    -------------------------------------------------------------------------- */
 /* Cozy (also the fallback): overlapping lantern scallops */
-html :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+html
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-b1: radial-gradient(
         circle at 50% 100%,
         transparent 8px,
@@ -8293,7 +8312,14 @@ html :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-
 }
 /* Floral: blossoms drawn as four petals around a golden heart */
 html[data-board-theme="banco-floral"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-b1: radial-gradient(
         ellipse 3px 5px at 50% 50%,
         rgba(var(--xqd-ink-2), 0.28) 0 92%,
@@ -8331,7 +8357,14 @@ html[data-board-theme="banco-floral"]
 }
 /* Golden: palace window lattice with a jewel at each crossing */
 html[data-board-theme="banco-gold"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-b1: linear-gradient(
         45deg,
         transparent calc(50% - 1px),
@@ -8366,7 +8399,14 @@ html[data-board-theme="banco-gold"]
 }
 /* Wood: flowing grain, growth rings and a knot */
 html[data-board-theme="banco-wood"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-b1: repeating-linear-gradient(
         177deg,
         transparent 0 5px,
@@ -8410,7 +8450,15 @@ html[data-board-theme="banco-wood"]
    3. Piece-set accents + header rim
    -------------------------------------------------------------------------- */
 /* Any other piece set (traditional, graphic, wikimedia, …): intersection marks */
-html :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+html
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: linear-gradient(
         90deg,
         transparent 17px,
@@ -8436,7 +8484,14 @@ html :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-
 }
 /* Cozy pieces: honey embers drifting between lantern rings, a pearl-bead rim */
 html[data-pieces-theme="cozy"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: radial-gradient(
         circle,
         rgba(var(--xqd-pc-2), 0.55) 0 0.7px,
@@ -8465,7 +8520,14 @@ html[data-pieces-theme="cozy"]
 }
 /* Floral pieces: blush and periwinkle petals, a rim of blossoms with gold stamens and blue buds */
 html[data-pieces-theme="floral"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: radial-gradient(
         ellipse 5.5px 2.6px,
         rgba(var(--xqd-pc-1), 0.4) 0 55%,
@@ -8483,13 +8545,31 @@ html[data-pieces-theme="floral"]
     --xqd-p2-size: 44px 40px;
     --xqd-p2-pos: 31px 17px;
     --xqd-rim-art:
-        radial-gradient(circle at 25% 50%, #ffe08a 0 0.9px, #ff9db7 1.3px 2.7px, #e8789c 3px, transparent 3.5px),
-        radial-gradient(circle at 75% 50%, #cbdcff 0 0.7px, #8fa6f0 1.1px 2.2px, transparent 2.8px);
+        radial-gradient(
+            circle at 25% 50%,
+            #ffe08a 0 0.9px,
+            #ff9db7 1.3px 2.7px,
+            #e8789c 3px,
+            transparent 3.5px
+        ),
+        radial-gradient(
+            circle at 75% 50%,
+            #cbdcff 0 0.7px,
+            #8fa6f0 1.1px 2.2px,
+            transparent 2.8px
+        );
     --xqd-rim-size: 24px 100%, 24px 100%;
 }
 /* Golden pieces: two-pitch brushed foil, star glints, a bevelled gold-bar rim */
 html[data-pieces-theme="golden"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: repeating-linear-gradient(
         115deg,
         transparent 0 7px,
@@ -8526,7 +8606,14 @@ html[data-pieces-theme="golden"]
 }
 /* Wooden pieces: growth rings with lathe grain at two pitches, a polished-bevel rim */
 html[data-pieces-theme="wooden"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: radial-gradient(
         circle,
         transparent 6px,
@@ -8564,7 +8651,14 @@ html[data-pieces-theme="wooden"]
 }
 /* Tung pieces: rice-paper laid lines, scattered seal-ink dots, a cinnabar and brass chop rim */
 html[data-pieces-theme="tung"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: repeating-linear-gradient(
         0deg,
         transparent 0 5px,
@@ -8592,7 +8686,14 @@ html[data-pieces-theme="tung"]
 }
 /* Do-den pieces: red and black lacquer checker under a soft gloss, a red/black/chrome rim */
 html[data-pieces-theme="do-den"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: conic-gradient(
         rgba(var(--xqd-pc-1), 0.2) 25%,
         transparent 0 50%,
@@ -8620,7 +8721,14 @@ html[data-pieces-theme="do-den"]
 }
 /* Graphic pieces: pop-art halftone in two offset grids, a flat red/black block rim */
 html[data-pieces-theme="graphic"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: radial-gradient(
         circle,
         rgba(var(--xqd-pc-1), 0.34) 0 1.8px,
@@ -8644,7 +8752,14 @@ html[data-pieces-theme="graphic"]
 }
 /* Co pieces: Dong Son bronze-drum sunbursts and ripple rings, an amber and vermilion bead rim */
 html[data-pieces-theme="co"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: repeating-conic-gradient(
         from 0deg at 50% 100%,
         rgba(var(--xqd-pc-1), 0.2) 0 5deg,
@@ -8673,7 +8788,14 @@ html[data-pieces-theme="co"]
 }
 /* Wikimedia pieces: palace diagonals in parchment ink, a gold and ink rule rim */
 html[data-pieces-theme="wikimedia"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: repeating-linear-gradient(
         45deg,
         transparent 0 17px,
@@ -8700,7 +8822,14 @@ html[data-pieces-theme="wikimedia"]
 }
 /* Quan pieces: harlequin pennant diamonds with small stars, an apricot and crimson banner rim */
 html[data-pieces-theme="quan"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: conic-gradient(
         from 45deg,
         rgba(var(--xqd-pc-1), 0.17) 0 25%,
@@ -8727,7 +8856,14 @@ html[data-pieces-theme="quan"]
 }
 /* Traditional pieces: a real board grid with vermilion dots at the intersections, an ivory and ink rim */
 html[data-pieces-theme="traditional"]
-    :is(.btn, .xqd-band, header.site-header.cz-header, .cz-cta, .cz-login, .cz-burger) {
+    :is(
+        .btn,
+        .xqd-band,
+        header.site-header.cz-header,
+        .cz-cta,
+        .cz-login,
+        .cz-burger
+    ) {
     --xqd-p1: radial-gradient(
         circle,
         rgba(var(--xqd-pc-1), 0.55) 0 1.6px,
@@ -8762,8 +8898,7 @@ html[data-board-theme]
         .btn.btn-light:not(.watch-btn),
         .btn.btn-secondary,
         .btn.btn-gold,
-        .btn.previewBtn,
-        a.cz-cta
+        .btn.previewBtn
     ),
 html[data-board-theme][data-pieces-theme]
     :is(
@@ -8771,8 +8906,7 @@ html[data-board-theme][data-pieces-theme]
         .btn.btn-light:not(.watch-btn),
         .btn.btn-secondary,
         .btn.btn-gold,
-        .btn.previewBtn,
-        a.cz-cta
+        .btn.previewBtn
     ) {
     --xqd-ink: var(--xq-ink-rgb);
     --xqd-ink-2: var(--xq-wood-rgb);
@@ -9248,7 +9382,12 @@ html .xqd-band::after {
     background-image: var(--xqd-rim-art);
     background-size: var(--xqd-rim-size);
     background-repeat: repeat;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+    -webkit-mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 14% 86%,
+        transparent
+    );
     mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
 }
 
