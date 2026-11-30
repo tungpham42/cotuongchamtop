@@ -32,13 +32,13 @@
         'firstStep' => 2,
         'resetStep' => 5,
         'secondary' => [
-            'id'    => 'board',
+            'id'    => 'human',
             'step'  => 4,
-            'intro' => 'Ấn vào đây để tự giải bàn cờ',
-            'class' => 'add-fen w-25 btn btn-dark btn-lg',
-            'href'  => url(__('/ban-co/')),
+            'intro' => 'Ấn vào đây để tự giải',
+            'class' => 'w-25 btn btn-dark btn-lg',
+            'href'  => localized_url('human.play'),
             'icon'  => 'fa-user',
-            'label' => __("Tự giải"),
+            'label' => __("Một mình"),
         ],
     ])
 

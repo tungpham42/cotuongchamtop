@@ -69,7 +69,6 @@
                 </div>
             </div>
         </div>
-        {{-- @include('layouts.partials.fb') --}}
     </main>
 
     @include('layouts.partials.aiChatWidget')
