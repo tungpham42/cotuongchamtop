@@ -452,6 +452,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.5.0-beta4/html2canvas.min.js" integrity="sha512-OqcrADJLG261FZjar4Z6c4CfLqd861A3yPNMb+vRQ2JwzFT49WT4lozrh3bcKxHxtDTgNiqgYbEUStzvZQRfgQ==" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.5.0-beta4/html2canvas.svg.min.js" integrity="sha512-cX+p7MRIKvgo59Ap3QDj2ymdc7XFFCEJ71X+nWPT+3UxNylm/ztqgDJTbko2atIo4jiozj0dUpYb+xfv1bCl8g==" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.2/dist/FileSaver.min.js" integrity="sha256-u/J1Urdrk3nCYFefpoeTMgI5viU1ujCDu2fXXoSJjhg=" crossorigin="anonymous"></script>
+    @include('common.captureTheme')
     <script>
         let board = null;
         let $board = $('#ban-co');
@@ -647,11 +648,10 @@
                         finalCanvas.height = originalCanvas.height + paddingTop + paddingBottom;
                         var context = finalCanvas.getContext('2d');
 
-                        var origCtx = originalCanvas.getContext('2d');
-                        var pixel = origCtx.getImageData(5, originalCanvas.height - 5, 1, 1).data;
-                        var bgColor = 'rgba(' + pixel[0] + ', ' + pixel[1] + ', ' + pixel[2] + ', ' + (pixel[3] / 255) + ')';
+                        // Title bars use the board frame colour, text uses the notation ink.
+                        var theme = xqCaptureTheme();
 
-                        context.fillStyle = bgColor;
+                        context.fillStyle = theme.backgroundFill(context, 0, 0, finalCanvas.width, finalCanvas.height);
                         context.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
                         context.drawImage(originalCanvas, 0, paddingTop);
 
@@ -659,8 +659,8 @@
                         context.textBaseline = 'middle';
                         context.globalCompositeOperation = 'source-over';
                         context.font = 'bold 18px sans-serif';
-                        context.fillStyle = '#444422';
-                        context.fillText('{{ $name }}', finalCanvas.width / 2, paddingTop / 2);
+                        context.fillStyle = theme.ink;
+                        context.fillText('{{ $name }}', finalCanvas.width / 2, paddingTop / 2, finalCanvas.width - 20);
 
                         context.font = 'bold 16px serif';
                         context.textAlign = 'right';

@@ -70,6 +70,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.5.0-beta4/html2canvas.svg.min.js" integrity="sha512-cX+p7MRIKvgo59Ap3QDj2ymdc7XFFCEJ71X+nWPT+3UxNylm/ztqgDJTbko2atIo4jiozj0dUpYb+xfv1bCl8g==" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.2/dist/FileSaver.min.js" integrity="sha256-u/J1Urdrk3nCYFefpoeTMgI5viU1ujCDu2fXXoSJjhg=" crossorigin="anonymous"></script>
     @include('common.volume')
+    @include('common.captureTheme')
     <style>
         /* Click to move: pieces are clickable, never draggable */
         #ban-co .square-2b8ce { pointer-events: auto !important; cursor: pointer; }
@@ -553,11 +554,30 @@
                     onrendered: function(canvas) {
                         var context = canvas.getContext('2d');
 
-                        context.font = '25px cursive';
-                        context.globalCompositeOperation = 'multiply';
-                        context.fillStyle = '#444422';
+                        // Watermark: notation ink on a plaque in the matching frame colour,
+                        // so it stays readable on every data-board-theme.
+                        var theme = xqCaptureTheme();
+                        var fontSize = Math.max(12, Math.round(canvas.width * 0.032));
+                        context.font = 'bold ' + fontSize + 'px cursive';
                         context.textAlign = 'center';
                         context.textBaseline = 'middle';
+                        context.globalCompositeOperation = 'source-over';
+
+                        var plaqueWidth = context.measureText('COTUONG.TOP').width + fontSize;
+                        var plaqueHeight = fontSize * 1.5;
+                        var plaqueX = (canvas.width - plaqueWidth) / 2;
+                        var plaqueY = (canvas.height - plaqueHeight) / 2;
+
+                        context.globalAlpha = 0.85;
+                        context.fillStyle = theme.backgroundFill(context, plaqueX, plaqueY, plaqueWidth, plaqueHeight);
+                        context.fillRect(plaqueX, plaqueY, plaqueWidth, plaqueHeight);
+                        context.globalAlpha = 1;
+
+                        context.strokeStyle = theme.ink;
+                        context.lineWidth = 1;
+                        context.strokeRect(plaqueX + 2.5, plaqueY + 2.5, plaqueWidth - 5, plaqueHeight - 5);
+
+                        context.fillStyle = theme.ink;
                         context.fillText('COTUONG.TOP', canvas.width / 2, canvas.height / 2);
 
                         canvas.toBlob(function(blob) {
