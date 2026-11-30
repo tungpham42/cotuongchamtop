@@ -67,22 +67,13 @@
 @endsection
 
 @section('belowContent')
-    <p class="w-100 text-center mt-0 mb-1">
-        <i class="fad fa-external-link-alt"></i> {{ __("Mời bạn bè chơi bằng cách gửi liên kết bên dưới") }}.
-    </p>
-    <div id="copy-url" class="input-group my-1 w-50 mx-auto" data-toggle="tooltip" data-placement="bottom" data-original-title="Ấn để sao chép">
-        <div class="input-group-prepend">
-            <span class="input-group-text" id="url-addon"><i class="fal fa-copy"></i></span>
-        </div>
-        <input data-step="2" data-intro="{{ __("Ấn vào đây để mời bạn bè cùng chơi") }}" type="text" class="form-control" id="url" value="{{ url()->current() }}">
-    </div>
-    <script>
-        $('#copy-url').on('click', function() {
-            copyToClipboard('#url');
-            selectText('#url');
-            $(this).tooltip('update');
-        });
-    </script>
+    @include('layouts.partials.inviteLink', [
+        'inviteUrl' => url()->current(),
+        'roomCode'  => '',
+        'role'      => null,
+        'room'      => null,
+        'urlStep'   => 2,
+    ])
     <p class="w-100 text-center mt-0 mb-1">
         <a data-step="3" data-intro="Ấn vào đây để đổi sang màu khác" id="switch" class="w-25 btn btn-dark btn-lg"><i class="fad fa-sync"></i> {{ __("Đổi bên") }}</a>
         <a data-step="4" data-intro="Ấn vào đây để quay lại nước trước đó" id="undo" class="w-25 btn btn-dark btn-lg"><i class="fad fa-undo"></i> {{ __("Đi lại") }}</a>

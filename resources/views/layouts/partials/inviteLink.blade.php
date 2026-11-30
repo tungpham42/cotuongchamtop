@@ -1,48 +1,72 @@
+{{--
+    Invite panel: a collapsible "invite a friend" card shared by every page that hands out a link.
+    Used by the PvP room layout (room_master), board.blade.php and boardAi.blade.php.
+
+    All params are optional:
+      inviteUrl   Link to share. Default: the opposite-seat room URL derived from $role + $roomCode.
+      roomCode    Room code. When empty the room-code pill is not rendered (board / board-vs-AI pages).
+      role        host | guest | red | black | watch | random (room pages only). Also gates the password form.
+      room        Room model/array (opponent detection for the collapsed state, room password).
+      urlStep     Tour step number (intro.js) of the link field.      Default 1.
+      codeStep    Tour step number of the room-code pill.             Default: host 2, otherwise 1.
+      passStep    Tour step number of the change-password form.       Default 3.
+      inviteOpen  Force the initial state. Default: collapsed only once both players are seated.
+
+    Look: colours, motifs and piece art follow <html data-board-theme data-pieces-theme>
+    (full.css: PATTERNS -> .xqd-band, SURFACES -> .xqd-surface, --xqd-piece-red). Only layout and
+    component states live in this file.
+--}}
 @php
-    // Dynamically map the current role to the opposite room route[cite: 2]
-    $inviteRoute = null;
-    if ($role === 'host') {
-        $inviteRoute = 'room.guest';
-    } elseif ($role === 'guest') {
-        $inviteRoute = 'room.host';
-    } elseif ($role === 'red') {
-        $inviteRoute = 'room.black';
-    } elseif ($role === 'black') {
-        $inviteRoute = 'room.red';
+    $role      = $role ?? null;
+    $roomCode  = $roomCode ?? '';
+    $room      = $room ?? null;
+
+    // Opposite seat of the current role: that is the link the other player needs.
+    $roomRoutes = ['host' => 'room.guest', 'guest' => 'room.host', 'red' => 'room.black', 'black' => 'room.red'];
+    if (empty($inviteUrl) && $roomCode !== '' && isset($roomRoutes[$role])) {
+        $inviteUrl = localized_url($roomRoutes[$role], ['code' => $roomCode]);
     }
+    $inviteUrl = $inviteUrl ?? null;
+
+    $urlStep  = $urlStep  ?? 1;
+    $codeStep = $codeStep ?? ($role === 'host' ? 2 : 1);
+    $passStep = $passStep ?? 3;
+
+    $hasOpponent = isset($room->host_id) && isset($room->guest_id);
+    $isOpen      = $inviteOpen ?? !$hasOpponent;
+    $showPass    = $role === 'host' && ($room['pass'] ?? null) != null;
 @endphp
 
 <style>
-    /* Invite panel. Colours, motifs and the piece art follow <html data-board-theme data-pieces-theme>
-       (full.css: PATTERNS + SURFACES); only layout and component states live here. */
+    /* Layout and component states only; every colour below is a data-board-theme token. */
     .invite-panel { max-width: 650px; }
+
+    /* Header strip = .xqd-band (board motifs + the piece set's rim come from full.css). */
     .invite-panel .invite-toggle {
-        position: relative;
-        padding: 0.7rem 1rem 0.8rem;
-        border: 0 !important;
-        border-radius: 19px 19px 0 0 !important;
+        display: block;
+        width: 100%;
+        padding: 0.7rem 1rem 0.85rem;
+        border: 0;
+        border-radius: 19px 19px 0 0;
         font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        color: var(--xq-cream);
+        text-shadow: 0 1px 3px rgba(var(--xq-shadow-rgb), 0.6);
+        cursor: pointer;
     }
-    .invite-panel .invite-toggle[aria-expanded="false"] { border-radius: 19px !important; }
-    .invite-panel .invite-toggle:hover { transform: none; }
-    /* the piece set's trim under the header button */
-    .invite-panel .invite-toggle::after {
-        content: "";
-        position: absolute;
-        left: 14px;
-        right: 14px;
-        bottom: 0;
-        height: 5px;
-        background-image: var(--xqd-rim-art);
-        background-size: var(--xqd-rim-size);
-        -webkit-mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
-        mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+    .invite-panel .invite-toggle[aria-expanded="false"] { border-radius: 19px; }
+    .invite-panel .invite-toggle:focus-visible {
+        outline: 2px solid var(--xq-accent-hi);
+        outline-offset: -4px;
     }
-    .invite-panel .room-code-mini { color: var(--xq-cream); letter-spacing: 1px; }
+    .invite-panel .invite-toggle > i:first-child { color: var(--xq-accent-hi); }
+    .invite-panel .room-code-mini { color: var(--xq-accent-hi); letter-spacing: 1px; }
 
     .invite-lead { color: var(--xq-cream); font-weight: 600; text-shadow: 0 2px 4px rgba(var(--xq-shadow-rgb), 0.5); }
     .invite-lead i { color: var(--xq-accent); }
 
+    /* Link field */
     #copy-url-invite { border-radius: 12px; cursor: pointer; box-shadow: 0 6px 18px rgba(var(--xq-shadow-rgb), 0.45); }
     #url-addon-invite {
         border: 1px solid var(--xq-accent);
@@ -54,7 +78,7 @@
     .invite-panel #url-invite {
         border: 1px solid var(--xq-accent) !important;
         border-left: none !important;
-        border-radius: 0 12px 12px 0;
+        border-radius: 0 12px 12px 0 !important;
         font-weight: 600;
         color: var(--xq-ink);
         background: var(--xq-cream) !important;
@@ -69,13 +93,14 @@
     .invite-panel .invite-qr-caption { color: var(--xq-cream); opacity: 0.75; }
     .invite-panel .invite-qr-caption i { color: var(--xq-accent); }
 
-    /* Room code: a ticket stamped with the current General */
+    /* Room code: a ticket stamped with the General of the current piece set */
     .invite-room-pill {
         border: 2px dashed rgba(var(--xq-accent-rgb), 0.7);
         border-radius: 999px;
         color: var(--xq-cream);
         background: linear-gradient(180deg, rgba(var(--xq-primary-rgb), 0.55), rgba(var(--xq-surface-lo-rgb), 0.8));
         box-shadow: 0 6px 16px rgba(var(--xq-shadow-rgb), 0.45), inset 0 1px 0 rgba(var(--xq-sheen-rgb), 0.2);
+        cursor: pointer;
         transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .invite-room-pill::before {
@@ -88,14 +113,15 @@
         background: var(--xqd-piece-red) center / contain no-repeat;
         filter: var(--xq-piece-filter, none);
     }
-    .invite-room-pill:hover {
+    .invite-room-pill:hover,
+    .invite-room-pill:focus-visible {
         transform: translateY(-1px);
         border-color: var(--xq-accent-hi);
         box-shadow: 0 8px 22px rgba(var(--xq-shadow-rgb), 0.5), 0 0 18px rgba(var(--xq-glow-rgb), 0.35);
+        outline: none;
     }
     .invite-room-pill i { display: none; }
     .invite-room-pill strong {
-        cursor: pointer;
         color: var(--xq-accent-hi);
         font-family: 'Noto Sans Mono', monospace;
         font-size: 1.1em;
@@ -103,6 +129,7 @@
         overflow-wrap: anywhere;
     }
 
+    /* Password form (host of a private room) */
     .invite-sep { border-top: 1px dashed rgba(var(--xq-accent-rgb), 0.35); width: 80%; margin: 15px auto; }
     .invite-pass-label { background: transparent; border: none; color: var(--xq-accent); font-weight: 600; }
     .invite-panel .invite-pass-input { border: 1px solid var(--xq-accent) !important; border-radius: 12px 0 0 12px; color: var(--xq-ink); background: var(--xq-cream) !important; }
@@ -111,38 +138,34 @@
 
     @media (prefers-reduced-motion: reduce) {
         .invite-room-pill { transition: none; }
-        .invite-room-pill:hover { transform: none; }
+        .invite-room-pill:hover,
+        .invite-room-pill:focus-visible { transform: none; }
     }
 </style>
 
-{{-- Glassmorphism Wrapper for Controls --}}
-<div class="room-control-panel invite-panel xqd-surface card mb-4 mx-auto">
-    @php $hasOpponent = isset($room->host_id) && isset($room->guest_id); @endphp
-    <button type="button" id="invite-toggle" class="invite-toggle btn btn-danger w-100" aria-expanded="{{ $hasOpponent ? 'false' : 'true' }}" aria-controls="invite-body">
-        <i class="fad fa-user-plus"></i> {{ __('Mời bạn bè') }} · <span class="room-code-mini">{{ $roomCode }}</span>
+<div class="room-control-panel invite-panel xqd-surface card w-100 mb-4 mx-auto">
+    <button type="button" id="invite-toggle" class="invite-toggle xqd-band" aria-expanded="{{ $isOpen ? 'true' : 'false' }}" aria-controls="invite-body">
+        <i class="fad fa-user-plus"></i> {{ __('Mời bạn bè') }}@if ($roomCode !== '') · <span class="room-code-mini">{{ $roomCode }}</span>@endif
         <i class="fas fa-chevron-down invite-chevron"></i>
     </button>
-    <div id="invite-body" class="card-body p-3 text-center {{ $hasOpponent ? 'd-none' : '' }}">
+    <div id="invite-body" class="card-body p-3 text-center {{ $isOpen ? '' : 'd-none' }}">
 
-        {{-- Show the invite link for any active playing role --}}
-        @if ($inviteRoute)
+        @if ($inviteUrl)
             <p class="invite-lead w-100 text-center mt-0 mb-2">
                 <i class="fad fa-external-link-alt"></i> {{ __("Mời bạn bè chơi bằng cách gửi liên kết bên dưới") }}.
             </p>
 
-            {{-- Changed pulse-light to pulse-gold for the liquid royal theme --}}
             <div id="copy-url-invite" class="input-group mb-3 w-75 mx-auto pulse-gold" data-toggle="tooltip" data-placement="bottom" data-original-title="{{ __('Ấn để sao chép') }}">
                 <div class="input-group-prepend">
                     <span class="input-group-text" id="url-addon-invite">
                         <i class="fal fa-copy"></i>
                     </span>
                 </div>
-                {{-- Form control automatically inherits the gold/wood styling from CSS --}}
-                <input data-step="1" data-intro="{{ __('Ấn vào đây để mời bạn bè cùng chơi') }}" type="text" class="form-control" id="url-invite" value="{{ localized_url($inviteRoute, ['code' => $roomCode]) }}" readonly>
+                <input data-step="{{ $urlStep }}" data-intro="{{ __('Ấn vào đây để mời bạn bè cùng chơi') }}" type="text" class="form-control" id="url-invite" value="{{ $inviteUrl }}" aria-label="{{ __('Mời bạn bè') }}" readonly>
             </div>
 
-            {{-- Subtle QR code for the same invite link. Rendered client-side (no extra request),
-                 tap/click/Enter to enlarge it. Hidden automatically if the library fails to load. --}}
+            {{-- QR code for the same link. Rendered client-side (no extra request); tap/click/Enter to enlarge.
+                 Stays hidden when the library fails to load. --}}
             <div id="invite-qr-wrap" class="invite-qr-wrap d-none">
                 <div id="invite-qr" class="invite-qr" role="button" tabindex="0" aria-pressed="false" aria-label="{{ __('Quét mã QR để vào phòng') }}" title="{{ __('Quét mã QR để vào phòng') }}">
                     <span class="invite-qr-frame">
@@ -155,21 +178,19 @@
             </div>
         @endif
 
-        <p id="room-code" class="w-100 text-center mt-0 mb-2">
-            {{-- Replaced generic alert-dark with a custom Liquid Glass Ruby Pill --}}
-            <span data-step="{{ $role === 'host' ? '2' : '1' }}" data-intro="{{ __('Dùng mã phòng này để tìm kiếm trận đấu') }}" class="invite-room-pill d-inline-block px-4 py-2" role="alert" data-toggle="tooltip" data-placement="bottom" data-original-title="{{ __('Sao chép mã phòng này nhé') }}">
-                <i class="fad fa-trophy-alt"></i> {{ __('Mã phòng') }}:
-                <strong>
-                    {{ $roomCode }}
-                </strong>
-            </span>
-            <input type="hidden" id="room-code-input" value="{{ $roomCode }}">
-        </p>
+        @if ($roomCode !== '')
+            <p id="room-code" class="w-100 text-center mt-0 mb-2">
+                <span data-step="{{ $codeStep }}" data-intro="{{ __('Dùng mã phòng này để tìm kiếm trận đấu') }}" class="invite-room-pill d-inline-block px-4 py-2" role="button" tabindex="0" data-toggle="tooltip" data-placement="bottom" data-original-title="{{ __('Sao chép mã phòng này nhé') }}">
+                    <i class="fad fa-trophy-alt"></i> {{ __('Mã phòng') }}:
+                    <strong>{{ $roomCode }}</strong>
+                </span>
+                <input type="hidden" id="room-code-input" value="{{ $roomCode }}">
+            </p>
+        @endif
 
-        {{-- Change Password Section seamlessly integrated into the panel --}}
-        @if ($role === 'host' && $room['pass'] != null)
+        @if ($showPass)
             <hr class="invite-sep">
-            <div data-step="3" data-intro="{{ __('Ấn vào đây để thay đổi mật khẩu') }}" id="change-pass" class="input-group mt-3 w-75 mx-auto">
+            <div data-step="{{ $passStep }}" data-intro="{{ __('Ấn vào đây để thay đổi mật khẩu') }}" id="change-pass" class="input-group mt-3 w-75 mx-auto">
                 <div class="input-group-prepend">
                     <span class="input-group-text invite-pass-label">
                         <i class="fad fa-key"></i>&nbsp;{{ __('Mật khẩu mới') }}
@@ -184,9 +205,53 @@
         @endif
     </div>
 </div>
-<script src="{{ asset('js/qrcode-generator.js?v=1') }}"></script>
+
+@if ($inviteUrl)
+    <script src="{{ asset('js/qrcode-generator.js?v=1') }}"></script>
+@endif
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const T_COPIED = @json(__('Đã sao chép!'));
+
+        // Clipboard write with a fallback for non-secure contexts (plain http, older webviews).
+        function copyText(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                return navigator.clipboard.writeText(text);
+            }
+            return new Promise(function (resolve, reject) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy') ? resolve() : reject(new Error('copy command rejected')); }
+                catch (e) { reject(e); }
+                finally { document.body.removeChild(ta); }
+            });
+        }
+
+        // Click (and Enter/Space for role="button") copies `getText()` and flashes a tooltip for 2s.
+        function bindCopy(el, getText, restingTip) {
+            if (!el) return;
+            const run = function () {
+                copyText(getText()).then(function () {
+                    if (typeof $ === 'undefined') return;
+                    $(el).attr('data-original-title', T_COPIED).tooltip('show');
+                    setTimeout(function () { $(el).attr('data-original-title', restingTip); }, 2000);
+                }).catch(function (err) {
+                    console.error('Failed to copy: ', err);
+                });
+            };
+            el.addEventListener('click', run);
+            if (el.getAttribute('role') === 'button') {
+                el.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(); }
+                });
+            }
+        }
+
+        // --- Collapse / expand ---
         const inviteToggle = document.getElementById('invite-toggle');
         const inviteBody = document.getElementById('invite-body');
         if (inviteToggle && inviteBody) {
@@ -196,34 +261,22 @@
             });
         }
 
-        // --- 1. Copy Invite Link Mechanism ---
-        const copyUrlContainer = document.getElementById('copy-url-invite');
+        // --- Copy the invite link ---
         const urlInput = document.getElementById('url-invite');
-
-        if (copyUrlContainer && urlInput) {
-            // Add pointer cursor for better UX
-            copyUrlContainer.style.cursor = 'pointer';
-
-            copyUrlContainer.addEventListener('click', function () {
-                // Select the text field (helpful for mobile viewports)
+        if (urlInput) {
+            bindCopy(document.getElementById('copy-url-invite'), function () {
                 urlInput.select();
                 urlInput.setSelectionRange(0, 99999);
+                return urlInput.value;
+            }, @json(__('Ấn để sao chép')));
+        }
 
-                // Copy to clipboard
-                navigator.clipboard.writeText(urlInput.value).then(function() {
-                    // Update Bootstrap tooltip to show success feedback
-                    if (typeof $ !== 'undefined') {
-                        $(copyUrlContainer).attr('data-original-title', '{{ __("Đã sao chép!") }}').tooltip('show');
-
-                        // Revert tooltip text after 2 seconds
-                        setTimeout(function() {
-                            $(copyUrlContainer).attr('data-original-title', '{{ __("Ấn để sao chép") }}');
-                        }, 2000);
-                    }
-                }).catch(function(err) {
-                    console.error('Failed to copy the link: ', err);
-                });
-            });
+        // --- Copy the room code ---
+        const roomCodeInput = document.getElementById('room-code-input');
+        if (roomCodeInput) {
+            bindCopy(document.querySelector('#room-code .invite-room-pill'), function () {
+                return roomCodeInput.value;
+            }, @json(__('Sao chép mã phòng này nhé')));
         }
 
         // --- QR code for the invite link ---
@@ -231,12 +284,11 @@
             const wrap = document.getElementById('invite-qr-wrap');
             const holder = document.getElementById('invite-qr-svg');
             const qrBtn = document.getElementById('invite-qr');
-            const link = document.getElementById('url-invite');
-            if (!wrap || !holder || !qrBtn || !link || typeof qrcode !== 'function') return;
+            if (!wrap || !holder || !qrBtn || !urlInput || typeof qrcode !== 'function') return;
 
             try {
                 const qr = qrcode(0, 'M');
-                qr.addData(link.value);
+                qr.addData(urlInput.value);
                 qr.make();
 
                 const n = qr.getModuleCount();
@@ -272,31 +324,5 @@
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleQr(); }
             });
         })();
-
-        // --- 2. Copy Room Code Mechanism ---
-        const roomCodeSpan = document.querySelector('#room-code span');
-        const roomCodeInput = document.getElementById('room-code-input');
-
-        if (roomCodeSpan && roomCodeInput) {
-            // Add pointer cursor to indicate clickability
-            roomCodeSpan.style.cursor = 'pointer';
-
-            roomCodeSpan.addEventListener('click', function () {
-                // Copy hidden input value to clipboard
-                navigator.clipboard.writeText(roomCodeInput.value).then(function() {
-                    // Update Bootstrap tooltip to show success feedback
-                    if (typeof $ !== 'undefined') {
-                        $(roomCodeSpan).attr('data-original-title', '{{ __("Đã sao chép!") }}').tooltip('show');
-
-                        // Revert tooltip text after 2 seconds
-                        setTimeout(function() {
-                            $(roomCodeSpan).attr('data-original-title', '{{ __("Sao chép mã phòng này nhé") }}');
-                        }, 2000);
-                    }
-                }).catch(function(err) {
-                    console.error('Failed to copy the room code: ', err);
-                });
-            });
-        }
     });
 </script>

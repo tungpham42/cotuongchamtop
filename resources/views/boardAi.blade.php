@@ -21,7 +21,13 @@
 @endsection
 
 @section('belowContent')
-    @include('layouts.partials.ai.copyUrl')
+    @include('layouts.partials.inviteLink', [
+        'inviteUrl' => url()->current(),
+        'roomCode'  => '',
+        'role'      => null,
+        'room'      => null,
+        'urlStep'   => 6,
+    ])
     @include('layouts.partials.ai.controlButtons', [
         'firstStep' => 2,
         'resetStep' => 5,
