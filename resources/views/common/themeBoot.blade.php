@@ -26,7 +26,7 @@
 
     function stored(key) {
         try {
-            var value = sessionStorage.getItem(key);
+            var value = localStorage.getItem(key);
             return value && /^[\w-]+$/.test(value) ? value : '';
         } catch (e) { return ''; }
     }
