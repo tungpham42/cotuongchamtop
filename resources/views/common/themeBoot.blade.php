@@ -32,6 +32,11 @@
     }
 
     var local = { board: stored('guest_board_theme'), pieces: stored('guest_pieces_theme') };
+    // A stored guest pieces theme that is not one we ship (cozy, floral, gold, wood, ocean, flame)
+    // is stale or tampered: discard the whole local choice and use the fallback.
+    if (local.pieces && ['cozy', 'floral', 'gold', 'wood', 'ocean', 'flame'].indexOf(local.pieces) === -1) {
+        local = fallback;
+    }
     var source = accountChosen ? account
         : local.board ? local
         : account && account.board ? account
