@@ -3,6 +3,8 @@
     $defaultBundleKey = config('xq_themes.default', 'default');
     $defaultBundle = $themeBundles[$defaultBundleKey] ?? reset($themeBundles);
 @endphp
+{{-- Per-theme hover effects + cursor spotlight/tilt (loads after full.css so it layers on top). --}}
+<link rel="stylesheet" href="{{ asset('css/theme-selector.css?v=1') }}">
 <div class="theme-selector-wrapper mt-2">
     <div class="theme-selector-panel" id="theme-selector-panel" role="dialog" aria-label="{{ __("Đổi giao diện") }}">
         {{-- Themes are bundles: one board + one piece set, applied together (config/xq_themes.php). --}}
@@ -16,7 +18,7 @@
                     <button type="button" class="theme-bundle" aria-pressed="false"
                             data-bundle="{{ $bundleKey }}" data-board="{{ $bundle['board'] }}" data-pieces="{{ $bundle['pieces'] }}"
                             title="{{ $bundleName }}"
-                            style="--tb-board: url('{{ asset('img/xiangqiboards/' . $bundle['board'] . '.svg') }}')">
+                            style="--tb-board: url('{{ asset('img/xiangqiboards/' . $bundle['board'] . '.svg') }}'); --i: {{ $loop->index }}">
                         <span class="theme-bundle-preview" aria-hidden="true">
                             <img class="tb-piece" src="{{ asset('img/xiangqipieces/' . $bundle['pieces'] . '/rK.svg') }}" alt="" loading="lazy" onerror="this.style.display='none'" />
                             <img class="tb-piece" src="{{ asset('img/xiangqipieces/' . $bundle['pieces'] . '/bK.svg') }}" alt="" loading="lazy" onerror="this.style.display='none'" />
@@ -50,6 +52,7 @@
     @endauth
 </div>
 
+<script src="{{ asset('js/theme-selector.js?v=1') }}" defer></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
