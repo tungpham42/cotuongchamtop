@@ -9,8 +9,8 @@ class ChangeUserInterfaceRequest extends FormRequest
 {
     // Must include every board/pieces value used by config/xq_themes.php (theme bundles)
     // and the <option> values in app/changeUi.blade.php.
-    public const BOARD_THEMES = ['banco-cozy', 'banco-floral', 'banco-wood', 'banco-gold'];
-    public const PIECES_THEMES = ['cozy', 'floral', 'golden', 'wooden', 'tung', 'do-den', 'graphic', 'co', 'wikimedia', 'quan', 'traditional'];
+    public const BOARD_THEMES = ['banco-cozy', 'banco-floral', 'banco-wood', 'banco-gold', 'banco-ocean', 'banco-flame'];
+    public const PIECES_THEMES = ['cozy', 'floral', 'golden', 'wood', 'ocean', 'flame', 'wooden', 'tung', 'do-den', 'graphic', 'co', 'wikimedia', 'quan', 'traditional'];
 
     public function authorize(): bool
     {
