@@ -5,7 +5,6 @@ const CACHE_NAME = `game-pwa-${CACHE_VERSION}`;
 // 2. Updated Asset List based on latest HTML/layout includes
 const FILES_TO_CACHE = [
     "/css/fa/css/all.min.css?v=2",
-    "/js/theme-manager.js?v=7",
     "/js/xiangqiboard.js?v=35",
     "/js/xiangqiboard_mobile.js?v=5",
     "/js/kypho.js?v=18",
