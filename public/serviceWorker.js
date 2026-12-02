@@ -1,5 +1,5 @@
 // 1. Versioning: Change this version string to force a cache update
-const CACHE_VERSION = "v40"; // Increment this version to force the service worker to update and re-cache assets
+const CACHE_VERSION = "v41"; // Increment this version to force the service worker to update and re-cache assets
 const CACHE_NAME = `game-pwa-${CACHE_VERSION}`;
 
 // 2. Updated Asset List based on latest HTML/layout includes
