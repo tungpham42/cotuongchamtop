@@ -11,6 +11,7 @@
     $xqBundles = config('xq_themes.bundles', []);
     $xqDefaultTheme = $xqBundles[config('xq_themes.default', 'default')] ?? ['board' => 'banco-cozy', 'pieces' => 'cozy'];
     $xqBundleMap = collect($xqBundles)->pluck('pieces', 'board');
+    $xqPiecesThemes = collect($xqBundles)->pluck('pieces')->unique()->values();
     $xqAccountTheme = auth()->check()
         ? ['board' => (string) auth()->user()->board_theme, 'pieces' => (string) auth()->user()->pieces_theme]
         : null;
@@ -20,6 +21,7 @@
 <script>
 (function () {
     var bundles = @json($xqBundleMap);
+    var piecesThemes = @json($xqPiecesThemes);
     var fallback = @json($xqDefaultTheme);
     var account = @json($xqAccountTheme);
     var accountChosen = @json($xqAccountChosen);
@@ -32,9 +34,9 @@
     }
 
     var local = { board: stored('guest_board_theme'), pieces: stored('guest_pieces_theme') };
-    // A stored guest pieces theme that is not one we ship (cozy, floral, gold, wood, ocean, flame)
+    // A stored guest pieces theme that is not a bundle's pieces in config/xq_themes.php
     // is stale or tampered: discard the whole local choice and use the fallback.
-    if (local.pieces && ['cozy', 'floral', 'golden', 'wooden', 'ocean', 'flame'].indexOf(local.pieces) === -1) {
+    if (local.pieces && piecesThemes.indexOf(local.pieces) === -1) {
         local = fallback;
     }
     var source = accountChosen ? account
