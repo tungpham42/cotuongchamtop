@@ -102,11 +102,16 @@
       <circle cx="780" cy="500" r="9"/><circle cx="804" cy="485" r="5"/><circle cx="804" cy="516" r="4"/>
     </g>
     <!-- wordmark -->
-    <text x="450" y="502" text-anchor="middle" dominant-baseline="central"
+    <text x="190" y="502" text-anchor="start" dominant-baseline="central" xml:space="preserve" style="white-space:pre"
           font-family="'Baloo 2','Fredoka','Nunito','Poppins','Trebuchet MS',system-ui,sans-serif"
-          font-size="78" font-weight="900" textLength="520" lengthAdjust="spacingAndGlyphs"
+          font-size="78" font-weight="900" textLength="350" lengthAdjust="spacingAndGlyphs"
           stroke="#f4feff" stroke-width="9" stroke-linejoin="round" paint-order="stroke"
-          fill="url(#brand)" filter="url(#brandShadow)">cotuong<tspan fill="url(#brandTop)">.top</tspan></text>
+          fill="url(#brand)" filter="url(#brandShadow)">cotuong</text>
+    <text x="540" y="502" text-anchor="start" dominant-baseline="central" xml:space="preserve" style="white-space:pre"
+          font-family="'Baloo 2','Fredoka','Nunito','Poppins','Trebuchet MS',system-ui,sans-serif"
+          font-size="78" font-weight="900" textLength="170" lengthAdjust="spacingAndGlyphs"
+          stroke="#f4feff" stroke-width="9" stroke-linejoin="round" paint-order="stroke"
+          fill="url(#brandTop)" filter="url(#brandShadow)">.top</text>
     <!-- wave underline -->
     <path d="M200 538 q25 -12 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0"
           fill="none" stroke="#06507f" stroke-opacity="0.8" stroke-width="3.5" stroke-linecap="round"/>
