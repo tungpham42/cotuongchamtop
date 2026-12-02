@@ -39,6 +39,9 @@
     if (local.pieces && piecesThemes.indexOf(local.pieces) === -1) {
         local = fallback;
     }
+    if (account.pieces && piecesThemes.indexOf(account.pieces) === -1) {
+        account = fallback;
+    }
     var source = accountChosen ? account
         : local.board ? local
         : account && account.board ? account
