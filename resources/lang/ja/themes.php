@@ -7,5 +7,7 @@ return [
         'floral' => '花柄',
         'golden' => 'ゴールデン',
         'wooden' => '木製',
+        'ocean' => '海',
+        'flame' => '炎',
     ],
 ];

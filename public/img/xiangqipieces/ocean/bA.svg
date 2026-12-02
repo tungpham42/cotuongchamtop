@@ -1,0 +1,25 @@
+<svg version="1.1" viewBox="0 0 100 100" width="100" height="100" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><title>士</title>
+  <defs>
+    <linearGradient id="oc-b-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8fdff"/><stop offset=".45" stop-color="#3fd0f5"/><stop offset="1" stop-color="#0a4f80"/>
+    </linearGradient>
+    <radialGradient id="oc-b-face" cx=".36" cy=".28" r=".85">
+      <stop offset="0" stop-color="#2a8fc8"/><stop offset=".5" stop-color="#0b4f82"/><stop offset="1" stop-color="#04203d"/>
+    </radialGradient>
+    <linearGradient id="oc-b-ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-2300">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#bff8ff"/><stop offset="1" stop-color="#5de0ff"/>
+    </linearGradient>
+    <filter id="oc-b-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+    <linearGradient id="oc-gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="g-bA"><path d="m1050-380c-27-34-26-49 4-105 35-67 48-193 49-479l1-244-190-22c-104-12-251-29-325-38s-164-16-200-16c-116 0-168-27-150-76 9-24 127-105 177-122 33-11 46-9 173 27 81 22 330 65 448 76l72 8v-287c0-157-1-286-2-286-2 0-77-9-168-20s-204-20-252-20c-95 0-134-12-144-44-9-27 41-69 116-97 71-27 110-27 250-2 177 33 327 44 675 49 192 3 331 9 347 15 81 32 16 114-128 164-66 23-72 23-148 9-79-14-349-45-351-41-1 1 1 133 4 292l6 290 150 13c90 7 275 11 463 10l314-3 19 24c45 55-33 134-181 184-41 14-56 13-165-3-108-17-532-60-586-60-22 0-22 0-15 158 10 223 33 412 57 466 18 41 18 49 5 79-16 39-56 67-150 102-90 34-148 33-175-1z"/></g>
+  </defs>
+  <circle cx="50" cy="50" r="50" fill="url(#oc-b-rim)"/>
+  <circle cx="50" cy="50" r="47.6" fill="none" stroke="#e8fdff" stroke-opacity=".75" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="0 6.23"/>
+  <circle cx="50" cy="50" r="44" fill="url(#oc-b-face)"/>
+  <circle cx="50" cy="50" r="41" fill="none" stroke="#7ff3ff" stroke-width="2.2"/>
+  <circle cx="50" cy="50" r="38.2" fill="none" stroke="#2ea5d6" stroke-opacity=".7" stroke-width=".8"/>
+  <ellipse cx="50" cy="26" rx="30" ry="17" fill="url(#oc-gloss)" opacity=".22"/>
+  <svg x="17" y="17" width="66" height="66" viewBox="0 0 250 250"><g transform="scale(.1 -.1)"><use xlink:href="#g-bA" fill="#3fd0f5" opacity=".85" filter="url(#oc-b-glow)"/><use xlink:href="#g-bA" fill="url(#oc-b-ink)"/></g></svg>
+</svg>

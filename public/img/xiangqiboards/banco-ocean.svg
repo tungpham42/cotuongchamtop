@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1000" width="900" height="1000">
+  <title>Xiangqi Board – Ocean Edition</title>
+  <defs>
+    <!-- Deep sea background -->
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#062a4d"/>
+      <stop offset="0.5" stop-color="#0b4a7a"/>
+      <stop offset="1" stop-color="#04203d"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.45" r="0.7">
+      <stop offset="0" stop-color="#2ec4e6" stop-opacity="0.45"/>
+      <stop offset="0.6" stop-color="#1b7fb5" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- River -->
+    <linearGradient id="river" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#12b5d8" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#7ff3ff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#12b5d8" stop-opacity="0.55"/>
+    </linearGradient>
+    <!-- Palaces -->
+    <linearGradient id="palace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5de0ff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#5de0ff" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9ff4ff"/>
+      <stop offset="0.5" stop-color="#2aa7d6"/>
+      <stop offset="1" stop-color="#9ff4ff"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+    <!-- Brand wordmark paint -->
+    <linearGradient id="brand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a8fd0"/>
+      <stop offset="0.55" stop-color="#054b86"/>
+      <stop offset="1" stop-color="#02294f"/>
+    </linearGradient>
+    <linearGradient id="brandTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb199"/>
+      <stop offset="0.5" stop-color="#ff5e57"/>
+      <stop offset="1" stop-color="#d93a4a"/>
+    </linearGradient>
+    <filter id="brandShadow" x="-10%" y="-40%" width="120%" height="190%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#021a33" flood-opacity="0.55"/>
+    </filter>
+
+    <!-- Wave pattern -->
+    <pattern id="waves" width="120" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 20 Q 30 0 60 20 T 120 20" fill="none" stroke="#9ff4ff" stroke-opacity="0.10" stroke-width="2"/>
+    </pattern>
+
+    <!-- Position markers (cannon / soldier points) -->
+    <g id="mR" fill="none" stroke="#bff8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="10,-34 10,-10 34,-10"/><polyline points="10,34 10,10 34,10"/>
+    </g>
+    <g id="mL" fill="none" stroke="#bff8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="-10,-34 -10,-10 -34,-10"/><polyline points="-10,34 -10,10 -34,10"/>
+    </g>
+    <g id="mA"><use href="#mR"/><use href="#mL"/></g>
+
+    <clipPath id="boardClip"><rect x="14" y="14" width="872" height="972" rx="34"/></clipPath>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="1000" rx="40" fill="#021426"/>
+  <g clip-path="url(#boardClip)">
+    <rect x="14" y="14" width="872" height="972" fill="url(#sea)"/>
+    <rect x="14" y="14" width="872" height="972" fill="url(#waves)"/>
+    <rect x="14" y="14" width="872" height="972" fill="url(#light)"/>
+    <!-- Bubbles -->
+    <g fill="#bff8ff" fill-opacity="0.25">
+      <circle cx="80" cy="900" r="6"/><circle cx="105" cy="860" r="3"/><circle cx="60" cy="820" r="4"/>
+      <circle cx="830" cy="130" r="5"/><circle cx="805" cy="95" r="3"/><circle cx="850" cy="70" r="4"/>
+    </g>
+  </g>
+
+  <!-- Outer frames -->
+  <rect x="14" y="14" width="872" height="972" rx="34" fill="none" stroke="url(#frame)" stroke-width="5" filter="url(#glow)"/>
+  <rect x="36" y="36" width="828" height="928" rx="12" fill="none" stroke="#5de0ff" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- Palaces tint -->
+  <rect x="350" y="50" width="200" height="200" fill="url(#palace)"/>
+  <rect x="350" y="750" width="200" height="200" fill="url(#palace)" transform="rotate(180 450 850)"/>
+
+  <!-- River -->
+  <rect x="50" y="450" width="800" height="100" fill="url(#river)"/>
+  <g fill="none" stroke="#e8fdff" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round">
+    <path d="M70 466 q25 -12 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0"/>
+    <path d="M70 541 q25 12 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0"/>
+  </g>
+  <!-- Brand: cotuong.top -->
+  <g>
+    <!-- soft aqua halo behind the logo -->
+    <ellipse cx="450" cy="500" rx="300" ry="42" fill="#e8fdff" fill-opacity="0.35" filter="url(#soft)"/>
+    <!-- flanking pearls / bubbles -->
+    <g fill="#e8fdff" stroke="#0b6fa6" stroke-width="2">
+      <circle cx="120" cy="500" r="9"/><circle cx="96" cy="485" r="5"/><circle cx="96" cy="516" r="4"/>
+      <circle cx="780" cy="500" r="9"/><circle cx="804" cy="485" r="5"/><circle cx="804" cy="516" r="4"/>
+    </g>
+    <!-- wordmark -->
+    <text x="450" y="502" text-anchor="middle" dominant-baseline="central"
+          font-family="'Baloo 2','Fredoka','Nunito','Poppins','Trebuchet MS',system-ui,sans-serif"
+          font-size="78" font-weight="900" textLength="520" lengthAdjust="spacingAndGlyphs"
+          stroke="#f4feff" stroke-width="9" stroke-linejoin="round" paint-order="stroke"
+          fill="url(#brand)" filter="url(#brandShadow)">cotuong<tspan fill="url(#brandTop)">.top</tspan></text>
+    <!-- wave underline -->
+    <path d="M200 538 q25 -12 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0"
+          fill="none" stroke="#06507f" stroke-opacity="0.8" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Grid lines -->
+  <g stroke="#bff8ff" stroke-width="3" stroke-linecap="round" fill="none" filter="url(#glow)">
+    <!-- 10 horizontals -->
+    <path d="M50 50H850M50 150H850M50 250H850M50 350H850M50 450H850M50 550H850M50 650H850M50 750H850M50 850H850M50 950H850"/>
+    <!-- edge verticals -->
+    <path d="M50 50V950M850 50V950"/>
+    <!-- inner verticals, broken by river -->
+    <path d="M150 50V450M250 50V450M350 50V450M450 50V450M550 50V450M650 50V450M750 50V450"/>
+    <path d="M150 550V950M250 550V950M350 550V950M450 550V950M550 550V950M650 550V950M750 550V950"/>
+    <!-- palace diagonals -->
+    <path d="M350 50L550 250M550 50L350 250M350 750L550 950M550 750L350 950"/>
+  </g>
+
+  <!-- Intersection dots for clarity -->
+  <g fill="#e8fdff" fill-opacity="0.35">
+    <g id="dotrow">
+      <circle cx="50" cy="50" r="3.5"/><circle cx="150" cy="50" r="3.5"/><circle cx="250" cy="50" r="3.5"/>
+      <circle cx="350" cy="50" r="3.5"/><circle cx="450" cy="50" r="3.5"/><circle cx="550" cy="50" r="3.5"/>
+      <circle cx="650" cy="50" r="3.5"/><circle cx="750" cy="50" r="3.5"/><circle cx="850" cy="50" r="3.5"/>
+    </g>
+    <use href="#dotrow" y="100"/><use href="#dotrow" y="200"/><use href="#dotrow" y="300"/><use href="#dotrow" y="400"/>
+    <use href="#dotrow" y="500"/><use href="#dotrow" y="600"/><use href="#dotrow" y="700"/><use href="#dotrow" y="800"/><use href="#dotrow" y="900"/>
+  </g>
+
+  <!-- Cannon points -->
+  <use href="#mA" x="150" y="250"/><use href="#mA" x="750" y="250"/>
+  <use href="#mA" x="150" y="750"/><use href="#mA" x="750" y="750"/>
+  <!-- Soldier points -->
+  <use href="#mR" x="50" y="350"/><use href="#mA" x="250" y="350"/><use href="#mA" x="450" y="350"/><use href="#mA" x="650" y="350"/><use href="#mL" x="850" y="350"/>
+  <use href="#mR" x="50" y="650"/><use href="#mA" x="250" y="650"/><use href="#mA" x="450" y="650"/><use href="#mA" x="650" y="650"/><use href="#mL" x="850" y="650"/>
+</svg>

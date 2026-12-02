@@ -23,5 +23,7 @@ return [
         'floral'  => ['board' => 'banco-floral', 'pieces' => 'floral'],
         'golden'  => ['board' => 'banco-gold',   'pieces' => 'golden'],
         'wooden'  => ['board' => 'banco-wood',   'pieces' => 'wooden'],
+        'ocean'   => ['board' => 'banco-ocean',  'pieces' => 'ocean'],
+        'flame'   => ['board' => 'banco-flame',  'pieces' => 'flame'],
     ],
 ];

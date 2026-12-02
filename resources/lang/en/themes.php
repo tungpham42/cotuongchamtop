@@ -7,5 +7,7 @@ return [
         'floral' => 'Floral',
         'golden' => 'Golden',
         'wooden' => 'Wooden',
+        'ocean' => 'Ocean',
+        'flame' => 'Flame',
     ],
 ];
