@@ -50,3 +50,6 @@ Kế thừa nguyên tắc phát triển từ **300apps**:
    - Xác định nguyên nhân gốc rễ (Root Cause Analysis).
    - Đúc kết thành bài học kinh nghiệm.
    - Tự động ghi nhận và cập nhật vào `AGENTS.md` hoặc các file skill tương ứng trong `.agents/skills/` để các lượt làm việc tiếp theo không bao giờ lặp lại lỗi cũ.
+
+### Bài học đã ghi nhận
+- **Theme bị reset về mặc định sau khi refresh (`common/themeBoot.blade.php`)**: với khách, `account` là `null`; đọc `account.pieces` gây `TypeError`, làm cả script boot dừng. Khi sửa script này, luôn kiểm tra cả khách (chưa đăng nhập) lẫn tài khoản, và kiểm tra lại sau khi tải lại trang.
