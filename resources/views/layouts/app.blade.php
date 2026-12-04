@@ -16,7 +16,7 @@
 <head>
     @include('layouts.partials.app.head')
     {{-- Arena redesign layer: must load after full.css / theme-cozy (see AGENTS.md: assets are plain CSS, no build step). --}}
-    <link rel="stylesheet" href="{{ asset('css/arena-redesign.css?v=1') }}">
+    <link rel="stylesheet" href="{{ asset('css/arena-redesign.css?v=2') }}">
 </head>
 <body class="{{ trim($bodyClassToApply . ' xq-arena') }}" data-layout="app">
     @include('common.afterBody')
