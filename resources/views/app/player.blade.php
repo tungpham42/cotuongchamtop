@@ -76,8 +76,6 @@
                         @if (auth()->check())
                             @if (auth()->id() != $player->id)
                                 <a class="btn btn-danger btn-lg text-light pulse-red" href="javascript:compete({{ $player->id }});"><i class="far fa-mouse"></i> {{ __("Thách đấu") }}</a>
-                            @else
-                                <a class="btn btn-dark text-light" style="cursor: not-allowed !important;" href="javascript:void(0);"><i class="far fa-ban"></i> {{ __("Bản thân") }}</a>
                             @endif
                         @else
                             <a class="btn btn-danger btn-lg text-light pulse-red" href="{{ localized_url('login') }}"><i class="far fa-sign-in"></i> {{ __("Thách đấu") }}</a>

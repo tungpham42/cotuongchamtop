@@ -32,10 +32,6 @@
                                 <a class="btn btn-danger w-100 py-2 pulse-red" href="javascript:compete({{ $player->id }});" style="font-weight: 800;">
                                     <i class="fas fa-swords"></i> {{ __("Thách đấu") }}
                                 </a>
-                            @else
-                                <a class="btn btn-dark w-100 py-2 disabled" style="cursor: not-allowed !important;" href="javascript:void(0);">
-                                    <i class="fas fa-ban"></i> {{ __("Bản thân") }}
-                                </a>
                             @endif
                         @else
                             <a class="btn btn-danger w-100 py-2 pulse-red" href="{{ localized_url('login') }}" style="font-weight: 800;">
