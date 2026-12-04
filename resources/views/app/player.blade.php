@@ -22,109 +22,176 @@
 @section('og_image_height', '200')
 
 @section('content')
+@php
+    // Same semantics as before: "own profile" view unless reached through the public /ky-thu/ URL.
+    $isOwnProfile = $player->id == auth()->id() && !str_contains(url()->current(), url('/ky-thu').'/');
+
+    // Each renderStat() call refreshes points, so call once per stat and reuse the numbers.
+    $statWin = $userPresenter->renderStat($player->id, 'win');
+    $statDraw = $userPresenter->renderStat($player->id, 'draw');
+    $statLose = $userPresenter->renderStat($player->id, 'lose');
+    $statTotal = $userPresenter->renderStat($player->id, 'total');
+
+    $wldSum = max(1, $statWin + $statDraw + $statLose);
+    $wldWin = round($statWin / $wldSum * 100, 2);
+    $wldDraw = round($statDraw / $wldSum * 100, 2);
+    $wldLose = round($statLose / $wldSum * 100, 2);
+
+    $lblWin = rtrim(__("Số trận thắng:"), ":： ");
+    $lblDraw = rtrim(__("Số trận hòa:"), ":： ");
+    $lblLose = rtrim(__("Số trận thua:"), ":： ");
+    $lblTotal = rtrim(__("Tổng số trận đã đấu xong:"), ":： ");
+    $wldLabel = $lblWin . ' ' . $statWin . ' · ' . $lblDraw . ' ' . $statDraw . ' · ' . $lblLose . ' ' . $statLose;
+@endphp
 <div class="container dashboard">
     <div class="row justify-content-center">
         <div class="col-md-12">
 
-            <!-- Royal Glassmorphism Profile Card -->
-            <div class="card shadow-lg mb-4">
-                <div class="card-header d-flex align-items-center">
-                    <img src="{{ $player->getAvatarUrl(48, 24) }}" class="mr-2 rounded" style="width: 48px; height: 48px; object-fit: cover;" />
-                    <h4 class="mb-0 text-gold">
-                        @if ($player->id == auth()->id() && !str_contains(url()->current(), url('/ky-thu').'/'))
-                            <i class="fas fa-user-circle"></i> {{ __("Hồ sơ của tôi") }}
-                        @else
-                            <i class="fas fa-user"></i> {{ __("Hồ sơ kỳ thủ") }}
-                        @endif
-                    </h4>
-                    <div class="ml-2">
-                        {!! $userPresenter->renderOnlineStatusIndicator($player->id) !!}
+            <!-- Arena hero: identity, Elo medallion, quick facts, primary action -->
+            <section class="xq-hero">
+                <div class="xq-hero__main">
+                    <div class="xq-hero__avatar">
+                        <img src="{{ $player->getAvatarUrl(240, 120) }}" alt="{{ $player->name }}" />
+                        <span class="xq-hero__status">{!! $userPresenter->renderOnlineStatusIndicator($player->id) !!}</span>
                     </div>
 
-                    <div class="ml-auto d-flex align-items-center">
+                    <div class="xq-hero__id">
+                        <span class="xq-eyebrow">
+                            @if ($isOwnProfile)
+                                <i class="fas fa-user-circle"></i> {{ __("Hồ sơ của tôi") }}
+                            @else
+                                <i class="fas fa-user"></i> {{ __("Hồ sơ kỳ thủ") }}
+                            @endif
+                        </span>
+                        <h2 class="xq-hero__name">{{ $player->name }}</h2>
+                    </div>
+
+                    <div class="xq-elo" data-step="2" data-intro="Elo">
+                        <span class="xq-elo__label">Elo</span>
+                        <span id="elo" class="xq-elo__value">{!! $userPresenter->renderElo($player->id) !!}</span>
+                    </div>
+
+                    <div class="xq-hero__cta">
                         @include('layouts.partials.app.tourBtn')
                         @if (auth()->check())
                             @if (auth()->id() != $player->id)
-                                <a class="btn btn-danger text-light ml-2 pulse-red" href="javascript:compete({{ $player->id }});"><i class="far fa-mouse"></i> {{ __("Thách đấu") }}</a>
+                                <a class="btn btn-danger btn-lg text-light pulse-red" href="javascript:compete({{ $player->id }});"><i class="far fa-mouse"></i> {{ __("Thách đấu") }}</a>
                             @else
-                                <a class="btn btn-dark text-light ml-2" style="cursor: not-allowed !important;" href="javascript:void(0);"><i class="far fa-ban"></i> {{ __("Bản thân") }}</a>
+                                <a class="btn btn-dark text-light" style="cursor: not-allowed !important;" href="javascript:void(0);"><i class="far fa-ban"></i> {{ __("Bản thân") }}</a>
                             @endif
                         @else
-                            <a class="btn btn-danger text-light ml-2 pulse-red" href=" {{ localized_url('login') }} "><i class="far fa-sign-in"></i> {{ __("Thách đấu") }}</a>
+                            <a class="btn btn-danger btn-lg text-light pulse-red" href="{{ localized_url('login') }}"><i class="far fa-sign-in"></i> {{ __("Thách đấu") }}</a>
                         @endif
                     </div>
                 </div>
-                <div class="card-body">
-                    <h5>{{ __("Tên:") }} <span class="text-gold font-weight-bold">{{ $player->name }}</span></h5>
-                    @if ($player->id == auth()->id() && !str_contains(url()->current(), url('/ky-thu').'/'))
-                    <h5>{{ __("Email:") }} {!! $userPresenter->renderPlayerEmail($player->id) !!}</h5>
-                    @endif
-                    <h5>{{ __("Ngày giờ gia nhập:") }} <span class="text-light">{{ $player->created_at }}</span></h5>
-                    <h5>{{ __("Lần trực tuyến gần nhất:") }} <span class="text-light">{{ $player->last_seen_at }}</span></h5>
-                    <h5>{{ __("Thứ hạng:") }} {!! $userPresenter->renderPlayerRank($player->id) !!}</h5>
-                    <h5>Elo: <span id="elo" class="text-gold font-weight-bold" style="font-size: 1.2em;">{!! $userPresenter->renderElo($player->id) !!}</span></h5>
-                    <h5>{{ __("Karma:") }} <span id="karma" class="text-info font-weight-bold" style="font-size: 1.2em;"><i class="fas fa-gem"></i> {{ $player->karma ?? 0 }}</span> {!! $userPresenter->renderGemsDecoration($player->id) !!}</h5>
-                    <hr style="border-color: rgba(212, 175, 55, 0.2);">
-                    <h5>{{ __("Số trận thắng:") }} <span id="winPoints" class="text-success font-weight-bold">{!! $userPresenter->renderStat($player->id, 'win') !!}</span></h5>
-                    <h5>{{ __("Số trận hòa:") }} <span id="drawPoints" class="text-warning font-weight-bold">{!! $userPresenter->renderStat($player->id, 'draw') !!}</span></h5>
-                    <h5>{{ __("Số trận thua:") }} <span id="losePoints" class="text-danger font-weight-bold">{!! $userPresenter->renderStat($player->id, 'lose') !!}</span></h5>
-                    <h5>{{ __("Tổng số trận đã đấu xong:") }} <span id="totalPoints" class="text-light font-weight-bold">{!! $userPresenter->renderStat($player->id, 'total') !!}</span></h5>
 
-                    @if (auth()->check() && $player->id === auth()->id())
-                    <div id="standard-plan" class="alert alert-warning d-flex align-items-center justify-content-between mt-4 mb-0 shadow-lg" style="background: rgba(212, 175, 55, 0.1); border: 1px solid var(--royal-gold); color: var(--royal-gold-light);">
-                        <div class="text-left">
-                            <strong class="text-gold"><i class="fas fa-crown"></i> {{ __("Gói hiện tại:") }}</strong>
-                            @if (auth()->user()->isStandard())
-                                {{ __("Standard (đã ẩn quảng cáo)") }}
-                                @if (auth()->user()->subscription_started_at)
-                                    <small class="text-muted">({{ __("kích hoạt") }} {{ auth()->user()->subscription_started_at->format('d/m/Y H:i') }})</small>
-                                @endif
-                            @else
-                                {{ __("Miễn phí (đang hiển thị quảng cáo)") }}
-                                @php $latestPayment = auth()->user()->payosPayments()->latest()->first(); @endphp
-                                @if ($latestPayment && $latestPayment->status !== 'paid')
-                                    <br><small class="text-muted">{{ __("Giao dịch gần nhất:") }} {{ $latestPayment->status }} - mã {{ $latestPayment->order_code }}</small>
-                                @endif
-                            @endif
-                        </div>
-                        @if (!auth()->user()->isStandard())
-                        <a href="{{ localized_url('app.vip') ?? '/vip' }}" class="btn btn-warning font-weight-bold text-dark shadow pulse-gold" style="border-radius: 20px;">
-                            <i class="fas fa-crown"></i>
-                            {{ __("Nâng cấp VIP (Chỉ từ 19k)") }}
-                        </a>
-                        @else
-                        <span class="badge badge-success p-2" style="background: linear-gradient(to bottom, #d4af37, #b89020); color: #0b0c10;">Ads Free</span>
-                        @endif
+                <div class="xq-facts">
+                    <div class="xq-fact">
+                        <span class="xq-fact__k">{{ rtrim(__("Thứ hạng:"), ":： ") }}</span>
+                        <span class="xq-fact__v"><i class="fas fa-trophy" style="color:#ffc861"></i> {!! $userPresenter->renderPlayerRank($player->id) !!}</span>
+                    </div>
+                    <div class="xq-fact xq-fact--karma">
+                        <span class="xq-fact__k">{{ rtrim(__("Karma:"), ":： ") }}</span>
+                        <span class="xq-fact__v"><span id="karma"><i class="fas fa-gem"></i> {{ $player->karma ?? 0 }}</span> {!! $userPresenter->renderGemsDecoration($player->id) !!}</span>
+                    </div>
+                    @if ($isOwnProfile)
+                    <div class="xq-fact">
+                        <span class="xq-fact__k">{{ rtrim(__("Email:"), ":： ") }}</span>
+                        <span class="xq-fact__v">{!! $userPresenter->renderPlayerEmail($player->id) !!}</span>
                     </div>
                     @endif
-
-                    @if ($player->id == auth()->id() && !str_contains(url()->current(), url('/ky-thu').'/'))
-                    <div class="w-100 text-left mt-4">
-                        <a href="{{ localized_url('app.name') }}" class="btn btn-dark showPromotion"><i class="fad fa-user-edit"></i> {{ __("Đổi tên") }}</a>
-                        <a href="{{ localized_url('app.password') }}" class="btn btn-dark showPromotion"><i class="fad fa-lock-alt"></i> {{ __("Đổi mật khẩu") }}</a>
-
-                        <a href="{{ localized_url('app.ui') }}" class="btn btn-dark showPromotion"><i class="fad fa-palette"></i> {{ __("Đổi giao diện") }}</a>
-
-                        <!-- Upload Image Form -->
-                        <form action="{{ localized_url('profile.picture.upload') }}" method="POST" enctype="multipart/form-data" class="d-inline-block">
-                            @csrf
-                            <label class="btn btn-dark showPromotion mb-0" style="cursor: pointer;">
-                                <i class="fad fa-upload"></i> {{ __("Đổi ảnh đại diện") }}
-                                <input type="file" name="profile_picture" class="d-none" onchange="this.form.submit()" accept="image/png, image/jpeg, image/gif">
-                            </label>
-                        </form>
-
-                        <!-- Remove Image Form -->
-                        @if(auth()->user()->profile_picture)
-                        <form action="{{ localized_url('profile.picture.remove') }}" method="POST" class="d-inline-block">
-                            @csrf
-                            <button type="submit" class="btn btn-dark showPromotion"><i class="fad fa-trash"></i> {{ __("Xóa ảnh") }}</button>
-                        </form>
-                        @endif
+                    <div class="xq-fact">
+                        <span class="xq-fact__k">{{ rtrim(__("Ngày giờ gia nhập:"), ":： ") }}</span>
+                        <span class="xq-fact__v">{{ $player->created_at }}</span>
                     </div>
-                    @endif
+                    <div class="xq-fact">
+                        <span class="xq-fact__k">{{ rtrim(__("Lần trực tuyến gần nhất:"), ":： ") }}</span>
+                        <span class="xq-fact__v">{{ $player->last_seen_at }}</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Record: four tiles plus a proportional win / draw / lose bar -->
+            <div class="xq-stats">
+                <div class="xq-tile xq-tile--win">
+                    <span class="xq-tile__icon"><i class="fas fa-crown"></i></span>
+                    <span id="winPoints" class="xq-tile__num">{{ $statWin }}</span>
+                    <span class="xq-tile__label">{{ $lblWin }}</span>
+                </div>
+                <div class="xq-tile xq-tile--draw">
+                    <span class="xq-tile__icon"><i class="fas fa-handshake"></i></span>
+                    <span id="drawPoints" class="xq-tile__num">{{ $statDraw }}</span>
+                    <span class="xq-tile__label">{{ $lblDraw }}</span>
+                </div>
+                <div class="xq-tile xq-tile--lose">
+                    <span class="xq-tile__icon"><i class="fas fa-flag"></i></span>
+                    <span id="losePoints" class="xq-tile__num">{{ $statLose }}</span>
+                    <span class="xq-tile__label">{{ $lblLose }}</span>
+                </div>
+                <div class="xq-tile">
+                    <span class="xq-tile__icon"><i class="fas fa-chess-board"></i></span>
+                    <span id="totalPoints" class="xq-tile__num">{{ $statTotal }}</span>
+                    <span class="xq-tile__label">{{ $lblTotal }}</span>
                 </div>
             </div>
+            <div class="xq-wld" role="img" aria-label="{{ $wldLabel }}" title="{{ $wldLabel }}">
+                <span class="xq-wld__win" style="width: {{ $wldWin }}%"></span>
+                <span class="xq-wld__draw" style="width: {{ $wldDraw }}%"></span>
+                <span class="xq-wld__lose" style="width: {{ $wldLose }}%"></span>
+            </div>
+
+            @if (auth()->check() && $player->id === auth()->id())
+            <div id="standard-plan" class="xq-plan">
+                <div class="text-left">
+                    <strong><i class="fas fa-crown"></i> {{ __("Gói hiện tại:") }}</strong>
+                    @if (auth()->user()->isStandard())
+                        {{ __("Standard (đã ẩn quảng cáo)") }}
+                        @if (auth()->user()->subscription_started_at)
+                            <small>({{ __("kích hoạt") }} {{ auth()->user()->subscription_started_at->format('d/m/Y H:i') }})</small>
+                        @endif
+                    @else
+                        {{ __("Miễn phí (đang hiển thị quảng cáo)") }}
+                        @php $latestPayment = auth()->user()->payosPayments()->latest()->first(); @endphp
+                        @if ($latestPayment && $latestPayment->status !== 'paid')
+                            <br><small>{{ __("Giao dịch gần nhất:") }} {{ $latestPayment->status }} - mã {{ $latestPayment->order_code }}</small>
+                        @endif
+                    @endif
+                </div>
+                @if (!auth()->user()->isStandard())
+                <a href="{{ localized_url('app.vip') ?? '/vip' }}" class="btn btn-warning font-weight-bold text-dark shadow pulse-gold" style="border-radius: 999px;">
+                    <i class="fas fa-crown"></i>
+                    {{ __("Nâng cấp VIP (Chỉ từ 19k)") }}
+                </a>
+                @else
+                <span class="badge badge-success p-2" style="background: linear-gradient(to bottom, #d4af37, #b89020); color: #0b0c10;">Ads Free</span>
+                @endif
+            </div>
+            @endif
+
+            @if ($isOwnProfile)
+            <div class="xq-actions mb-4">
+                <a href="{{ localized_url('app.name') }}" class="btn btn-dark showPromotion"><i class="fad fa-user-edit"></i> {{ __("Đổi tên") }}</a>
+                <a href="{{ localized_url('app.password') }}" class="btn btn-dark showPromotion"><i class="fad fa-lock-alt"></i> {{ __("Đổi mật khẩu") }}</a>
+                <a href="{{ localized_url('app.ui') }}" class="btn btn-dark showPromotion"><i class="fad fa-palette"></i> {{ __("Đổi giao diện") }}</a>
+
+                <!-- Upload Image Form -->
+                <form action="{{ localized_url('profile.picture.upload') }}" method="POST" enctype="multipart/form-data" class="d-inline-block">
+                    @csrf
+                    <label class="btn btn-dark showPromotion mb-0" style="cursor: pointer;">
+                        <i class="fad fa-upload"></i> {{ __("Đổi ảnh đại diện") }}
+                        <input type="file" name="profile_picture" class="d-none" onchange="this.form.submit()" accept="image/png, image/jpeg, image/gif">
+                    </label>
+                </form>
+
+                <!-- Remove Image Form -->
+                @if(auth()->user()->profile_picture)
+                <form action="{{ localized_url('profile.picture.remove') }}" method="POST" class="d-inline-block">
+                    @csrf
+                    <button type="submit" class="btn btn-dark showPromotion"><i class="fad fa-trash"></i> {{ __("Xóa ảnh") }}</button>
+                </form>
+                @endif
+            </div>
+            @endif
 
             @if (auth()->check())
             <script>
@@ -240,89 +307,88 @@
             </script>
             @endif
 
-            <!-- Royal Matches History Card -->
+            <!-- Match history -->
             @if ($playerRooms->total() > 0)
-            <div data-step="1" data-intro="{{ __("Danh sách các trận đấu của kỳ thủ") }} '{{ $player->name }}'" class="card shadow-lg mb-4 mt-4">
-                <div class="card-header">
-                    <h4 class="mb-0"><i class="fas fa-list-ul text-gold"></i> {{ __("Kết quả thi đấu") }}</h4>
+            <section data-step="1" data-intro="{{ __("Danh sách các trận đấu của kỳ thủ") }} '{{ $player->name }}'" class="xq-panel">
+                <div class="xq-panel__head">
+                    <i class="fas fa-list-ul text-gold"></i>
+                    <h2>{{ __("Kết quả thi đấu") }}</h2>
                 </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover table-sm mb-0" id="results-table">
-                            <thead>
-                                <tr>
-                                    <th class="text-center" scope="col">{{ __("Tên phòng") }}</th>
-                                    <th class="text-center" scope="col">{{ __("Chủ phòng") }}</th>
-                                    <th class="text-center" scope="col">{{ __("Khách") }}</th>
-                                    <th class="text-center" scope="col">{{ __("Tới lượt") }}</th>
-                                    <th class="text-center" scope="col">{{ __("Kết quả") }}</th>
-                                    <th class="text-center" scope="col">{{ __("Thi đấu") }}</th>
-                                    <th class="text-center" scope="col">{{ __("Lần cuối chơi") }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($playerRooms as $room)
-                                <tr data-code="{{ $room->code }}" data-fen="{{ $room->fen }}">
-                                    <td class="text-center room-code">
-                                        <span><a class="animate text-gold" href="{{ localized_url('room.watch', ['code' => $room->code]) }}">{{ ((isset($room->name) && $room->name != '') ? $room->name: $room->code) }}</a></span>
-                                    </td>
-                                    <td class="text-left host-name">
-                                        {!! $userPresenter->renderPlayerName($room->host_id) !!}
-                                    </td>
-                                    <td class="text-left guest-name">
-                                        {!! $userPresenter->renderPlayerName($room->guest_id) !!}
-                                    </td>
-                                    <td class="text-center">
-                                        @if (str_contains($room->fen, ' r '))
-                                        <span class="badge badge-status" style="background: linear-gradient(to bottom, #8a1515, #5c0a0a); color: var(--royal-gold); border: 1px solid var(--royal-gold);"><i class="fas fa-chess-knight"></i> {{ __("Đỏ") }}</span>
-                                        @elseif (str_contains($room->fen, ' b '))
-                                        <span class="badge badge-status" style="background: linear-gradient(145deg, #252a36, #121418); color: var(--royal-gold-light); border: 1px solid rgba(212, 175, 55, 0.3);"><i class="fas fa-chess-knight"></i> {{ __("Đen") }}</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center">
-                                        @if ($room->result == '1')
-                                            <span class="badge badge-status" style="background: linear-gradient(to bottom, #8a1515, #5c0a0a); color: var(--royal-gold);"><i class="fas fa-crown"></i> {{ __("Chủ phòng thắng") }}</span>
-                                        @elseif ($room->result == '0')
-                                            <span class="badge badge-status badge-offline"><i class="fas fa-handshake"></i> {{ __("Hòa") }}</span>
-                                        @elseif ($room->result == '-1')
-                                            <span class="badge badge-status" style="background: linear-gradient(145deg, #252a36, #121418); color: var(--royal-gold);"><i class="fas fa-crown"></i> {{ __("Khách thắng") }}</span>
-                                        @else
-                                            <span class="text-muted"><i class="fas fa-hourglass-half"></i> {{ __("Chưa có kết quả") }}</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-center">
-                                        @if (!isset($room->result))
-                                            @if (auth()->check())
-                                                @if (isset($room->guest_id))
-                                                <a class="btn btn-sm btn-dark" href="javascript:joinMatch('{{ $room->code }}')"><i class="fad fa-mouse"></i> {{ __("Chơi") }}</a>
-                                                @else
-                                                <a class="btn btn-sm btn-danger pulse-red" href="javascript:joinMatch('{{ $room->code }}')"><i class="fad fa-mouse"></i> {{ __("Chơi") }}</a>
-                                                @endif
+                <div class="table-responsive" style="border: 0; border-radius: 0; box-shadow: none; background: transparent;">
+                    <table class="table table-hover table-sm mb-0 xq-matches" id="results-table">
+                        <thead>
+                            <tr>
+                                <th class="text-center" scope="col">{{ __("Tên phòng") }}</th>
+                                <th class="text-center" scope="col">{{ __("Chủ phòng") }}</th>
+                                <th class="text-center" scope="col">{{ __("Khách") }}</th>
+                                <th class="text-center" scope="col">{{ __("Tới lượt") }}</th>
+                                <th class="text-center" scope="col">{{ __("Kết quả") }}</th>
+                                <th class="text-center" scope="col">{{ __("Thi đấu") }}</th>
+                                <th class="text-center" scope="col">{{ __("Lần cuối chơi") }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($playerRooms as $room)
+                            <tr data-code="{{ $room->code }}" data-fen="{{ $room->fen }}">
+                                <td class="text-center room-code">
+                                    <span><a class="animate text-gold" href="{{ localized_url('room.watch', ['code' => $room->code]) }}">{{ ((isset($room->name) && $room->name != '') ? $room->name: $room->code) }}</a></span>
+                                </td>
+                                <td class="text-left host-name">
+                                    {!! $userPresenter->renderPlayerName($room->host_id) !!}
+                                </td>
+                                <td class="text-left guest-name">
+                                    {!! $userPresenter->renderPlayerName($room->guest_id) !!}
+                                </td>
+                                <td class="text-center">
+                                    @if (str_contains($room->fen, ' r '))
+                                    <span class="xq-pill xq-pill--red"><i class="fas fa-chess-knight"></i> {{ __("Đỏ") }}</span>
+                                    @elseif (str_contains($room->fen, ' b '))
+                                    <span class="xq-pill xq-pill--ink"><i class="fas fa-chess-knight"></i> {{ __("Đen") }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-center">
+                                    @if ($room->result == '1')
+                                        <span class="xq-pill xq-pill--red"><i class="fas fa-crown"></i> {{ __("Chủ phòng thắng") }}</span>
+                                    @elseif ($room->result == '0')
+                                        <span class="xq-pill xq-pill--draw"><i class="fas fa-handshake"></i> {{ __("Hòa") }}</span>
+                                    @elseif ($room->result == '-1')
+                                        <span class="xq-pill xq-pill--ink"><i class="fas fa-crown"></i> {{ __("Khách thắng") }}</span>
+                                    @else
+                                        <span class="xq-pill xq-pill--muted"><i class="fas fa-hourglass-half"></i> {{ __("Chưa có kết quả") }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-center">
+                                    @if (!isset($room->result))
+                                        @if (auth()->check())
+                                            @if (isset($room->guest_id))
+                                            <a class="btn btn-sm btn-dark" href="javascript:joinMatch('{{ $room->code }}')"><i class="fad fa-mouse"></i> {{ __("Chơi") }}</a>
                                             @else
-                                                @if (isset($room->guest_id))
-                                                <a class="btn btn-sm btn-dark showPromotion" href="{{ localized_url('login') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
-                                                @else
-                                                <a class="btn btn-sm btn-danger pulse-red showPromotion" href="{{ localized_url('login') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
-                                                @endif
+                                            <a class="btn btn-sm btn-danger pulse-red" href="javascript:joinMatch('{{ $room->code }}')"><i class="fad fa-mouse"></i> {{ __("Chơi") }}</a>
                                             @endif
                                         @else
-                                            <span class="badge badge-status badge-offline p-2 text-danger"><i class="fas fa-flag-checkered"></i> {{ __("Đã xong") }}</span>
+                                            @if (isset($room->guest_id))
+                                            <a class="btn btn-sm btn-dark showPromotion" href="{{ localized_url('login') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
+                                            @else
+                                            <a class="btn btn-sm btn-danger pulse-red showPromotion" href="{{ localized_url('login') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
+                                            @endif
                                         @endif
-                                    </td>
-                                    <td class="text-center room-time">{{ $room->modified_at }}</td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                                    @else
+                                        <span class="xq-pill xq-pill--done"><i class="fas fa-flag-checkered"></i> {{ __("Đã xong") }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-center room-time">{{ $room->modified_at }}</td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
 
                 @if ($playerRooms->hasPages())
-                <div class="card-footer d-flex justify-content-center pt-3 pb-1 border-top" style="border-color: rgba(212, 175, 55, 0.2) !important;">
+                <div class="xq-panel__foot">
                     {{ $playerRooms->links('vendor.pagination.match') }}
                 </div>
                 @endif
-            </div>
+            </section>
             @endif
 
         </div>

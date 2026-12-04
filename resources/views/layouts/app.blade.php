@@ -15,9 +15,12 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     @include('layouts.partials.app.head')
+    {{-- Arena redesign layer: must load after full.css / theme-cozy (see AGENTS.md: assets are plain CSS, no build step). --}}
+    <link rel="stylesheet" href="{{ asset('css/arena-redesign.css?v=1') }}">
 </head>
-<body class="{{ $bodyClassToApply }}" data-layout="app">
+<body class="{{ trim($bodyClassToApply . ' xq-arena') }}" data-layout="app">
     @include('common.afterBody')
+    <div class="xq-progress" aria-hidden="true"></div>
 
     <div id="app">
         @include('common.adsenseTop')
@@ -43,5 +46,25 @@
     @include('common.contactBtn')
     @include('common.onlineCounter')
     @include('layouts.partials.karmaToast')
+
+    <script>
+        // Reading-progress bar (purely decorative; passive listener, one rAF per frame).
+        (function () {
+            var bar = document.querySelector('.xq-progress');
+            if (!bar) return;
+            var ticking = false;
+            function update() {
+                var h = document.documentElement;
+                var max = h.scrollHeight - h.clientHeight;
+                bar.style.setProperty('--xq-progress', max > 0 ? Math.min(1, h.scrollTop / max) : 0);
+                ticking = false;
+            }
+            window.addEventListener('scroll', function () {
+                if (!ticking) { ticking = true; requestAnimationFrame(update); }
+            }, { passive: true });
+            window.addEventListener('resize', update);
+            update();
+        })();
+    </script>
 </body>
 </html>
