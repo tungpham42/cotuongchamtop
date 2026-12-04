@@ -307,88 +307,85 @@
             </script>
             @endif
 
-            <!-- Match history -->
+            <!-- Match history: same Royal Glassmorphism card as ranking.blade.php -->
             @if ($playerRooms->total() > 0)
-            <section data-step="1" data-intro="{{ __("Danh sách các trận đấu của kỳ thủ") }} '{{ $player->name }}'" class="xq-panel">
-                <div class="xq-panel__head">
-                    <i class="fas fa-list-ul text-gold"></i>
-                    <h2>{{ __("Kết quả thi đấu") }}</h2>
+            <div data-step="1" data-intro="{{ __("Danh sách các trận đấu của kỳ thủ") }} '{{ $player->name }}'" class="card shadow-lg mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="fas fa-list-ul text-gold"></i> {{ __("Kết quả thi đấu") }}</h4>
+                    <span class="badge badge-status" style="background: linear-gradient(to bottom, #d4af37, #b89020); color: #0b0c10; box-shadow: 0 0 5px rgba(212, 175, 55, 0.6);"><i class="fas fa-chess-board"></i> {{ $playerRooms->total() }}</span>
                 </div>
-                <div class="table-responsive" style="border: 0; border-radius: 0; box-shadow: none; background: transparent;">
-                    <table class="table table-hover table-sm mb-0 xq-matches" id="results-table">
-                        <thead>
-                            <tr>
-                                <th class="text-center" scope="col">{{ __("Tên phòng") }}</th>
-                                <th class="text-center" scope="col">{{ __("Chủ phòng") }}</th>
-                                <th class="text-center" scope="col">{{ __("Khách") }}</th>
-                                <th class="text-center" scope="col">{{ __("Tới lượt") }}</th>
-                                <th class="text-center" scope="col">{{ __("Kết quả") }}</th>
-                                <th class="text-center" scope="col">{{ __("Thi đấu") }}</th>
-                                <th class="text-center" scope="col">{{ __("Lần cuối chơi") }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($playerRooms as $room)
-                            <tr data-code="{{ $room->code }}" data-fen="{{ $room->fen }}">
-                                <td class="text-center room-code">
-                                    <span><a class="animate text-gold" href="{{ localized_url('room.watch', ['code' => $room->code]) }}">{{ ((isset($room->name) && $room->name != '') ? $room->name: $room->code) }}</a></span>
-                                </td>
-                                <td class="text-left host-name">
-                                    {!! $userPresenter->renderPlayerName($room->host_id) !!}
-                                </td>
-                                <td class="text-left guest-name">
-                                    {!! $userPresenter->renderPlayerName($room->guest_id) !!}
-                                </td>
-                                <td class="text-center">
-                                    @if (str_contains($room->fen, ' r '))
-                                    <span class="xq-pill xq-pill--red"><i class="fas fa-chess-knight"></i> {{ __("Đỏ") }}</span>
-                                    @elseif (str_contains($room->fen, ' b '))
-                                    <span class="xq-pill xq-pill--ink"><i class="fas fa-chess-knight"></i> {{ __("Đen") }}</span>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    @if ($room->result == '1')
-                                        <span class="xq-pill xq-pill--red"><i class="fas fa-crown"></i> {{ __("Chủ phòng thắng") }}</span>
-                                    @elseif ($room->result == '0')
-                                        <span class="xq-pill xq-pill--draw"><i class="fas fa-handshake"></i> {{ __("Hòa") }}</span>
-                                    @elseif ($room->result == '-1')
-                                        <span class="xq-pill xq-pill--ink"><i class="fas fa-crown"></i> {{ __("Khách thắng") }}</span>
-                                    @else
-                                        <span class="xq-pill xq-pill--muted"><i class="fas fa-hourglass-half"></i> {{ __("Chưa có kết quả") }}</span>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    @if (!isset($room->result))
-                                        @if (auth()->check())
-                                            @if (isset($room->guest_id))
-                                            <a class="btn btn-sm btn-dark" href="javascript:joinMatch('{{ $room->code }}')"><i class="fad fa-mouse"></i> {{ __("Chơi") }}</a>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm mb-0" id="results-table">
+                            <thead>
+                                <tr>
+                                    <th class="text-center" scope="col">{{ __("Tên phòng") }}</th>
+                                    <th class="text-center" scope="col">{{ __("Chủ phòng") }}</th>
+                                    <th class="text-center" scope="col">{{ __("Khách") }}</th>
+                                    <th class="text-center" scope="col">{{ __("Tới lượt") }}</th>
+                                    <th class="text-center" scope="col">{{ __("Kết quả") }}</th>
+                                    <th class="text-center" scope="col">{{ __("Thi đấu") }}</th>
+                                    <th class="text-center" scope="col">{{ __("Lần cuối chơi") }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($playerRooms as $room)
+                                <tr data-code="{{ $room->code }}" data-fen="{{ $room->fen }}">
+                                    <td class="text-center room-code">
+                                        <span><a class="animate text-gold" href="{{ localized_url('room.watch', ['code' => $room->code]) }}">{{ ((isset($room->name) && $room->name != '') ? $room->name: $room->code) }}</a></span>
+                                    </td>
+                                    <td class="text-left name host-name">{!! $userPresenter->renderPlayerName($room->host_id) !!}</td>
+                                    <td class="text-left name guest-name">{!! $userPresenter->renderPlayerName($room->guest_id) !!}</td>
+                                    <td class="text-center">
+                                        @if (str_contains($room->fen, ' r '))
+                                        <span class="badge badge-status" style="background: linear-gradient(to bottom, #c0392b, #8e1f14); color: #fff;"><i class="fas fa-chess-knight"></i> {{ __("Đỏ") }}</span>
+                                        @elseif (str_contains($room->fen, ' b '))
+                                        <span class="badge badge-status" style="background: linear-gradient(to bottom, #2b2d36, #0b0c10); color: #d4af37; border: 1px solid rgba(212, 175, 55, 0.4);"><i class="fas fa-chess-knight"></i> {{ __("Đen") }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-center">
+                                        @if ($room->result == '1')
+                                            <span class="badge badge-status" style="background: linear-gradient(to bottom, #d4af37, #b89020); color: #0b0c10; box-shadow: 0 0 5px rgba(212, 175, 55, 0.6);"><i class="fas fa-crown"></i> {{ __("Chủ phòng thắng") }}</span>
+                                        @elseif ($room->result == '0')
+                                            <span class="badge badge-status" style="background: rgba(212, 175, 55, 0.12); color: #d4af37; border: 1px solid rgba(212, 175, 55, 0.5);"><i class="fas fa-handshake"></i> {{ __("Hòa") }}</span>
+                                        @elseif ($room->result == '-1')
+                                            <span class="badge badge-status" style="background: linear-gradient(to bottom, #d4af37, #b89020); color: #0b0c10; box-shadow: 0 0 5px rgba(212, 175, 55, 0.6);"><i class="fas fa-crown"></i> {{ __("Khách thắng") }}</span>
+                                        @else
+                                            <span class="badge badge-status text-muted" style="background: transparent; border: 1px dashed rgba(212, 175, 55, 0.35);"><i class="fas fa-hourglass-half"></i> {{ __("Chưa có kết quả") }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-center">
+                                        @if (!isset($room->result))
+                                            @if (auth()->check())
+                                                @if (isset($room->guest_id))
+                                                <a class="btn btn-sm btn-dark" href="javascript:joinMatch('{{ $room->code }}')"><i class="fad fa-mouse"></i> {{ __("Chơi") }}</a>
+                                                @else
+                                                <a class="btn btn-sm btn-danger pulse-red" href="javascript:joinMatch('{{ $room->code }}')"><i class="fad fa-mouse"></i> {{ __("Chơi") }}</a>
+                                                @endif
                                             @else
-                                            <a class="btn btn-sm btn-danger pulse-red" href="javascript:joinMatch('{{ $room->code }}')"><i class="fad fa-mouse"></i> {{ __("Chơi") }}</a>
+                                                @if (isset($room->guest_id))
+                                                <a class="btn btn-sm btn-dark showPromotion" href="{{ localized_url('login') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
+                                                @else
+                                                <a class="btn btn-sm btn-danger pulse-red showPromotion" href="{{ localized_url('login') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
+                                                @endif
                                             @endif
                                         @else
-                                            @if (isset($room->guest_id))
-                                            <a class="btn btn-sm btn-dark showPromotion" href="{{ localized_url('login') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
-                                            @else
-                                            <a class="btn btn-sm btn-danger pulse-red showPromotion" href="{{ localized_url('login') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
-                                            @endif
+                                            <span class="badge badge-status" style="background: transparent; color: #d4af37; border: 1px solid rgba(212, 175, 55, 0.5);"><i class="fas fa-flag-checkered"></i> {{ __("Đã xong") }}</span>
                                         @endif
-                                    @else
-                                        <span class="xq-pill xq-pill--done"><i class="fas fa-flag-checkered"></i> {{ __("Đã xong") }}</span>
-                                    @endif
-                                </td>
-                                <td class="text-center room-time">{{ $room->modified_at }}</td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                                    </td>
+                                    <td class="text-center room-time">{{ $room->modified_at }}</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-
                 @if ($playerRooms->hasPages())
-                <div class="xq-panel__foot">
+                <div class="card-footer d-flex justify-content-center pt-3 pb-1 border-top" style="border-color: rgba(212, 175, 55, 0.2) !important;">
                     {{ $playerRooms->links('vendor.pagination.match') }}
                 </div>
                 @endif
-            </section>
+            </div>
             @endif
 
         </div>
