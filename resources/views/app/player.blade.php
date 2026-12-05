@@ -302,6 +302,58 @@
                     console.error('An error occurred during compete execution:', error);
                 }
             }
+
+            async function joinMatch(roomCode) {
+                const currentUserId = Number('{{ auth()->id() }}');
+                const hostUrl = '{{ url(__('/phong/')) }}/' + roomCode;
+                const guestUrl = '{{ url(__('/phong/')) }}/' + roomCode + '{{ __('/khach') }}';
+
+                try {
+                    // 1. Fetch host and guest IDs for the room
+                    const data = await $.ajax({
+                        type: "POST",
+                        url: '{{ url('/api/getRoomIds') }}',
+                        data: { 'ma-phong': roomCode },
+                        dataType: 'json'
+                    });
+
+                    const hostId = data?.host_id ? Number(data.host_id) : null;
+                    const guestId = data?.guest_id ? Number(data.guest_id) : null;
+
+                    let alertMessage = '';
+                    let targetUrl = '';
+
+                    // 2. Determine action based on current user role
+                    if (hostId === currentUserId) {
+                        alertMessage = "{{ __('Mời bạn vào lại phòng của mình!') }}";
+                        targetUrl = hostUrl;
+                    } else if (guestId === currentUserId) {
+                        alertMessage = "{{ __('Mời bạn quay lại phòng!') }}";
+                        targetUrl = guestUrl;
+                    } else {
+                        // New user joining as guest
+                        await $.ajax({
+                            type: "POST",
+                            url: '{{ url('/api/joinRoom') }}',
+                            data: {
+                                'ma-phong': roomCode,
+                                'guest_id': currentUserId
+                            },
+                            dataType: 'text'
+                        });
+
+                        alertMessage = "{{ __('Hãy chuẩn bị vào phòng!') }}";
+                        targetUrl = guestUrl;
+                    }
+
+                    // 3. Show message and redirect upon user confirmation
+                    await bootboxAlertAsync(alertMessage);
+                    window.location.href = targetUrl;
+
+                } catch (error) {
+                    console.error('Failed to join match:', error);
+                }
+            }
             </script>
             @endif
 
