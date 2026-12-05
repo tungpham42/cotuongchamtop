@@ -46,5 +46,16 @@
     window.XQ_THEME = theme;
     document.documentElement.setAttribute('data-board-theme', theme.board);
     document.documentElement.setAttribute('data-pieces-theme', theme.pieces);
+@if (($bodyClass ?? '') === 'home')
+
+    /* The board image is the largest paint on these pages; Xiangqiboard only asks for it after
+       all scripts have run, so start the download now. The URL must match theme-manager.js. */
+    var preload = document.createElement('link');
+    preload.rel = 'preload';
+    preload.as = 'image';
+    preload.setAttribute('fetchpriority', 'high');
+    preload.href = @json(rtrim(url('/'), '/')) + '/img/xiangqiboards/' + theme.board + '.svg';
+    document.head.appendChild(preload);
+@endif
 })();
 </script>
