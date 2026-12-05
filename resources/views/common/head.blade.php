@@ -1,4 +1,7 @@
 <meta charset="utf-8" >
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta property="og:url" content="{{ url()->full() }}" >
 <meta property="fb:app_id" content="279071963296709">
 <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -27,6 +30,14 @@
 
 {{-- Board + pieces theme: must stay above the stylesheets and theme-manager.js. --}}
 @include('common.themeBoot')
+<script>
+(function () {
+    var d = document.documentElement, b = d.getAttribute('data-board-theme'), p = d.getAttribute('data-pieces-theme');
+    if ((b && b !== 'banco-cozy') || (p && p !== 'default')) {
+        document.write('<link rel="stylesheet" href="{{ asset('css/critical-themes.min.css?v=1') }}">');
+    }
+})();
+</script>
 
 {{-- SEO: Canonical and Hreflang Tags --}}
 @isset($canonicalUrl)
@@ -63,8 +74,8 @@
 <link rel="apple-touch-icon" sizes="120x120" href="{{ asset('img/app-icons/apple-touch-icon-iphone-retina-game.png') }}">
 <link rel="apple-touch-icon" sizes="152x152" href="{{ asset('img/app-icons/apple-touch-icon-ipad-retina-game.png') }}">
 <link rel="icon" sizes="32x32" href="{{ asset('img/favicon-32x32-game.png') }}" >
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="{{ asset('css/fa/css/all.min.css?v=3') }}" >
+<link media="print" onload="this.media='all'" rel="stylesheet" href="{{ asset('css/fa/css/all.min.css?v=3') }}" >
+<noscript><link rel="stylesheet" href="{{ asset('css/fa/css/all.min.css?v=3') }}" ></noscript>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootswatch/4.6.2/yeti/bootstrap.min.css" integrity="sha512-o9NK3edLgKJjQxISJIJFMI2w1yPCyBVK0OffzNAN7j3BNt6am8T5VIq9ZblOFKdhkJhvyLWnOWslPSj1uS4MjQ==" crossorigin="anonymous" referrerpolicy="no-referrer" >
 <link media="print" onload="this.media='all'" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/css/dataTables.bootstrap4.min.css" integrity="sha512-PT0RvABaDhDQugEbpNMwgYBCnGCiTZMh9yOzUsJHDgl/dMhD9yjHAwoumnUk3JydV3QTcIkNDuN40CJxik5+WQ==" crossorigin="anonymous" referrerpolicy="no-referrer" >
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/css/dataTables.bootstrap4.min.css" integrity="sha512-PT0RvABaDhDQugEbpNMwgYBCnGCiTZMh9yOzUsJHDgl/dMhD9yjHAwoumnUk3JydV3QTcIkNDuN40CJxik5+WQ==" crossorigin="anonymous" referrerpolicy="no-referrer" ></noscript>
@@ -75,11 +86,13 @@
 {{-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/themes/red/pace-theme-loading-bar.min.css" integrity="sha512-L7L86P7/Kgjmnc8/oz6wEpwzWXf2ezUPLgOt+bAdquy7SA0kK8ZtAFrTQpJN0mdtkILJ71UsRTL8sZGRS9bs1g==" crossorigin="anonymous" referrerpolicy="no-referrer" /> --}}
 <link media="print" onload="this.media='all'" rel="stylesheet" href="https://cdn.datatables.net/responsive/2.4.1/css/responsive.bootstrap4.min.css">
 <noscript><link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.4.1/css/responsive.bootstrap4.min.css"></noscript>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=Lexend+Deca:wght@100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Roboto:ital,wght@0,100..900;1,100..900&family=Texturina:ital,opsz,wght@0,12..72,100..900;1,12..72,100..900&display=swap" rel="stylesheet">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=Lexend+Deca:wght@100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Roboto:ital,wght@0,100..900;1,100..900&family=Texturina:ital,opsz,wght@0,12..72,100..900;1,12..72,100..900&display=swap" rel="stylesheet"></noscript>
-<link href="{{ asset('css/full.css?v=12') }}" rel="stylesheet">
+<link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Plus+Jakarta+Sans:wght@300..800&family=Texturina:opsz,wght@12..72,400..900&display=swap" rel="stylesheet">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Plus+Jakarta+Sans:wght@300..800&family=Texturina:opsz,wght@12..72,400..900&display=swap" rel="stylesheet"></noscript>
+{{-- Critical CSS (tokens + base + header) is inlined; the rest of the bundle loads without blocking render.
+     Rebuild both files with `python3 scripts/build-css.py` whenever public/css/full.css changes. --}}
+@include('common.criticalCss')
+<link rel="preload" as="style" href="{{ asset('css/full.min.css?v=13') }}" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="{{ asset('css/full.min.css?v=13') }}"></noscript>
 <style>
   #st-3, #st-3 * {
     z-index: 0 !important;
