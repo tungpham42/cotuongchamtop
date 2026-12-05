@@ -289,20 +289,17 @@
             event.stopPropagation();
     }
 
-    // Register the service worker after the page has loaded and the main thread is idle,
-    // so it never competes with first render. addEventListener (not window.onload) so
-    // other scripts' load handlers are not overwritten.
-    window.addEventListener('load', function () {
-        if (!('serviceWorker' in navigator)) return;
-        var register = function () {
+    window.onload = () => {
+        'use strict';
+        if ('serviceWorker' in navigator) {
+            console.log("Will the service worker register?");
             navigator.serviceWorker
                 .register("{{ asset('serviceWorker.js?v=41') }}")
-                .catch(function (err) { console.warn('Service worker registration failed:', err); });
-        };
-        if ('requestIdleCallback' in window) {
-            requestIdleCallback(register, { timeout: 4000 });
-        } else {
-            setTimeout(register, 2000);
+                .then(function(reg) {
+                    console.log("Yes, it did.");
+                }).catch(function(err) {
+                    console.log("No it didn't. This happened:", err)
+                });
         }
-    });
+    }
 </script>
