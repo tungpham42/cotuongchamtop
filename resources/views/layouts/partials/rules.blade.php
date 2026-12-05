@@ -22,7 +22,7 @@
         <h2>{{ __("Cách xếp bàn cờ tướng") }}</h2>
         <p>{{ __("guide_setup_desc") }}</p>
         <p class="text-center">
-          <img alt="Bàn cờ" class="w-100" src="{{ $cdnUrl ?? '' }}/img/ban-co-tuong.jpg" >
+          <img loading="lazy" decoding="async" alt="Bàn cờ" class="w-100" src="{{ $cdnUrl ?? '' }}/img/ban-co-tuong.jpg" >
         </p>
 
         <h2>{{ __("Loại quân và cách di chuyển") }}</h2>
@@ -38,44 +38,44 @@
           <tbody>
             <tr>
               <td class="align-middle text-center">{{ __('piece_k') }}</td>
-              <td class="text-center"><img alt="{{ __('piece_k') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bK.svg" ></td>
-              <td class="text-center"><img alt="{{ __('piece_k') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rK.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_k') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bK.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_k') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rK.svg" ></td>
               <td class="align-middle text-center">1</td>
             </tr>
             <tr>
               <td class="align-middle text-center">{{ __('piece_a') }}</td>
-              <td class="text-center"><img alt="{{ __('piece_a') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bA.svg" ></td>
-              <td class="text-center"><img alt="{{ __('piece_a') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rA.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_a') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bA.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_a') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rA.svg" ></td>
               <td class="align-middle text-center">2</td>
             </tr>
             <tr>
               <td class="align-middle text-center">{{ __('piece_b') }}</td>
-              <td class="text-center"><img alt="{{ __('piece_b') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bB.svg" ></td>
-              <td class="text-center"><img alt="{{ __('piece_b') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rB.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_b') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bB.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_b') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rB.svg" ></td>
               <td class="align-middle text-center">2</td>
             </tr>
             <tr>
               <td class="align-middle text-center">{{ __('piece_r') }}</td>
-              <td class="text-center"><img alt="{{ __('piece_r') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bR.svg" ></td>
-              <td class="text-center"><img alt="{{ __('piece_r') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rR.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_r') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bR.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_r') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rR.svg" ></td>
               <td class="align-middle text-center">2</td>
             </tr>
             <tr>
               <td class="align-middle text-center">{{ __('piece_c') }}</td>
-              <td class="text-center"><img alt="{{ __('piece_c') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bC.svg" ></td>
-              <td class="text-center"><img alt="{{ __('piece_c') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rC.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_c') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bC.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_c') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rC.svg" ></td>
               <td class="align-middle text-center">2</td>
             </tr>
             <tr>
               <td class="align-middle text-center">{{ __('piece_n') }}</td>
-              <td class="text-center"><img alt="{{ __('piece_n') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bN.svg" ></td>
-              <td class="text-center"><img alt="{{ __('piece_n') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rN.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_n') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bN.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_n') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rN.svg" ></td>
               <td class="align-middle text-center">2</td>
             </tr>
             <tr>
               <td class="align-middle text-center">{{ __('piece_p') }}</td>
-              <td class="text-center"><img alt="{{ __('piece_p') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bP.svg" ></td>
-              <td class="text-center"><img alt="{{ __('piece_p') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rP.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_p') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/bP.svg" ></td>
+              <td class="text-center"><img loading="lazy" decoding="async" alt="{{ __('piece_p') }}" src="{{ $cdnUrl ?? '' }}/img/xiangqipieces/wiki/rP.svg" ></td>
               <td class="align-middle text-center">5</td>
             </tr>
           </tbody>
