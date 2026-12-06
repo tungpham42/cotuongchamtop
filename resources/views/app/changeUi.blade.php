@@ -3,6 +3,9 @@
 
 @section('content')
 <div class="container">
+    <div class="mb-3">
+        <a href="{{ localized_url('app.profile') }}" class="btn xqt-btn-ghost"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
+    </div>
     <div class="row justify-content-center">
         <div class="col-lg-10">
             <div class="card shadow-sm">
@@ -34,9 +37,6 @@
                     <div class="row">
 
                         <div class="col-md-6 mb-4 mb-md-0">
-                            <div class="mb-3">
-                                <a href="{{ localized_url('app.profile') }}" class="btn xqt-btn-ghost"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
-                            </div>
                             <form method="POST" action="{{ localized_url('change.ui') }}">
                                 @csrf
 
