@@ -49,8 +49,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        $schedule->command(CensorBadWordsCommand::class)->everyFiveMinutes();
-        $schedule->command(UpdateRoomsCommand::class)->everyMinute();
+        $schedule->command(CensorBadWordsCommand::class)->hourly();
+        $schedule->command(UpdateRoomsCommand::class)->hourly();
         $schedule->command(DeleteRoomsCommand::class)->hourly();
         $schedule->command(DeleteNonameRoomsCommand::class)->hourly();
         $schedule->command(UpdatePointsCommand::class)->hourly();
