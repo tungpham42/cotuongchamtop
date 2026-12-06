@@ -7,11 +7,21 @@
         <div class="col-md-8">
             <div class="card">
                 <div class="card-header">
-                    <div class="float-left">
-                        <a href="{{ localized_url('app.profile') }}" class="btn btn-danger"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
+                    <div class="row align-items-center">
+                        <div class="col text-left">
+                            <a href="{{ localized_url('app.profile') }}" class="btn btn-danger">
+                                <i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}
+                            </a>
+                        </div>
+
+                        <div class="col-auto text-center">
+                            <i class="fas fa-user-edit"></i> {{ __("Đổi tên") }}
+                        </div>
+
+                        <div class="col text-right">
+                            @include('layouts.partials.app.tourBtn')
+                        </div>
                     </div>
-                    <i class="fas fa-user-edit"></i> {{ __("Đổi tên") }}
-                    @include('layouts.partials.app.tourBtn')
                 </div>
                 <div class="card-body">
                     <!-- Add this block for the success message -->

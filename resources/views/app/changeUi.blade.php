@@ -6,15 +6,21 @@
     <div class="row justify-content-center">
         <div class="col-lg-10">
             <div class="card shadow-sm">
-                <div class="card-header d-flex align-items-center">
-                    <div class="float-left">
-                        <a href="{{ localized_url('app.profile') }}" class="btn btn-danger"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
-                    </div>
-                    <div>
-                        <i class="fas fa-palette mr-2"></i> {{ __("Thay đổi giao diện") }}
-                    </div>
-                    <div class="ml-auto">
-                        @include('layouts.partials.app.tourBtn')
+                <div class="card-header">
+                    <div class="row align-items-center">
+                        <div class="col text-left">
+                            <a href="{{ localized_url('app.profile') }}" class="btn btn-danger">
+                                <i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}
+                            </a>
+                        </div>
+
+                        <div class="col-auto text-center">
+                            <i class="fas fa-palette mr-2"></i> {{ __("Thay đổi giao diện") }}
+                        </div>
+
+                        <div class="col text-right">
+                            @include('layouts.partials.app.tourBtn')
+                        </div>
                     </div>
                 </div>
 
