@@ -3,15 +3,15 @@
 
 @section('content')
 <div class="container">
-    <div class="mb-3">
-        <a href="{{ localized_url('app.profile') }}" class="btn xqt-btn-ghost"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
-    </div>
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card">
                 <div class="card-header">
                     <i class="fas fa-user-edit"></i> {{ __("Đổi tên") }}
                     @include('layouts.partials.app.tourBtn')
+                    <div class="float-right">
+                        <a href="{{ localized_url('app.profile') }}" class="btn xqt-btn-ghost"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
+                    </div>
                 </div>
                 <div class="card-body">
                     <!-- Add this block for the success message -->

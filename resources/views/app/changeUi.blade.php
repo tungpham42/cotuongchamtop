@@ -3,9 +3,6 @@
 
 @section('content')
 <div class="container">
-    <div class="mb-3">
-        <a href="{{ localized_url('app.profile') }}" class="btn xqt-btn-ghost"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
-    </div>
     <div class="row justify-content-center">
         <div class="col-lg-10">
             <div class="card shadow-sm">
@@ -15,6 +12,9 @@
                     </div>
                     <div class="ml-auto">
                         @include('layouts.partials.app.tourBtn')
+                    </div>
+                    <div class="float-right">
+                        <a href="{{ localized_url('app.profile') }}" class="btn xqt-btn-ghost"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
                     </div>
                 </div>
 
