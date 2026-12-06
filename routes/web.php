@@ -39,6 +39,27 @@ use Spatie\Sitemap\Sitemap;
 use Illuminate\Support\Facades\Cache;
 use App\Http\Middleware\IsAdmin;
 
+// ==========================================
+// CANONICAL URL: strip the "/public" prefix
+// ==========================================
+// The app is meant to live at the site root (https://cotuong.top/), but when
+// the web server's document root is the project folder (or a crawler/old link
+// exposes it), the same pages are also reachable under /public/... .
+// 301 those to the real URL so there is a single canonical address, e.g.
+//   /public            -> /
+//   /public/           -> /
+//   /public/en/lobby   -> /en/lobby
+//   /public/public/x   -> /x       (repeated prefixes collapse)
+// The query string is preserved. The root .htaccess does the same redirect
+// before PHP runs; this route is the fallback when requests reach Laravel
+// (e.g. document root set to /public, nginx, or `php artisan serve`).
+Route::match(['get', 'head'], '/public/{path?}', function (Request $request, ?string $path = null) {
+    $path = ltrim(preg_replace('#^(?:public(?:/|$))+#i', '', (string) $path), '/');
+    $query = $request->getQueryString();
+
+    return redirect('/' . $path . ($query ? '?' . $query : ''), 301);
+})->where('path', '.*');
+
 Route::get('/test-redis', function () {
     if (Cache::has('browser_test')) {
         return "Loaded from Redis Cache: " . Cache::get('browser_test');

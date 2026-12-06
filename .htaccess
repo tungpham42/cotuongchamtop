@@ -1,6 +1,13 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Redirect any URL that exposes the "/public" prefix to the real URL,
+    # e.g. /public/ -> /  and  /public/en/lobby -> /en/lobby (query string kept).
+    # THE_REQUEST holds the original client request line, so the internal
+    # rewrite to public/ below can never trigger this rule (no redirect loop).
+    RewriteCond %{THE_REQUEST} \s/+public(?:[/?\s]) [NC]
+    RewriteRule ^(?:public/*)+(.*)$ /$1 [R=301,L,NE]
+
     # Bỏ slash cuối URL
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^(.+)/$ $1 [R=301,L]
