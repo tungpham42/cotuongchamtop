@@ -8,6 +8,14 @@
     RewriteCond %{THE_REQUEST} \s/+public(?:[/?\s]) [NC]
     RewriteRule ^(?:public/*)+(.*)$ /$1 [R=301,L,NE]
 
+    # Fallback for servers where the rule above does not fire (e.g. OpenLiteSpeed
+    # without THE_REQUEST support): any /public/... URL that is not a real file is
+    # handed to Laravel, whose /public/{path?} route 301-redirects it to /{path}.
+    # The real file public/index.php exists, so this cannot loop.
+    RewriteCond %{REQUEST_URI} ^/public(/|$) [NC]
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
+    RewriteRule ^ public/index.php [L]
+
     # Bỏ slash cuối URL
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^(.+)/$ $1 [R=301,L]
