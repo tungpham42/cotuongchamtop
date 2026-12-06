@@ -7,11 +7,11 @@
         <div class="col-md-8">
             <div class="card">
                 <div class="card-header">
+                    <div class="float-left">
+                        <a href="{{ localized_url('app.profile') }}" class="btn btn-danger"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
+                    </div>
                     <i class="fas fa-lock-alt"></i> {{ __("Đổi mật khẩu") }}
                     @include('layouts.partials.app.tourBtn')
-                    <div class="float-right">
-                        <a href="{{ localized_url('app.profile') }}" class="btn xqt-btn-ghost"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
-                    </div>
                 </div>
                 <div class="card-body">
                     <!-- Add this block for the success message -->
