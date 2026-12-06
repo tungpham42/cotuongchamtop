@@ -29,6 +29,9 @@
 
                     @if ($player->id == auth()->id() && !str_contains(url()->current(), url('/ky-thu').'/'))
                     <div class="col-md-12">
+                        <div class="mb-3">
+                            <a href="{{ localized_url('app.profile') }}" class="btn xqt-btn-ghost"><i class="fad fa-arrow-left"></i> {{ __('Quay lại') }}</a>
+                        </div>
                         <form method="POST" action="{{ localized_url('change.password') }}">
                             @csrf
                             <div class="row mb-3">
