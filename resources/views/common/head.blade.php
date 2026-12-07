@@ -81,8 +81,11 @@
 
 {{-- Critical CSS: shared above-the-fold layout and navigation. --}}
 @include('common.criticalCSS')
-<link rel="stylesheet" href="{{ asset('css/fa/css/all.min.css?v=3') }}" >
-<link rel="stylesheet" href="{{ asset('css/remaining.css?v=2') }}">
+{{-- Non-critical CSS: preload it without blocking the first paint. --}}
+<link rel="preload" as="style" href="{{ asset('css/fa/css/all.deferred.css?v=1') }}" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="{{ asset('css/fa/css/all.deferred.css?v=1') }}"></noscript>
+<link rel="preload" as="style" href="{{ asset('css/remaining.deferred.css?v=1') }}" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="{{ asset('css/remaining.deferred.css?v=1') }}"></noscript>
 <style>
   #st-3, #st-3 * {
     z-index: 0 !important;
