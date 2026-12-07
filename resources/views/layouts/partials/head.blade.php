@@ -6,6 +6,10 @@
 <meta property="og:title" content="{{ url()->current() == localized_url('ai.home') ? __('Cờ Tướng Online Miễn Phí – Chơi Cờ Tướng 2 Người, Với Máy & Cờ Thế') : __(':title - Cờ Tướng Online Miễn Phí – Chơi Cờ Tướng 2 Người, Với Máy & Cờ Thế', ['title' => $headTitle]) }}" >
 <meta property="og:description" content="{{ __('meta_desc') }}" >
 @include('common.head')
+@if ($preloadJquery ?? true)
+{{-- jQuery is executed from the body (common/scripts); start downloading it now, off the render path. --}}
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer">
+@endif
 
 <style>
     /* The board itself stays still; piece effects live in boardClickInteraction. */

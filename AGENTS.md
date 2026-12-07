@@ -53,3 +53,4 @@ Kế thừa nguyên tắc phát triển từ **300apps**:
 
 ### Bài học đã ghi nhận
 - **Theme bị reset về mặc định sau khi refresh (`common/themeBoot.blade.php`)**: với khách, `account` là `null`; đọc `account.pieces` gây `TypeError`, làm cả script boot dừng. Khi sửa script này, luôn kiểm tra cả khách (chưa đăng nhập) lẫn tài khoản, và kiểm tra lại sau khi tải lại trang.
+- **Render-blocking trong `<head>` (`common/head.blade.php`)**: không đặt lại jQuery hay stylesheet Bootswatch kiểu đồng bộ vào `<head>`. jQuery được nạp ở đầu `common/scripts.blade.php` (trong body, có `rel="preload"` ở `layouts/partials/head`), còn Bootswatch Yeti nạp bằng `media="print" onload` kèm bản rút gọn inline `common/bootstrapCritical.blade.php` (tạo lại bằng postcss nếu đổi phiên bản Bootswatch). Mọi script inline dùng `$` phải nằm SAU `@include('layouts.partials.scripts')` (hoặc bọc trong sự kiện/hàm gọi muộn); layout `app` vẫn nạp `common.scripts` trong head nên không bị ảnh hưởng.
