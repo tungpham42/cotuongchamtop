@@ -64,7 +64,6 @@
 <link rel="apple-touch-icon" sizes="152x152" href="{{ asset('img/app-icons/apple-touch-icon-ipad-retina-game.png') }}">
 <link rel="icon" sizes="32x32" href="{{ asset('img/favicon-32x32-game.png') }}" >
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="{{ asset('css/fa/css/all.min.css?v=3') }}" >
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootswatch/4.6.2/yeti/bootstrap.min.css" integrity="sha512-o9NK3edLgKJjQxISJIJFMI2w1yPCyBVK0OffzNAN7j3BNt6am8T5VIq9ZblOFKdhkJhvyLWnOWslPSj1uS4MjQ==" crossorigin="anonymous" referrerpolicy="no-referrer" >
 <link media="print" onload="this.media='all'" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/css/dataTables.bootstrap4.min.css" integrity="sha512-PT0RvABaDhDQugEbpNMwgYBCnGCiTZMh9yOzUsJHDgl/dMhD9yjHAwoumnUk3JydV3QTcIkNDuN40CJxik5+WQ==" crossorigin="anonymous" referrerpolicy="no-referrer" >
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/css/dataTables.bootstrap4.min.css" integrity="sha512-PT0RvABaDhDQugEbpNMwgYBCnGCiTZMh9yOzUsJHDgl/dMhD9yjHAwoumnUk3JydV3QTcIkNDuN40CJxik5+WQ==" crossorigin="anonymous" referrerpolicy="no-referrer" ></noscript>
@@ -82,7 +81,8 @@
 
 {{-- Critical CSS: shared above-the-fold layout and navigation. --}}
 @include('common.criticalCSS')
-<link href="{{ asset('css/remaining.css?v=2') }}" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('css/fa/css/all.min.css?v=3') }}" >
+<link rel="stylesheet" href="{{ asset('css/remaining.css?v=2') }}">
 <style>
   #st-3, #st-3 * {
     z-index: 0 !important;
