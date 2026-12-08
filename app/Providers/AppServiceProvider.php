@@ -11,6 +11,8 @@ use Illuminate\Support\ServiceProvider;
 use App\Contracts\BracketGeneratorInterface;
 use App\Services\SingleEliminationBracketGenerator;
 use App\Presenters\UserPresenter;
+use App\Http\Middleware\RedirectPublicPathUrls;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -46,6 +48,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Redirect /public/... and /index.php/... requests to the clean URL.
+        if (! $this->app->runningInConsole()) {
+            $this->app->make(HttpKernel::class)
+                ->prependMiddleware(RedirectPublicPathUrls::class);
+        }
         // If the web server exposes public/index.php through an internal rewrite,
         // Symfony may report /public as the request base URL. Force Laravel's
         // URL generator back to the real site root before views create links/assets.
