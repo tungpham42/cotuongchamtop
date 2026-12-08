@@ -19,6 +19,10 @@
     @endphp
 
     @if(isset($level) && $level == '8')
+        @php
+            $gmBundles = config('xq_themes.bundles', []);
+            $gmDefaultPieces = $gmBundles[config('xq_themes.default', 'default')]['pieces'] ?? 'cozy';
+        @endphp
         {{-- GRANDMASTER BANNER (theme-aware) --}}
         <style>
             @property --gm-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
@@ -120,9 +124,16 @@
             .gm-king {
                 position: relative;
                 width: 54px; height: 54px;
+                background: url("{{ asset('img/xiangqipieces/' . $gmDefaultPieces . '/rK.svg') }}") center / contain no-repeat;
                 filter: drop-shadow(0 3px 4px rgba(var(--xq-shadow-deep-rgb), .6));
                 animation: gmFloat 3.2s ease-in-out infinite;
             }
+            /* the General of <html data-pieces-theme>, one rule per bundle in config/xq_themes.php */
+            @foreach($gmBundles as $gmBundle)
+            html[data-pieces-theme="{{ $gmBundle['pieces'] }}"] .gm-king {
+                background-image: url("{{ asset('img/xiangqipieces/' . $gmBundle['pieces'] . '/rK.svg') }}");
+            }
+            @endforeach
 
             .gm-body { position: relative; min-width: 0; z-index: 3; }
 
@@ -227,7 +238,7 @@
             <span class="gm-ember" style="--x:90%;--d:2.9s"></span>
 
             <div class="gm-seal">
-                <img src="/img/xiangqipieces/wiki/rK.svg" class="gm-king" width="54" height="54" alt="{{ __('Đại Kiện Tướng') }}">
+                <span class="gm-king" role="img" aria-label="{{ __('Đại Kiện Tướng') }}"></span>
             </div>
 
             <div class="gm-body">
