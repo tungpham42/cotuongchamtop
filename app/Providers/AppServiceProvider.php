@@ -75,7 +75,6 @@ class AppServiceProvider extends ServiceProvider
             return $url;
         }
 
-        return preg_replace('#/public(?=/|$)#i', '', rtrim(trim($url), '/')) ?? $url;
+        return preg_replace('#/(?:public|index\.php)(?=/|$)#i', '', rtrim(trim($url), '/')) ?? $url;
     }
-
 }
