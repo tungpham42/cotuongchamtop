@@ -475,7 +475,6 @@ class RoomController extends Controller
 
     public function show(Room $room, string $code): ?string
     {
-        if (auth()->check()) auth()->user()->update(['last_seen_at' => now()]);
         return Room::where('code', $code)->value('fen');
     }
 

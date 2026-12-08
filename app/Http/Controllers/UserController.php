@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Room;
-use App\Actions\User\UpdateOnlineStatus;
-use App\Actions\User\UpdateUserStatusAction;
 use App\Actions\User\ChangePasswordAction;
 use App\Actions\User\ChangeNameAction;
 use App\Actions\User\ChangeUserInterfaceAction;
@@ -24,8 +22,7 @@ use DataTables;
 class UserController extends Controller
 {
     public function __construct(
-        private UserPresenter $userPresenter,
-        private UpdateUserStatusAction $updateUserStatusAction
+        private UserPresenter $userPresenter
     ) {}
 
     public function getUsersData(Request $request): JsonResponse
@@ -97,35 +94,6 @@ class UserController extends Controller
         }
 
         return back()->with('success', __('Bạn đã xóa ảnh đại diện thành công!'));
-    }
-
-    public function updateOnlineStatus(Request $request, UpdateOnlineStatus $action): JsonResponse
-    {
-        if (auth()->id() == $request->input('id')) {
-            $action->execute($request->input('id'));
-        }
-
-        return response()->json(['success' => true]);
-    }
-
-    public function updatePlayersStatus(Request $request): JsonResponse
-    {
-        $code = $request->input('ma-phong');
-
-        $roomData = Room::select('host_id', 'guest_id')
-            ->where('code', '=', $code)
-            ->first();
-
-        if ($roomData) {
-            if ($roomData->host_id) {
-                $this->updateUserStatusAction->execute($roomData->host_id);
-            }
-            if ($roomData->guest_id) {
-                $this->updateUserStatusAction->execute($roomData->guest_id);
-            }
-        }
-
-        return response()->json(['success' => true]);
     }
 
     public function changePassword(ChangePasswordRequest $request, ChangePasswordAction $action): RedirectResponse

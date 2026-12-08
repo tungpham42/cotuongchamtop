@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Models\Session as DbSession;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
-use Carbon\Carbon;
 
 class UserService
 {
@@ -44,14 +43,6 @@ class UserService
         return User::select('id', 'email', 'name', 'elo', 'last_seen_at', 'created_at')
             ->orderBy('elo', 'desc')
             ->paginate($perPage);
-    }
-
-    public function updatePlayerStatus(int $id): void
-    {
-        User::updateOrInsert(
-            ['id' => $id],
-            ['last_seen_at' => Carbon::now()]
-        );
     }
 
     public function isOnline(int $id): bool

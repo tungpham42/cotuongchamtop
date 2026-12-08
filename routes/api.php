@@ -67,9 +67,7 @@ Route::controller(RoomController::class)->group(function () {
 });
 
 Route::controller(UserController::class)->group(function () {
-    Route::post('/updateOnlineStatus', 'updateOnlineStatus')->name('updateOnlineStatus');
     Route::post('/renderPlayersTitle', 'renderPlayersTitle')->name('renderPlayersTitle');
-    Route::post('/updatePlayersStatus', 'updatePlayersStatus')->name('updatePlayersStatus');
     Route::post('/getName', 'getName')->name('getName');
     Route::post('/getNameEmail', 'getNameEmail')->name('getNameEmail');
     Route::post('/getPoints', 'getPoints')->name('getPoints');

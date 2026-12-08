@@ -54,6 +54,7 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'last_seen_at' => 'datetime',
         'subscription_started_at' => 'datetime',
         'subscription_ends_at' => 'datetime',
         'ads_removed' => 'boolean',
@@ -127,7 +128,7 @@ class User extends Authenticatable
 
     public function getIsOnlineAttribute()
     {
-        return $this->last_seen_at->diffInMinutes(now()) < 5;
+        return $this->last_seen_at !== null && $this->last_seen_at->gt(now()->subMinutes(5));
     }
 
     public function isVip(): bool

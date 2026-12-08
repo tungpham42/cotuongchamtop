@@ -20,7 +20,6 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
-        // \App\Http\Middleware\TrackUserOnlineStatus::class,
         // \App\Http\Middleware\ContentSecurityPolicy::class,
     ];
 
@@ -39,11 +38,13 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\TrackUserOnlineStatus::class,
             // \App\Http\Middleware\PreventBrowserCaching::class,
         ],
 
         'api' => [
             'throttle:api',
+            \App\Http\Middleware\TrackUserOnlineStatus::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
     ];
