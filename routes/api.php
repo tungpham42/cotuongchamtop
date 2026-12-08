@@ -85,6 +85,8 @@ Route::controller(MailController::class)->group(function () {
 
 Route::controller(ChatController::class)->group(function () {
     Route::post('/chat/post', 'postChat')->name('chat.post');
+    Route::post('/chat/enter', 'enter')->name('chat.enter');
+    Route::post('/chat/leave', 'leave')->name('chat.leave');
 });
 
 Route::controller(PuzzleController::class)->group(function () {

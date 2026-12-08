@@ -260,7 +260,7 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
     <div id="footer-action">
         @php if (!isset($_SESSION['name'])) { @endphp
             <div id="guest-action">
-                <form id="login-form-inline" method="post" action="{{ url()->current() }}">
+                <form id="login-form-inline" method="post" action="javascript:void(0)">
                     @csrf
                     <input type="text" name="name" id="name" placeholder="{{ __('Danh xưng của ngài...') }}" value="{{ Auth::check() ? Auth::user()->name : (isset($_COOKIE['cotuong_name']) ? $_COOKIE['cotuong_name'] : '') }}" required />
                     <button type="submit" name="enter" id="enter" class="btn btn-danger pulse-gold" title="{{ __('Báo danh') }}">
@@ -281,16 +281,14 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
 </div>
 
 <script>
-$(document).ready(function () {
+(function bootChat() {
+    // jQuery may be deferred / loaded after this partial: wait for it.
+    if (!window.jQuery) { return setTimeout(bootChat, 50); }
+    window.jQuery(function ($) {
     let currentUser = "{{ isset($_SESSION['name']) ? addslashes($_SESSION['name']) : '' }}";
     let lastScrollHeight = 0;
     let renderedMessageCount = 0;
     let chatInterval = null;
-
-    if (typeof $ === 'undefined') {
-        console.error("jQuery is not loaded. Please ensure jQuery is included.");
-        return;
-    }
 
     function renderGuestState() {
         let defaultName = "{{ Auth::check() ? Auth::user()->name : (isset($_COOKIE['cotuong_name']) ? $_COOKIE['cotuong_name'] : '') }}";
@@ -299,7 +297,7 @@ $(document).ready(function () {
 
         $("#footer-action").html(`
             <div id="guest-action">
-                <form id="login-form-inline" method="post" action="{{ url()->current() }}">
+                <form id="login-form-inline" method="post" action="javascript:void(0)">
                     <input type="hidden" name="_token" value="{{ csrf_token() }}">
                     <input type="text" name="name" id="name" placeholder="{{ __('Danh xưng của ngài...') }}" value="${defaultName}" required />
                     <button type="submit" name="enter" id="enter" class="btn btn-danger pulse-gold" title="{{ __('Báo danh') }}">
@@ -438,12 +436,13 @@ $(document).ready(function () {
         renderUserState(name);
 
         $.ajax({
-            url: "{{ url()->current() }}",
+            url: "{{ route('chat.enter') }}",
             type: "POST",
             data: {
                 _token: "{{ csrf_token() }}",
-                name: name,
-                enter: "{{ __('Nhập') }}"
+                roomCode: "{{ $roomCode }}",
+                lang: "{{ app()->getLocale() }}",
+                name: name
             },
             success: function () {
                 initializeChat();
@@ -498,11 +497,12 @@ $(document).ready(function () {
             callback: function (result) {
                 if (result) {
                     $.ajax({
-                        url: "{{ url()->current() }}?logout=true",
+                        url: "{{ route('chat.leave') }}",
                         type: "POST",
                         data: {
                             _token: "{{ csrf_token() }}",
-                            logout: true
+                            roomCode: "{{ $roomCode }}",
+                            lang: "{{ app()->getLocale() }}"
                         },
                         success: function () {
                             currentUser = "";
@@ -517,5 +517,6 @@ $(document).ready(function () {
             }
         });
     });
-});
+    });
+})();
 </script>
