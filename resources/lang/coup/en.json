@@ -20,5 +20,7 @@
     "Hòa: 60 nước không ăn quân, không lật quân": "Draw: 60 moves without a capture or a reveal",
     "lật ra": "turns over",
     "bị ăn khi còn úp": "captured face-down",
-    "Máy đang nghĩ…": "The computer is thinking…"
+    "Máy đang nghĩ…": "The computer is thinking…",
+    "Đấu Cờ úp": "Play Jieqi",
+    "Bật để tìm trận, tạo phòng và thách đấu theo luật Cờ úp": "Turn on to find matches, create rooms and challenge players using Jieqi (hidden xiangqi) rules"
 }

@@ -47,6 +47,10 @@
     <div class="row justify-content-center">
         <div class="col-md-12">
 
+            @if (auth()->check() && auth()->id() != $player->id)
+                <div class="mt-3 mb-3">@include('layouts.partials.coup.toggle')</div>
+            @endif
+
             <!-- Arena hero: identity, Elo medallion, quick facts, primary action -->
             <section class="xq-hero">
                 <div class="xq-hero__main">
@@ -75,7 +79,6 @@
                         @include('layouts.partials.app.tourBtn')
                         @if (auth()->check())
                             @if (auth()->id() != $player->id)
-                                <div class="w-100">@include('layouts.partials.coup.toggle')</div>
                                 <a class="btn btn-danger btn-lg text-light pulse-red" href="javascript:compete({{ $player->id }});"><i class="far fa-mouse"></i> {{ __("Thách đấu") }}</a>
                             @endif
                         @else

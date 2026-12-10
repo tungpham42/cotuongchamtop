@@ -18,11 +18,11 @@
     </div>
 @endif
 @if(auth()->check())
+    <div class="mt-2">@include('layouts.partials.coup.toggle')</div>
     <h2 class="mt-3"><i class="fas fa-gamepad-alt"></i> {{ __("Thi đấu xếp hạng") }}</h2>
     <form method="POST" id="create-form">
         <div class="form-group">
             @csrf
-            <div>@include('layouts.partials.coup.toggle')</div>
             <button data-step="1" data-intro="{{ __("Ấn vào đây để tạo phòng thi đấu với các kỳ thủ khác") }}" type="submit" class="btn btn-danger btn-lg my-3"><i class="fad fa-plus-octagon"></i> {{ __("Tạo phòng mới") }}</button>
         </div>
     </form>

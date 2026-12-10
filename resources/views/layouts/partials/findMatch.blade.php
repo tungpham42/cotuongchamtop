@@ -1,13 +1,25 @@
-<div class="w-100 text-center">
-    @include('layouts.partials.coup.toggle')
-</div>
+<style>
+    .xq-launch { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; }
+    .xq-launch__mode { flex: 0 1 34rem; min-width: 0; }
+    @media (max-width: 480px) {
+        .xq-launch__mode { flex-basis: 100%; }
+    }
+</style>
 
-<button id="find-match-btn" class="px-5 py-2 mx-auto mt-3 btn btn-lg btn-danger d-inline-block" type="button">
-    <i class="fad fa-play mr-2"></i> {{ __('Tìm trận') }}
-</button>
+<div class="col-12">
+    <div class="xq-launch">
+        <div class="xq-launch__mode">
+            @include('layouts.partials.coup.toggle')
+        </div>
 
-<div class="mt-2 w-100 text-center">
-    <span id="match-status" class="d-inline-block"></span>
+        <button id="find-match-btn" class="px-5 py-3 btn btn-lg btn-danger" type="button">
+            <i class="fad fa-play mr-2"></i> {{ __('Tìm trận') }}
+        </button>
+    </div>
+
+    <div class="mt-2 w-100 text-center">
+        <span id="match-status" class="d-inline-block"></span>
+    </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.8.4/axios.min.js"

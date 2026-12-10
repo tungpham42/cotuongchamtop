@@ -1,8 +1,10 @@
 {{--
-    "Cờ úp" switch: rooms created (and matches searched for) while it is on are Cờ úp rooms.
+    "Đấu Cờ úp" mode banner: rooms created (and matches searched for, challenges sent)
+    while it is on are Cờ úp rooms.
     Room-creating scripts read window.xqHiddenPieces(). The choice is remembered per browser.
 
-    Design: a lacquered pill whose knob is a xiangqi piece. Off = the piece is face-up (帥),
+    Design: a lacquered banner with a fan of face-down pieces, a gold title and a light running
+    round its border. The switch knob is a xiangqi piece: off = face-up (帥),
     on = it flips face-down (?) with a glowing aura. Every colour comes from the --xq-* tokens
     that criticalCSS sets per data-board-theme / data-pieces-theme (the accent follows the
     piece set), so it re-skins itself automatically when the player switches themes.
@@ -24,44 +26,123 @@
         --coup-paper: var(--xq-paper, #f7e7c6);
 
         position: relative;
-        display: inline-flex;
+        display: flex;
         align-items: center;
-        gap: .9rem;
-        margin: .5rem 0;
-        padding: .45rem 1.25rem .45rem .5rem;
-        border-radius: 999px;
+        gap: 1rem;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: .8rem 1.1rem;
+        border-radius: 1.25rem;
         cursor: pointer;
         user-select: none;
+        text-align: left;
         isolation: isolate;
         overflow: hidden;
         color: var(--coup-cream);
         background:
+            radial-gradient(120% 140% at 0% 50%, rgba(var(--coup-accent-rgb), .22), transparent 55%),
             linear-gradient(145deg,
-                rgba(var(--coup-hi-surface-rgb), .96),
-                rgba(var(--coup-deep-rgb), .98));
-        border: 1px solid rgba(var(--coup-accent-rgb), .5);
+                rgba(var(--coup-hi-surface-rgb), .98),
+                rgba(var(--coup-deep-rgb), .99));
         box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, .14),
-            inset 0 -3px 8px rgba(var(--coup-shadow-rgb), .55),
-            0 8px 22px rgba(var(--coup-shadow-rgb), .55);
-        transition: transform .2s ease, box-shadow .35s ease, border-color .35s ease;
+            0 10px 28px rgba(var(--coup-shadow-rgb), .5),
+            0 0 18px rgba(var(--coup-accent-rgb), .35);
+        transition: transform .2s ease, box-shadow .35s ease;
         -webkit-tap-highlight-color: transparent;
     }
-    .xq-coup:hover { transform: translateY(-2px); border-color: rgba(var(--coup-accent-rgb), .9); }
-    .xq-coup:active { transform: translateY(0) scale(.98); }
+    .xq-coup:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 32px rgba(var(--coup-shadow-rgb), .55), 0 0 28px rgba(var(--coup-accent-rgb), .6);
+    }
+    .xq-coup:active { transform: translateY(0) scale(.99); }
 
-    /* light sweep */
+    /* light running round the border (a plain gold border where @property is unsupported) */
+    @property --coup-angle {
+        syntax: "<angle>";
+        initial-value: 0deg;
+        inherits: false;
+    }
+    .xq-coup::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        padding: 2px;
+        border-radius: inherit;
+        background: conic-gradient(from var(--coup-angle),
+            rgba(var(--coup-accent-rgb), .45) 0 55%,
+            var(--coup-hi) 70%, #fff 75%, var(--coup-primary-lt) 82%,
+            rgba(var(--coup-accent-rgb), .45) 92%);
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        animation: xq-coup-orbit 3.5s linear infinite;
+    }
+    @keyframes xq-coup-orbit { to { --coup-angle: 360deg; } }
+
+    /* periodic light sweep */
     .xq-coup::before {
         content: "";
         position: absolute;
-        inset: 0 auto 0 -60%;
-        width: 40%;
+        inset: 0 auto 0 -50%;
+        width: 35%;
         z-index: -1;
-        background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .22), transparent);
+        background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .18), transparent);
         transform: skewX(-20deg);
-        transition: none;
+        animation: xq-coup-sweep 4.5s ease-in-out infinite;
     }
-    .xq-coup:hover::before { left: 130%; transition: left .8s ease; }
+    @keyframes xq-coup-sweep {
+        0%, 55% { left: -50%; }
+        100%    { left: 140%; }
+    }
+
+    /* fan of face-down pieces */
+    .xq-coup__fan {
+        position: relative;
+        flex: 0 0 auto;
+        width: 4.2rem;
+        height: 3rem;
+    }
+    .xq-coup__chip {
+        position: absolute;
+        top: .4rem;
+        left: 1rem;
+        width: 2.2rem;
+        height: 2.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 1.15rem;
+        font-weight: 900;
+        line-height: 1;
+        color: var(--coup-hi);
+        background: linear-gradient(145deg, var(--coup-primary-lt), var(--coup-primary) 70%);
+        box-shadow:
+            inset 0 0 0 2px rgba(var(--coup-accent-rgb), .95),
+            inset 0 0 0 3.5px rgba(0, 0, 0, .35),
+            0 3px 7px rgba(0, 0, 0, .55);
+        transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+    }
+    .xq-coup__chip:nth-child(1) { transform: translate(-1rem, .2rem) rotate(-16deg); }
+    .xq-coup__chip:nth-child(2) { transform: translate(1rem, .2rem) rotate(16deg); }
+    .xq-coup__chip:nth-child(3) { transform: translateY(-.2rem); animation: xq-coup-chip 4s ease-in-out infinite; }
+    .xq-coup:hover .xq-coup__chip:nth-child(1) { transform: translate(-1.15rem, .1rem) rotate(-24deg); }
+    .xq-coup:hover .xq-coup__chip:nth-child(2) { transform: translate(1.15rem, .1rem) rotate(24deg); }
+    @keyframes xq-coup-chip {
+        0%, 70%, 100% { rotate: y 0deg; }
+        85%           { rotate: y 180deg; }
+    }
+
+    /* title + what the switch affects */
+    .xq-coup__text {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-width: 0;
+    }
 
     /* visually hidden real checkbox (stays focusable + screen-reader friendly) */
     .xq-coup__input {
@@ -75,6 +156,7 @@
 
     /* ---- track ---- */
     .xq-coup__track {
+        order: 1;
         position: relative;
         flex: 0 0 auto;
         width: 4.1rem;
@@ -106,6 +188,8 @@
         height: 1.75rem;
         margin-top: -.875rem;
         perspective: 400px;
+        /* on the knob, not the disc: a filter flattens preserve-3d and would show 帥 mirrored when on */
+        filter: var(--xq-piece-filter, drop-shadow(0 2px 3px rgba(0, 0, 0, .55)));
         transition: transform .5s cubic-bezier(.34, 1.56, .64, 1);
     }
     .xq-coup__disc {
@@ -113,7 +197,6 @@
         inset: 0;
         transform-style: preserve-3d;
         transition: transform .6s cubic-bezier(.34, 1.4, .64, 1);
-        filter: var(--xq-piece-filter, drop-shadow(0 2px 3px rgba(0, 0, 0, .55)));
     }
     .xq-coup__face {
         position: absolute;
@@ -156,13 +239,20 @@
 
     /* ---- label ---- */
     .xq-coup__label {
-        font-size: 1.05rem;
-        font-weight: 800;
-        letter-spacing: .04em;
-        text-transform: none;
-        color: var(--coup-cream);
+        font-size: 1.45rem;
+        font-weight: 900;
+        line-height: 1.25;
+        letter-spacing: .02em;
+        color: var(--coup-hi);
         text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
-        transition: color .3s ease, text-shadow .3s ease;
+        transition: text-shadow .3s ease;
+    }
+    .xq-coup__hint {
+        font-size: .82rem;
+        font-weight: 500;
+        line-height: 1.35;
+        color: var(--coup-cream);
+        opacity: .85;
     }
 
     /* ---- ON state ---- */
@@ -176,22 +266,18 @@
     .xq-coup__input:checked ~ .xq-coup__track::before { opacity: 0; }
     .xq-coup__input:checked ~ .xq-coup__track .xq-coup__knob { transform: translateX(2rem); }
     .xq-coup__input:checked ~ .xq-coup__track .xq-coup__disc { transform: rotateY(180deg); }
-    .xq-coup__input:checked ~ .xq-coup__label {
-        color: var(--coup-hi);
-        text-shadow: 0 0 12px rgba(var(--coup-accent-rgb), .75), 0 1px 2px rgba(0, 0, 0, .6);
+    .xq-coup__input:checked ~ .xq-coup__text .xq-coup__label {
+        text-shadow: 0 0 14px rgba(var(--coup-accent-rgb), .85), 0 1px 2px rgba(0, 0, 0, .6);
     }
-    .xq-coup:has(.xq-coup__input:checked) {
-        border-color: var(--coup-accent);
-        animation: xq-coup-pulse 2.4s ease-in-out infinite;
-    }
+    .xq-coup:has(.xq-coup__input:checked) { animation: xq-coup-pulse 2.4s ease-in-out infinite; }
     @keyframes xq-coup-pulse {
         0%, 100% {
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -3px 8px rgba(var(--coup-shadow-rgb), .55),
-                        0 8px 22px rgba(var(--coup-shadow-rgb), .55), 0 0 0 0 rgba(var(--coup-accent-rgb), .45);
+            box-shadow: 0 10px 28px rgba(var(--coup-shadow-rgb), .5), 0 0 22px rgba(var(--coup-accent-rgb), .55),
+                        0 0 0 0 rgba(var(--coup-accent-rgb), .5);
         }
         50% {
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -3px 8px rgba(var(--coup-shadow-rgb), .55),
-                        0 8px 22px rgba(var(--coup-shadow-rgb), .55), 0 0 0 7px rgba(var(--coup-accent-rgb), 0);
+            box-shadow: 0 10px 28px rgba(var(--coup-shadow-rgb), .5), 0 0 34px rgba(var(--coup-accent-rgb), .8),
+                        0 0 0 8px rgba(var(--coup-accent-rgb), 0);
         }
     }
 
@@ -202,16 +288,18 @@
     }
 
     @media (max-width: 480px) {
-        .xq-coup { gap: .7rem; padding-right: 1rem; }
-        .xq-coup__label { font-size: .98rem; }
+        .xq-coup { gap: .6rem; padding: .7rem .8rem; }
+        .xq-coup__fan { display: none; }
+        .xq-coup__label { font-size: 1.25rem; }
     }
     @media (prefers-reduced-motion: reduce) {
-        .xq-coup, .xq-coup * { transition-duration: .01s !important; animation: none !important; }
+        .xq-coup, .xq-coup *, .xq-coup::before, .xq-coup::after { transition-duration: .01s !important; animation: none !important; }
     }
 </style>
 
 <label class="xq-coup xq-coup-toggle" for="xq-coup-switch">
-    <input type="checkbox" class="xq-coup__input" id="xq-coup-switch" role="switch">
+    <input type="checkbox" class="xq-coup__input" id="xq-coup-switch" role="switch"
+           aria-labelledby="xq-coup-title" aria-describedby="xq-coup-hint">
     <span class="xq-coup__track" aria-hidden="true">
         <span class="xq-coup__knob">
             <span class="xq-coup__disc">
@@ -220,7 +308,15 @@
             </span>
         </span>
     </span>
-    <span class="xq-coup__label">{{ __('Cờ úp') }}</span>
+    <span class="xq-coup__fan" aria-hidden="true">
+        <span class="xq-coup__chip">?</span>
+        <span class="xq-coup__chip">?</span>
+        <span class="xq-coup__chip">?</span>
+    </span>
+    <span class="xq-coup__text">
+        <span class="xq-coup__label" id="xq-coup-title">{{ __('Đấu Cờ úp') }}</span>
+        <span class="xq-coup__hint" id="xq-coup-hint">{{ __('Bật để tìm trận, tạo phòng và thách đấu theo luật Cờ úp') }}</span>
+    </span>
 </label>
 
 <script>
