@@ -49,6 +49,7 @@
 
 @section('rightSide')
     <div class="coup-panel mx-auto">
+        @if (empty($coupRoom))
         <div class="coup-modes" role="group" aria-label="{{ __('Cờ úp') }}">
             <button type="button" class="coup-mode" id="coup-mode-bot" data-mode="bot">
                 <i class="fad fa-desktop"></i> {{ __('Đấu với máy') }}
@@ -56,7 +57,24 @@
             <button type="button" class="coup-mode" id="coup-mode-pvp" data-mode="pvp">
                 <i class="fad fa-user-friends"></i> {{ __('Hai người') }}
             </button>
+            <button type="button" class="coup-mode" id="coup-mode-online" data-mode="online">
+                <i class="fad fa-globe-asia"></i> {{ __('Trực tuyến') }}
+            </button>
         </div>
+        @else
+        {{-- Online room: who plays which side, clocks, and the viewer's role --}}
+        <div class="coup-room" id="coup-room" aria-live="polite">
+            @foreach (['r' => __('Đỏ'), 'b' => __('Đen')] as $side => $sideName)
+                <div class="coup-seat coup-seat-{{ $side }}" id="coup-seat-{{ $side }}">
+                    <span class="coup-dot" aria-hidden="true"></span>
+                    <span class="coup-seat-side">{{ $sideName }}</span>
+                    <b class="coup-seat-name" id="coup-name-{{ $side }}">…</b>
+                    <time class="coup-seat-clock" id="coup-clock-{{ $side }}">--:--</time>
+                </div>
+            @endforeach
+            <p class="coup-room-role" id="coup-room-role"></p>
+        </div>
+        @endif
 
         <div class="coup-ledger">
             @foreach (['b' => __('Đen'), 'r' => __('Đỏ')] as $side => $sideName)
@@ -267,7 +285,7 @@
             -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
         }
         .coup-modes {
-            display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: .9rem; padding: 4px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; margin-bottom: .9rem; padding: 4px;
             border-radius: 14px; background: rgba(var(--coup-shadow-rgb), .55);
             border: 1px solid rgba(var(--coup-accent-rgb), .25);
         }
@@ -283,6 +301,24 @@
             background: linear-gradient(145deg, var(--coup-accent-hi), var(--coup-accent) 55%, var(--coup-accent-lo));
             box-shadow: 0 4px 14px rgba(var(--coup-accent-rgb), .45), inset 0 1px 0 rgba(var(--coup-cream-rgb), .6);
         }
+
+        /* ---------- Online room ---------- */
+        .coup-room { display: grid; gap: .5rem; margin-bottom: .9rem; }
+        .coup-seat {
+            display: flex; align-items: center; gap: .5rem; padding: .5rem .8rem; border-radius: 12px;
+            background: rgba(var(--coup-shadow-rgb), .4);
+            border: 1px solid rgba(var(--coup-cream-rgb), .1); border-left-width: 4px;
+            transition: box-shadow .25s, border-color .25s;
+        }
+        .coup-seat-r { border-left-color: var(--coup-red); }
+        .coup-seat-b { border-left-color: var(--coup-cream); }
+        .coup-seat.on-turn { border-color: var(--coup-accent); box-shadow: 0 0 14px rgba(var(--coup-accent-rgb), .35); }
+        .coup-seat.you .coup-seat-name::after { content: ' ★'; color: var(--coup-accent); }
+        .coup-seat-side { font-size: .8rem; opacity: .75; }
+        .coup-seat-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .coup-seat-clock { font: 800 1rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+        .coup-seat.low .coup-seat-clock { color: var(--coup-red); animation: coupPulse 1s ease-in-out infinite; }
+        .coup-room-role { margin: 0; text-align: center; font-size: .85rem; color: var(--coup-accent-hi); }
 
         .coup-ledger { display: grid; gap: .65rem; }
         .coup-side {
@@ -396,7 +432,8 @@
         }
     </style>
 
-    <script src="{{ asset('js/coup.js?v=1') }}"></script>
+    <script src="{{ asset('js/coup.js?v=2') }}"></script>
+    <script src="{{ asset('js/coup-online.js?v=1') }}"></script>
     <script>
         const COUP_TEXT = {
             red: @json(__('Đỏ')),
@@ -413,12 +450,26 @@
             none: @json(__('Chưa có')),
             gameOver: @json(__('Hết trận')),
             confirmResign: @json(__('Bạn chắc chắn muốn bỏ cuộc?')),
+            timeout: @json(__('hết giờ')),
+            waiting: @json(__('Đang chờ đối thủ vào phòng…')),
+            youRed: @json(__('Bạn cầm quân Đỏ')),
+            youBlack: @json(__('Bạn cầm quân Đen')),
+            spectating: @json(__('Bạn đang xem ván đấu')),
+            needLogin: @json(__('Vui lòng đăng nhập để chơi trực tuyến.')),
+            namePrompt: @json(__('Mời đặt tên cho phòng Cờ úp:')),
+            syncing: @json(__('Bàn cờ đã thay đổi, đang đồng bộ lại.')),
             pieces: {
                 k: @json(__('Tướng')), a: @json(__('Sĩ')), b: @json(__('Tượng')), n: @json(__('Mã')),
                 r: @json(__('Xe')), c: @json(__('Pháo')), p: @json(__('Tốt'))
             }
         };
         const COUP_STORE = 'coup.game.v1';
+        // Online play (null on the free-play page)
+        const COUP_ROOM = @json($coupRoom ?? null);      // {code, role: 'r'|'b'|null}
+        const COUP_LOGGED_IN = @json(auth()->check());
+        const COUP_LOGIN_URL = @json(localized_url('login'));
+        const COUP_API = @json(url('/api/coup'));
+        const COUP_CSRF = @json(csrf_token());
         const COUP_ORDER = ['r', 'c', 'n', 'b', 'a', 'p'];
 
         let game = new CoUp();
@@ -429,8 +480,17 @@
         let coupBotThinking = false;
         let coupHasMoved = false;
         let coupOrientation = 'red';
+        let coupOnline = null;            // CoUpOnline poller (room pages only)
+        let coupOnlineStarted = false;    // both players are in the room
+        let coupOnlineBusy = false;       // a move is on its way to the server
+        let coupOnlineSeen = false;
+        let coupOnlineClock = null;
 
-        try {
+        if (COUP_ROOM) {
+            coupMode = 'online';
+            coupOrientation = COUP_ROOM.role === 'b' ? 'black' : 'red';
+            game = new CoUp();
+        } else try {
             const saved = JSON.parse(localStorage.getItem(COUP_STORE) || 'null');
             if (saved && saved.state && game.load(saved.state) && !game.game_over()) {
                 coupMode = saved.mode === 'pvp' ? 'pvp' : 'bot';
@@ -444,6 +504,7 @@
         }
 
         function coupSave () {
+            if (COUP_ROOM) return;   // the server owns online games
             try {
                 localStorage.setItem(COUP_STORE, JSON.stringify({
                     state: game.exportState(), mode: coupMode, orientation: coupOrientation
@@ -519,7 +580,7 @@
                 } else {
                     const loser = coupColorName(res.winner === 'r' ? 'b' : 'r');
                     const how = res.reason === 'checkmate' ? COUP_TEXT.mated
-                        : res.reason === 'resign' ? COUP_TEXT.resigned : COUP_TEXT.noMoves;
+                        : res.reason === 'resign' ? COUP_TEXT.resigned : res.reason === 'timeout' ? COUP_TEXT.timeout : COUP_TEXT.noMoves;
                     status = loser + ' ' + how + '. ' + coupColorName(res.winner) + ' ' + COUP_TEXT.wins + '!';
                 }
                 $('#checkmateText').hide();
@@ -527,7 +588,8 @@
                 $('#header-status').html(': ' + status + ' - ' + COUP_TEXT.gameOver);
             } else {
                 status = coupColorName(turn);
-                if (game.in_check()) {
+                if (COUP_ROOM && !coupOnlineStarted) status = COUP_TEXT.waiting;
+                else if (game.in_check()) {
                     status += ', ' + coupColorName(turn) + ' ' + COUP_TEXT.inCheck;
                     if (board && board.orientation() === (turn === 'r' ? 'red' : 'black')) $('#checkmateText').show();
                 } else {
@@ -543,6 +605,7 @@
             $('#coup-resign').toggleClass('disabled', !!res).attr('aria-disabled', !!res);
             $('#coup-mode-bot').toggleClass('active', coupMode === 'bot').attr('aria-pressed', coupMode === 'bot');
             $('#coup-mode-pvp').toggleClass('active', coupMode === 'pvp').attr('aria-pressed', coupMode === 'pvp');
+            $('#coup-mode-online').toggleClass('active', coupMode === 'online').attr('aria-pressed', coupMode === 'online');
             coupRenderLedger();
         }
 
@@ -587,18 +650,34 @@
 
         // ---- Xiangqiboard callbacks (used by drag and by boardClickInteraction)
         function onDragStart (source, piece) {
+            if (COUP_ROOM && !coupOnlineCanMove(piece)) return false;
             if (game.game_over() || coupBotThinking || coupIsBotTurn()) return false;
             if (piece.charAt(0) !== game.turn()) return false;
         }
 
         let coupPendingMove = null;
         function onDrop (source, target) {
+            if (COUP_ROOM) {
+                // Online: only highlight/validate here. Moving a face-down piece reveals it, and
+                // what it is can only come from the server.
+                const legal = game.moves({ square: source, verbose: true }).some(m => m.to === target);
+                if (!legal) return 'snapback';
+                coupPendingMove = { online: true, from: source, to: target };
+                return;
+            }
             const move = game.move({ from: source, to: target });
             if (!move) return 'snapback';
             coupPendingMove = move;
         }
 
         function onSnapEnd () {
+            if (COUP_ROOM) {
+                const pending = coupPendingMove;
+                coupPendingMove = null;
+                if (pending && pending.online) coupOnlineSend(pending.from, pending.to);
+                else board.position(game.fen());
+                return;
+            }
             board.position(game.fen());
             $('#FEN').val(game.publicFen());
             const move = coupPendingMove;
@@ -644,7 +723,131 @@
         coupUpdateStatus();
         coupMaybeBot();
 
+        // ---- Online play ---------------------------------------------------------------
+        function coupOnlineCanMove (piece) {
+            return !!COUP_ROOM.role && coupOnlineStarted && !coupOnlineBusy && !game.game_over()
+                && game.turn() === COUP_ROOM.role && piece.charAt(0) === COUP_ROOM.role;
+        }
+
+        function coupFmtClock (sec) {
+            sec = Math.max(0, Math.floor(sec));
+            return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+        }
+
+        function coupRenderClock () {
+            const c = coupOnlineClock;
+            if (!c) return;
+            const passed = (Date.now() - c.at) / 1000;
+            ['r', 'b'].forEach(function (side) {
+                const name = side === 'r' ? 'red' : 'black';
+                const active = c.active === name && !game.game_over();
+                let left = c[name + '_time'] - (active ? passed : 0);
+                if (active) left = Math.min(left, c.move_left - passed);   // per-move limit
+                $('#coup-clock-' + side).text(coupFmtClock(left));
+                $('#coup-seat-' + side).toggleClass('on-turn', active).toggleClass('low', active && left <= 15);
+            });
+        }
+
+        function coupRenderRoom (p) {
+            ['r', 'b'].forEach(function (side) {
+                $('#coup-name-' + side).text(p.players[side] || '…');
+                $('#coup-seat-' + side).toggleClass('you', p.you === side);
+            });
+            $('#coup-room-role').text(p.you === 'r' ? COUP_TEXT.youRed : p.you === 'b' ? COUP_TEXT.youBlack : COUP_TEXT.spectating);
+            if (p.you) COUP_ROOM.role = p.you;
+            coupRenderClock();
+        }
+
+        // A new public state from the server (poll, my own move, or the opponent's move).
+        function coupOnlineApply (p) {
+            const before = game.history().length;
+            const first = !coupOnlineSeen;
+            coupOnlineSeen = true;
+
+            game.load(p.state);
+            coupOnlineStarted = !!p.started;
+            coupOnlineClock = p.clock ? Object.assign({ at: Date.now() }, p.clock) : null;
+            board.position(game.fen());
+            coupMask.refresh();
+            coupRenderRoom(p);
+
+            const hist = game.history({ verbose: true });
+            const last = hist[hist.length - 1];
+            if (!first && hist.length > before && last && !last.resign) {
+                coupHasMoved = before > 0;
+                coupAfterMove(last);                       // flip animation, note, sounds, status
+            } else {
+                coupRevealNote(last && !last.resign ? last : null);
+                coupUpdateStatus();
+                if (!first && hist.length > before && game.game_over()) XiangqiSound.playStalemate();
+            }
+        }
+
+        function coupOnlineSend (from, to) {
+            coupOnlineBusy = true;
+            coupOnline.move(from, to)
+                .then(function (p) { coupOnlineBusy = false; coupOnlineApply(p); })
+                .catch(function (e) {
+                    coupOnlineBusy = false;
+                    board.position(game.fen());            // put the piece back
+                    coupOnline.poke();                     // and resync
+                    if (e && e.status !== 409 && e.status !== 422) coupNotice(e.message);
+                    else if (e && e.data && e.data.error === 'stale') coupNotice(COUP_TEXT.syncing);
+                });
+        }
+
+        function coupNotice (message) {
+            if (!message) return;
+            if (typeof bootboxAlertAsync === 'function') bootboxAlertAsync(message);
+            else if (typeof bootbox !== 'undefined') bootbox.alert(message);
+            else window.alert(message);
+        }
+
+        function coupAsk (title) {
+            if (typeof bootboxPromptAsync === 'function') {
+                return bootboxPromptAsync({ title: title, centerVertical: true, closeButton: false, maxlength: 32 });
+            }
+            return Promise.resolve(window.prompt(title));
+        }
+
+        // Create a Cờ úp room and go to it (works from the free-play page and from a finished room).
+        async function coupCreateRoomFlow () {
+            if (!COUP_LOGGED_IN) {
+                await coupNotice(COUP_TEXT.needLogin);
+                window.location.href = COUP_LOGIN_URL;
+                return;
+            }
+            const name = await coupAsk(COUP_TEXT.namePrompt);
+            if (name === null || !String(name).trim()) return;
+            try {
+                const res = await CoUpOnline.createRoom(String(name).trim(), COUP_CSRF, COUP_API);
+                window.location.href = xqHostRoomUrl(res.code);   // defined by layouts.coup
+            } catch (e) {
+                coupNotice(e.message);
+            }
+        }
+
+        function coupOnlineInit () {
+            $('#coup-switch, #coup-undo').hide();
+            $('.coup-actions').css('grid-template-columns', 'repeat(2, 1fr)');
+            coupOnline = new CoUpOnline({
+                code: COUP_ROOM.code,
+                base: COUP_API,
+                csrf: COUP_CSRF,
+                onState: coupOnlineApply,
+                onClock: function (clock) { if (clock) { coupOnlineClock = Object.assign({ at: Date.now() }, clock); coupRenderClock(); } },
+                onError: function () { /* transient network errors: the next poll retries */ }
+            });
+            coupOnline.start();
+            setInterval(coupRenderClock, 500);
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) coupOnline.poke(); });
+        }
+
+        if (COUP_ROOM) coupOnlineInit();
+
         // ---- Controls
+        $('#coup-mode-online').on('click', coupCreateRoomFlow);
+
         $('#coup-mode-bot, #coup-mode-pvp').on('click', function () {
             coupMode = $(this).data('mode');
             coupSave();
@@ -659,7 +862,7 @@
         });
 
         $('#coup-undo').on('click', function () {
-            if (!game.canUndo()) return;
+            if (COUP_ROOM || !game.canUndo()) return;
             clearTimeout(coupBotTimer);
             coupBotThinking = false;
             game.undo();
@@ -676,6 +879,17 @@
 
         $('#coup-resign').on('click', function () {
             if (game.game_over()) return;
+            if (COUP_ROOM) {
+                if (!COUP_ROOM.role || !coupOnlineStarted) return;
+                const send = function () {
+                    coupOnline.resign().then(coupOnlineApply).catch(function (e) { coupNotice(e.message); });
+                };
+                if (typeof bootbox === 'undefined') return send();
+                return bootbox.confirm({
+                    message: COUP_TEXT.confirmResign, size: 'small', centerVertical: true,
+                    callback: function (ok) { if (ok) send(); }
+                });
+            }
             const loser = coupMode === 'bot' ? (coupBotColor() === 'r' ? 'b' : 'r') : game.turn();
             const doResign = function () {
                 clearTimeout(coupBotTimer);
@@ -695,6 +909,7 @@
         });
 
         $('#coup-new').on('click', function () {
+            if (COUP_ROOM) return coupCreateRoomFlow();   // a new online game = a new room (new deal)
             clearTimeout(coupBotTimer);
             coupBotThinking = false;
             coupHasMoved = false;

@@ -288,7 +288,7 @@
             case 'k':
                 for (d = 0; d < 4; d++) {
                     f = f0 + ORTHO[d][0]; r = r0 + ORTHO[d][1];
-                    if (inPalace(color, f, r)) add(idx(f, r));
+                    if (onBoard(f, r) && inPalace(color, f, r)) add(idx(f, r));
                 }
                 break;
             case 'a':

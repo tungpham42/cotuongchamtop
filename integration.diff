@@ -1,0 +1,77 @@
+--- a/routes/api.php	2026-12-10 02:08:38.768077978 +0000
++++ b/routes/api.php	2026-12-10 02:08:38.991947660 +0000
+@@ -11,6 +11,7 @@
+ use App\Http\Controllers\MailController;
+ use App\Http\Controllers\UserController;
+ use App\Http\Controllers\ChatController;
++use App\Http\Controllers\CoupRoomController;
+
+ Route::middleware('auth:api')->get('/user', function (Request $request) {
+     // Trả về đúng định dạng JSON mà Flarum dễ đọc nhất
+@@ -27,6 +28,14 @@
+     Route::post('/coach', 'coach');
+ });
+
++// Online Cờ úp. `web` middleware: these routes need the logged-in session (and CSRF) to know who moves.
++Route::middleware('web')->controller(CoupRoomController::class)->prefix('coup')->group(function () {
++    Route::post('/rooms', 'create');
++    Route::get('/rooms/{code}/state', 'state')->middleware('throttle:120,1');
++    Route::post('/rooms/{code}/move', 'move');
++    Route::post('/rooms/{code}/resign', 'resign');
++});
++
+ Route::middleware('web')->controller(XiangqiController::class)->prefix('xiangqi')->group(function () {
+     Route::post('/best-move', 'getBestMove');
+     Route::post('/hint', 'getHintMove');
+--- a/app/Http/Controllers/RoomController.php	2026-12-10 02:08:38.872077974 +0000
++++ b/app/Http/Controllers/RoomController.php	2026-12-10 02:08:38.992270535 +0000
+@@ -166,6 +166,19 @@
+     }
+
+     /**
++     * Public entry point for other controllers (CoupRoomController): settle one room whose
++     * clock ran out, with the same side effects and lobby broadcast as the lobby sweep.
++     */
++    public function settleExpiredRoom(string $code): ?Room
++    {
++        $room = $this->settleTimeout($code);
++        if ($room) {
++            $this->broadcastRoomUpdate($room);
++        }
++        return $room;
++    }
++
++    /**
+      * Seconds until the active player's clock (or per-move limit) runs out.
+      * Same maths as Room::hasTimedOut(), expressed as a remaining duration.
+      */
+--- a/routes/web.php	2026-12-10 02:08:38.980077969 +0000
++++ b/routes/web.php	2026-12-10 02:08:38.992761192 +0000
+@@ -1,6 +1,7 @@
+ <?php
+
+ use App\Models\Room;
++use App\Models\CoupGame;
+ use App\Models\User;
+ use App\Models\Puzzle;
+ use App\Models\Tournament;
+@@ -701,6 +702,19 @@
+                 'cdnUrl' => url(''),
+             ];
+
++            // Online Cờ úp rooms (a coup_games row exists) render the Cờ úp page whichever room URL
++            // was used, so lobby links / the join button keep working. The viewer's side is decided
++            // here from the session, never from the URL.
++            if (CoupGame::where('room_code', $code)->exists()) {
++                $uid = auth()->id();
++                $view = 'coUp';   // <- the view that extends layouts.coup (resources/views/coUp.blade.php)
++                $data['bodyClass'] = 'coup';
++                $data['coupRoom'] = [
++                    'code' => $code,
++                    'role' => $uid && $uid == $room->host_id ? 'r' : ($uid && $uid == $room->guest_id ? 'b' : null),
++                ];
++            }
++
+             return view($view, localized_page_data($pageKey, $locale, $data, ['code' => $code]));
+         })->middleware("locale:{$locale}");
+     }

@@ -166,6 +166,19 @@ class RoomController extends Controller
     }
 
     /**
+     * Public entry point for other controllers (CoupRoomController): settle one room whose
+     * clock ran out, with the same side effects and lobby broadcast as the lobby sweep.
+     */
+    public function settleExpiredRoom(string $code): ?Room
+    {
+        $room = $this->settleTimeout($code);
+        if ($room) {
+            $this->broadcastRoomUpdate($room);
+        }
+        return $room;
+    }
+
+    /**
      * Seconds until the active player's clock (or per-move limit) runs out.
      * Same maths as Room::hasTimedOut(), expressed as a remaining duration.
      */
