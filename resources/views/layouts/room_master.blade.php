@@ -30,6 +30,10 @@
         : null;
 @endphp
 
+@if($isHidden)
+    @section('og_image', asset('img/co-up.jpg'))
+@endif
+
 @section('aboveBoard')
 <div class="pvp-scoreboard">
     @if ($role === 'watch')

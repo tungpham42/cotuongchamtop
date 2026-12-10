@@ -12,7 +12,7 @@
     No colour is hard-coded except as a var() fallback.
 --}}
 
-@section('og_image', asset('img/human.jpg'))
+@section('og_image', asset('img/co-up.jpg'))
 
 @section('aboveBoard')
     <section class="coup-hero" aria-labelledby="coup-title">
