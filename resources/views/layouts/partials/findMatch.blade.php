@@ -1,10 +1,10 @@
-<button id="find-match-btn" class="px-5 py-2 mx-auto mt-3 btn btn-lg btn-danger d-inline-block" type="button">
-    <i class="fad fa-play mr-2"></i> {{ __('Tìm trận') }}
-</button>
-
 <div class="w-100 text-center">
     @include('layouts.partials.coup.toggle')
 </div>
+
+<button id="find-match-btn" class="px-5 py-2 mx-auto mt-3 btn btn-lg btn-danger d-inline-block" type="button">
+    <i class="fad fa-play mr-2"></i> {{ __('Tìm trận') }}
+</button>
 
 <div class="mt-2 w-100 text-center">
     <span id="match-status" class="d-inline-block"></span>
