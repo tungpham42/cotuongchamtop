@@ -58,7 +58,7 @@
     @endif
     <span id="room-name"><i class="fad fa-chess-board"></i> {{ __('Tên phòng') }}: {{ $room->name }}</span>
     @if ($isHidden)
-        <span class="badge badge-warning ml-1">{{ __('Cờ úp') }}</span>
+        @include('layouts.partials.coup.coupBadge')
     @endif
     <div id="pvp-turn-banner" class="pvp-turn-banner" role="status" aria-live="polite" data-state="idle">
         <span class="pvp-turn-dot"></span>
