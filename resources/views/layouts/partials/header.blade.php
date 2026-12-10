@@ -11,6 +11,7 @@
         ['app.ranking',       'far fa-star',         'Bảng xếp hạng',   'dashboard'],
         ['search',            'far fa-search',       'Tìm kiếm kỳ thủ', 'dashboard'],
         ['app.history',       'far fa-archive',      'Lịch sử thi đấu', 'dashboard'],
+        ['coup.play',         'fas fa-question',     'Cờ úp',           'dashboard cz-item--coup'],
     ];
 
     // The 8 items above are shown in three labelled groups instead of one flat list.
@@ -18,7 +19,7 @@
     $competeGroups = [
         'Chơi'                => ['room.list', 'tournaments.index', 'app.dashboard'],
         'Cộng đồng'           => ['app.ranking', 'user.list', 'search'],
-        'Luyện tập & lưu trữ' => ['puzzle.list', 'app.history'],
+        'Luyện tập & lưu trữ' => ['puzzle.list', 'coup.play', 'app.history'],
     ];
     $competeByKey = collect($competeMenu)->keyBy(fn (array $item): string => $item[0]);
 
@@ -49,6 +50,7 @@
         'search'            => 'Tìm theo tên kỳ thủ',
         'puzzle.list'       => 'Rèn tính toán mỗi ngày',
         'app.history'       => 'Xem lại các ván đã chơi',
+        'coup.play'         => 'Quân úp bí ẩn, đi là lật',
         'article.index'     => 'Kiến thức & chiến thuật',
         'games.library'     => 'Kỳ phổ các danh thủ',
         'app.vip'           => 'Mở khóa quyền lợi riêng',
@@ -136,7 +138,8 @@
 
         return '<a class="' . ($extraClass ? e($extraClass) . ' ' : '') . 'showPromotion dropdown-item cz-item' . $activeClass($itemUrl) . '" href="' . e($itemUrl) . '">'
             . '<span class="cz-item-ico" aria-hidden="true"><i class="' . e($icon) . '"></i></span>'
-            . '<span class="cz-item-text"><b class="cz-item-label">' . e(__($label)) . '</b>'
+            . '<span class="cz-item-text"><b class="cz-item-label">' . e(__($label))
+            . '</b>'
             . ($hint ? '<small class="cz-item-hint">' . e(__($hint)) . '</small>' : '')
             . '</span></a>';
     };

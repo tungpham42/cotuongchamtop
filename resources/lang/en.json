@@ -1041,5 +1041,8 @@
     "Riêng tư (chỉ ai có link mới xem được)": "Private (only people with the link can view)",
     "Không thể lưu thế cờ, vui lòng thử lại.": "Cannot save puzzle, please try again.",
     "Vui lòng đặt tên cho Thế cờ!": "Please enter a name for the puzzle!",
-    "Đang lưu...": "Saving..."
+    "Đang lưu...": "Saving...",
+    "Mỗi bên 15 quân úp": "Each side has 15 face-down pieces",
+    "Đi là lật": "A move is a flip",
+    "Mỗi ván một thế trận": "Each game has one battle formation"
 }
