@@ -63,6 +63,10 @@ class AppServiceProvider extends ServiceProvider
             URL::forceRootUrl($normalizedRootUrl);
         }
 
+        // Strings of the Cờ úp page live in their own JSON files (lang/coup/{locale}.json)
+        // so the big shared dictionaries don't have to change for it.
+        $this->app['translator']->addJsonPath($this->app->langPath('coup'));
+
         View::composer('*', function ($view) {
             $user = Auth::user();
             $view->with('userPresenter', app(UserPresenter::class));

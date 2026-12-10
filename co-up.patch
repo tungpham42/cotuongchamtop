@@ -1,0 +1,1555 @@
+From 4e3d4600c393de78f07864c99357ecf92a05319f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 01:04:38 +0000
+Subject: [PATCH] =?UTF-8?q?feat:=20add=20C=E1=BB=9D=20=C3=BAp=20(Jieqi=20/?=
+ =?UTF-8?q?=20mysterious=20xiangqi)=20page=20and=20coup.js=20library?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ app/Providers/AppServiceProvider.php   |   4 +
+ app/Providers/RouteServiceProvider.php |   5 +
+ config/locales.php                     |   1 +
+ public/js/coup.js                      | 698 +++++++++++++++++++++++++
+ resources/lang/coup/de.json            |  24 +
+ resources/lang/coup/en.json            |  24 +
+ resources/lang/coup/es.json            |  24 +
+ resources/lang/coup/fr.json            |  24 +
+ resources/lang/coup/ja.json            |  24 +
+ resources/lang/coup/ko.json            |  24 +
+ resources/lang/coup/pt.json            |  24 +
+ resources/lang/coup/ru.json            |  24 +
+ resources/lang/coup/zh.json            |  24 +
+ resources/views/coUp.blade.php         | 439 ++++++++++++++++
+ routes/coup.php                        |  36 ++
+ 15 files changed, 1399 insertions(+)
+ create mode 100644 public/js/coup.js
+ create mode 100644 resources/lang/coup/de.json
+ create mode 100644 resources/lang/coup/en.json
+ create mode 100644 resources/lang/coup/es.json
+ create mode 100644 resources/lang/coup/fr.json
+ create mode 100644 resources/lang/coup/ja.json
+ create mode 100644 resources/lang/coup/ko.json
+ create mode 100644 resources/lang/coup/pt.json
+ create mode 100644 resources/lang/coup/ru.json
+ create mode 100644 resources/lang/coup/zh.json
+ create mode 100644 resources/views/coUp.blade.php
+ create mode 100644 routes/coup.php
+
+diff --git a/app/Providers/AppServiceProvider.php b/app/Providers/AppServiceProvider.php
+index 8ba9a03fd..3167bde2c 100644
+--- a/app/Providers/AppServiceProvider.php
++++ b/app/Providers/AppServiceProvider.php
+@@ -63,6 +63,10 @@ class AppServiceProvider extends ServiceProvider
+             URL::forceRootUrl($normalizedRootUrl);
+         }
+ 
++        // Strings of the Cờ úp page live in their own JSON files (lang/coup/{locale}.json)
++        // so the big shared dictionaries don't have to change for it.
++        $this->app['translator']->addJsonPath($this->app->langPath('coup'));
++
+         View::composer('*', function ($view) {
+             $user = Auth::user();
+             $view->with('userPresenter', app(UserPresenter::class));
+diff --git a/app/Providers/RouteServiceProvider.php b/app/Providers/RouteServiceProvider.php
+index 6bf4316ef..52e06cf9d 100644
+--- a/app/Providers/RouteServiceProvider.php
++++ b/app/Providers/RouteServiceProvider.php
+@@ -46,6 +46,11 @@ class RouteServiceProvider extends ServiceProvider
+             Route::middleware('web')
+                 ->namespace($this->namespace)
+                 ->group(base_path('routes/web.php'));
++
++            // Cờ úp (Jieqi) pages, one per locale.
++            Route::middleware('web')
++                ->namespace($this->namespace)
++                ->group(base_path('routes/coup.php'));
+         });
+     }
+ 
+diff --git a/config/locales.php b/config/locales.php
+index 0cd93fe01..e78187c32 100644
+--- a/config/locales.php
++++ b/config/locales.php
+@@ -169,6 +169,7 @@ return [
+ 
+         // Gameplay Modes
+         'human.play'   => ['vi' => 'choi-mot-minh', 'en' => 'play-alone', 'ja' => 'ichi-nin-de-asobu', 'ko' => 'honja-nolda', 'zh' => 'duchu', 'de' => 'allein-spielen', 'fr' => 'jouer-seul', 'es' => 'jugar-solo', 'ru' => 'igrat-odnomu', 'pt' => 'jogar-sozinho'],
++        'coup.play'    => ['vi' => 'co-up', 'en' => 'en/jieqi', 'ja' => 'ja/jieqi', 'ko' => 'ko/jieqi', 'zh' => 'zh/jieqi', 'de' => 'de/jieqi', 'fr' => 'fr/jieqi', 'es' => 'es/jieqi', 'ru' => 'ru/jieqi', 'pt' => 'pt/jieqi'],
+         'puzzle.setup' => ['vi' => 'co-the', 'en' => 'puzzle', 'ja' => 'pazuru', 'ko' => 'peojeul', 'zh' => 'mi', 'de' => 'puzzlespiel', 'fr' => 'probleme', 'es' => 'problema', 'ru' => 'zadacha', 'pt' => 'quebra-cabeca'],
+         'puzzle.board' => ['vi' => 'co-the/{board}', 'en' => 'puzzle/{board}', 'ja' => 'pazuru/{board}', 'ko' => 'peojeul/{board}', 'zh' => 'mi/{board}', 'de' => 'puzzlespiel/{board}', 'fr' => 'probleme/{board}', 'es' => 'problema/{board}', 'ru' => 'zadacha/{board}', 'pt' => 'quebra-cabeca/{board}'],
+ 
+diff --git a/public/js/coup.js b/public/js/coup.js
+new file mode 100644
+index 000000000..e0fe7a3b3
+--- /dev/null
++++ b/public/js/coup.js
+@@ -0,0 +1,698 @@
++/*!
++ * coup.js — Cờ úp (揭棋, Jieqi / "mysterious xiangqi") for cotuong.top
++ *
++ * Built on the same conventions as xiangqi.js and xiangqiboard.js:
++ *   - squares are "a0".."i9" (files a-i, rank 0 = Red's back rank)
++ *   - piece letters k a b n r c p (lower case = type, colour kept separately)
++ *   - fen() returns a plain xiangqi FEN that Xiangqiboard can render
++ *
++ * Rules implemented
++ *   1. Both generals start face-up on e0 / e9. The other 15 pieces of each side are shuffled
++ *      and placed face-down on the 15 normal starting squares of that side.
++ *   2. A face-down piece moves like the piece that normally starts on its square
++ *      (e.g. the piece on b2 moves like a cannon). It turns face-up the moment it moves,
++ *      and from then on moves as what it really is.
++ *   3. Face-up advisors and elephants are free: advisors may leave the palace and
++ *      elephants may cross the river (the elephant eye rule still applies).
++ *   4. Face-up soldiers follow the normal soldier rule for their colour.
++ *   5. A captured face-down piece is turned over and shown in the capture ledger.
++ *   6. Check, checkmate, "flying generals" and "no legal move = loss" are as in xiangqi.
++ *      120 half-moves without a capture or a reveal is a draw.
++ *
++ * Board rendering: Xiangqiboard only knows the 14 normal piece codes, so fen() shows each
++ * face-down piece as the piece it currently moves like, and CoUp.attachBoard() paints the
++ * back of a piece over those squares (MutationObserver, so it survives every re-render,
++ * theme change and animation done by the board or boardClickInteraction).
++ */
++(function (global) {
++    'use strict';
++
++    var RED = 'r';
++    var BLACK = 'b';
++    var COLS = 'abcdefghi';
++    var START_FEN = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR';
++    var POOL = ['r', 'r', 'n', 'n', 'b', 'b', 'a', 'a', 'c', 'c', 'p', 'p', 'p', 'p', 'p'];
++    var VALUES = { k: 0, r: 9, c: 4.5, n: 4, b: 2, a: 2, p: 1 };
++    var DRAW_HALF_MOVES = 120;
++    var ORTHO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
++    var DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
++    var KNIGHT = [[1, 2, 0, 1], [-1, 2, 0, 1], [1, -2, 0, -1], [-1, -2, 0, -1],
++                  [2, 1, 1, 0], [2, -1, 1, 0], [-2, 1, -1, 0], [-2, -1, -1, 0]];
++
++    // ------------------------------------------------------------------ helpers
++    function idx(file, rank) { return rank * 9 + file; }
++    function fileOf(i) { return i % 9; }
++    function rankOf(i) { return (i - (i % 9)) / 9; }
++    function onBoard(f, r) { return f >= 0 && f < 9 && r >= 0 && r < 10; }
++    function sqName(i) { return COLS.charAt(fileOf(i)) + rankOf(i); }
++    function sqIndex(name) {
++        if (typeof name !== 'string' || !/^[a-i][0-9]$/.test(name)) return -1;
++        return idx(COLS.indexOf(name.charAt(0)), +name.charAt(1));
++    }
++    function swap(c) { return c === RED ? BLACK : RED; }
++    function inPalace(color, f, r) {
++        return f >= 3 && f <= 5 && (color === RED ? r <= 2 : r >= 7);
++    }
++    function crossed(color, r) { return color === RED ? r >= 5 : r <= 4; }
++    function letter(color, type) { return color === RED ? type.toUpperCase() : type; }
++
++    function randomInt(n) {
++        if (global.crypto && global.crypto.getRandomValues) {
++            var buf = new Uint32Array(1);
++            var limit = Math.floor(0x100000000 / n) * n;
++            do { global.crypto.getRandomValues(buf); } while (buf[0] >= limit);
++            return buf[0] % n;
++        }
++        return Math.floor(Math.random() * n);
++    }
++    function shuffle(list) {
++        var a = list.slice();
++        for (var i = a.length - 1; i > 0; i--) {
++            var j = randomInt(i + 1);
++            var t = a[i]; a[i] = a[j]; a[j] = t;
++        }
++        return a;
++    }
++
++    // The role (movement) of each starting square, e.g. SLOT[idx('b',2)] = 'c'.
++    var SLOT = (function () {
++        var slot = new Array(90).fill(null);
++        START_FEN.split('/').forEach(function (row, n) {
++            var rank = 9 - n, f = 0;
++            row.split('').forEach(function (ch) {
++                if (/\d/.test(ch)) { f += +ch; return; }
++                slot[idx(f, rank)] = ch.toLowerCase();
++                f++;
++            });
++        });
++        return slot;
++    })();
++
++    // ------------------------------------------------------------------ engine
++    function CoUp(state) {
++        if (!(this instanceof CoUp)) return new CoUp(state);
++        this.reset();
++        if (state) this.load(state);
++    }
++
++    CoUp.RED = RED;
++    CoUp.BLACK = BLACK;
++    CoUp.VALUES = VALUES;
++    CoUp.SQUARES = (function () { var s = []; for (var i = 0; i < 90; i++) s.push(sqName(i)); return s; })();
++
++    var P = CoUp.prototype;
++
++    /** New game with a fresh random deal. */
++    P.reset = function () {
++        var board = new Array(90).fill(null);
++        var decks = { r: shuffle(POOL), b: shuffle(POOL) };
++        for (var i = 0; i < 90; i++) {
++            if (!SLOT[i]) continue;
++            var color = rankOf(i) <= 4 ? RED : BLACK;
++            if (SLOT[i] === 'k') {
++                board[i] = { color: color, type: 'k', hidden: false };
++            } else {
++                board[i] = { color: color, type: decks[color].pop(), hidden: true };
++            }
++        }
++        this._board = board;
++        this._turn = RED;
++        this._half = 0;
++        this._full = 1;
++        this._captured = { r: [], b: [] };   // pieces LOST by each colour
++        this._history = [];                  // verbose moves
++        this._undo = [];                     // snapshots before each move
++        this._result = null;                 // {winner, reason} once resigned
++        return this;
++    };
++
++    // ---- state (de)serialisation: JSON-friendly, keeps the secret identities
++    P.exportState = function () {
++        return {
++            v: 1,
++            board: this._board.map(function (p) { return p ? letter(p.color, p.type) + (p.hidden ? '?' : '') : ''; }),
++            turn: this._turn,
++            half: this._half,
++            full: this._full,
++            captured: JSON.parse(JSON.stringify(this._captured)),
++            history: JSON.parse(JSON.stringify(this._history)),
++            result: this._result ? Object.assign({}, this._result) : null
++        };
++    };
++
++    P.load = function (state) {
++        if (typeof state === 'string') {
++            try { state = JSON.parse(state); } catch (e) { return false; }
++        }
++        if (!state || !Array.isArray(state.board) || state.board.length !== 90) return false;
++        var board = state.board.map(function (code) {
++            if (!code) return null;
++            var ch = code.charAt(0);
++            return { color: ch === ch.toUpperCase() ? RED : BLACK, type: ch.toLowerCase(), hidden: code.charAt(1) === '?' };
++        });
++        this._board = board;
++        this._turn = state.turn === BLACK ? BLACK : RED;
++        this._half = state.half | 0;
++        this._full = Math.max(1, state.full | 0);
++        this._captured = state.captured || { r: [], b: [] };
++        this._history = state.history || [];
++        this._undo = [];
++        this._result = state.result || null;
++        return true;
++    };
++
++    P._snapshot = function () {
++        return {
++            board: this._board.map(function (p) { return p ? { color: p.color, type: p.type, hidden: p.hidden } : null; }),
++            turn: this._turn, half: this._half, full: this._full,
++            captured: { r: this._captured.r.slice(), b: this._captured.b.slice() },
++            result: this._result
++        };
++    };
++
++    // ---- queries
++    P.turn = function () { return this._turn; };
++
++    /** Movement role of the piece on index i ('c' for a face-down piece on b2, ...). */
++    P._role = function (i) {
++        var p = this._board[i];
++        if (!p) return null;
++        return p.hidden ? SLOT[i] : p.type;
++    };
++
++    /** Public view of a square: {color, hidden, role, type?}. type is only given face-up. */
++    P.get = function (square) {
++        var i = sqIndex(square);
++        var p = i < 0 ? null : this._board[i];
++        if (!p) return null;
++        var out = { color: p.color, hidden: p.hidden, role: this._role(i) };
++        if (!p.hidden) out.type = p.type;
++        return out;
++    };
++
++    P.isHidden = function (square) {
++        var i = sqIndex(square);
++        return i >= 0 && !!this._board[i] && this._board[i].hidden;
++    };
++
++    P.hiddenSquares = function (color) {
++        var out = [];
++        for (var i = 0; i < 90; i++) {
++            var p = this._board[i];
++            if (p && p.hidden && (!color || p.color === color)) out.push(sqName(i));
++        }
++        return out;
++    };
++
++    /**
++     * Identities still face-down for a colour, as counts {r:2, n:1, ...}.
++     * Public knowledge: it is the starting set minus everything already turned over.
++     */
++    P.unknownPool = function (color) {
++        var counts = {};
++        POOL.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; });
++        this._board.forEach(function (p) {
++            if (p && p.color === color && !p.hidden && p.type !== 'k') counts[p.type]--;
++        });
++        this._captured[color].forEach(function (c) { counts[c.type]--; });
++        // pieces captured while hidden were revealed by the capture: already subtracted above
++        Object.keys(counts).forEach(function (t) { if (counts[t] <= 0) delete counts[t]; });
++        return counts;
++    };
++
++    /** Expected value of a face-down piece of `color`, from the public pool. */
++    P.expectedHiddenValue = function (color) {
++        var pool = this.unknownPool(color), sum = 0, n = 0;
++        Object.keys(pool).forEach(function (t) { sum += VALUES[t] * pool[t]; n += pool[t]; });
++        return n ? sum / n : 0;
++    };
++
++    /** Pieces lost by `color`, in capture order: [{type, wasHidden, square}] */
++    P.captured = function (color) {
++        return color ? this._captured[color].slice() : { r: this._captured.r.slice(), b: this._captured.b.slice() };
++    };
++
++    /** Xiangqiboard-compatible position object (face-down pieces shown by their role). */
++    P.position = function () {
++        var pos = {};
++        for (var i = 0; i < 90; i++) {
++            var p = this._board[i];
++            if (p) pos[sqName(i)] = p.color + this._role(i).toUpperCase();
++        }
++        return pos;
++    };
++
++    /** Plain xiangqi FEN of the visible board (face-down pieces shown by their role). */
++    P.fen = function () {
++        var rows = [];
++        for (var r = 9; r >= 0; r--) {
++            var row = '', empty = 0;
++            for (var f = 0; f < 9; f++) {
++                var i = idx(f, r), p = this._board[i];
++                if (!p) { empty++; continue; }
++                if (empty) { row += empty; empty = 0; }
++                row += letter(p.color, this._role(i));
++            }
++            if (empty) row += empty;
++            rows.push(row);
++        }
++        return rows.join('/') + ' ' + this._turn + ' - - ' + this._half + ' ' + this._full;
++    };
++
++    /** FEN with face-down pieces written as X / x (identities not included). */
++    P.publicFen = function () {
++        var fen = this.fen().split(' ');
++        var b = this._board, k = 0;
++        var placement = fen[0].replace(/[a-zA-Z]/g, function (ch) {
++            // walk the board in FEN order to find the matching square
++            while (true) {
++                var n = k++, r = 9 - Math.floor(n / 9), f = n % 9, p = b[idx(f, r)];
++                if (p) return p.hidden ? (p.color === RED ? 'X' : 'x') : ch;
++            }
++        });
++        fen[0] = placement;
++        return fen.join(' ');
++    };
++
++    // ---- move generation
++    P._pseudo = function (from, out) {
++        var b = this._board, p = b[from];
++        var color = p.color, role = this._role(from);
++        var f0 = fileOf(from), r0 = rankOf(from), fwd = color === RED ? 1 : -1;
++        function add(to) {
++            var q = b[to];
++            if (!q || q.color !== color) out.push([from, to]);
++        }
++        var d, f, r, i, k;
++        switch (role) {
++            case 'k':
++                for (d = 0; d < 4; d++) {
++                    f = f0 + ORTHO[d][0]; r = r0 + ORTHO[d][1];
++                    if (inPalace(color, f, r)) add(idx(f, r));
++                }
++                break;
++            case 'a':
++                for (d = 0; d < 4; d++) {
++                    f = f0 + DIAG[d][0]; r = r0 + DIAG[d][1];
++                    if (!onBoard(f, r)) continue;
++                    if (p.hidden && !inPalace(color, f, r)) continue;
++                    add(idx(f, r));
++                }
++                break;
++            case 'b':
++                for (d = 0; d < 4; d++) {
++                    f = f0 + 2 * DIAG[d][0]; r = r0 + 2 * DIAG[d][1];
++                    if (!onBoard(f, r)) continue;
++                    if (p.hidden && crossed(color, r)) continue;
++                    if (b[idx(f0 + DIAG[d][0], r0 + DIAG[d][1])]) continue; // elephant eye
++                    add(idx(f, r));
++                }
++                break;
++            case 'n':
++                for (d = 0; d < 8; d++) {
++                    var m = KNIGHT[d];
++                    f = f0 + m[0]; r = r0 + m[1];
++                    if (!onBoard(f, r)) continue;
++                    if (b[idx(f0 + m[2], r0 + m[3])]) continue; // horse leg
++                    add(idx(f, r));
++                }
++                break;
++            case 'r':
++                for (d = 0; d < 4; d++) {
++                    for (k = 1; ; k++) {
++                        f = f0 + ORTHO[d][0] * k; r = r0 + ORTHO[d][1] * k;
++                        if (!onBoard(f, r)) break;
++                        i = idx(f, r);
++                        add(i);
++                        if (b[i]) break;
++                    }
++                }
++                break;
++            case 'c':
++                for (d = 0; d < 4; d++) {
++                    var screen = false;
++                    for (k = 1; ; k++) {
++                        f = f0 + ORTHO[d][0] * k; r = r0 + ORTHO[d][1] * k;
++                        if (!onBoard(f, r)) break;
++                        i = idx(f, r);
++                        if (!screen) {
++                            if (!b[i]) add(i); else screen = true;
++                        } else if (b[i]) {
++                            if (b[i].color !== color) out.push([from, i]);
++                            break;
++                        }
++                    }
++                }
++                break;
++            case 'p':
++                if (onBoard(f0, r0 + fwd)) add(idx(f0, r0 + fwd));
++                if (crossed(color, r0)) {
++                    if (onBoard(f0 - 1, r0)) add(idx(f0 - 1, r0));
++                    if (onBoard(f0 + 1, r0)) add(idx(f0 + 1, r0));
++                }
++                break;
++        }
++        return out;
++    };
++
++    P._kingIndex = function (color) {
++        for (var i = 0; i < 90; i++) {
++            var p = this._board[i];
++            if (p && p.color === color && p.type === 'k') return i;
++        }
++        return -1;
++    };
++
++    /** Squares (indices) of `byColor` pieces that attack index `target`. */
++    P._attackers = function (target, byColor) {
++        var out = [], moves = [];
++        for (var i = 0; i < 90; i++) {
++            var p = this._board[i];
++            if (!p || p.color !== byColor) continue;
++            moves.length = 0;
++            this._pseudo(i, moves);
++            for (var m = 0; m < moves.length; m++) {
++                if (moves[m][1] === target) { out.push(i); break; }
++            }
++        }
++        return out;
++    };
++
++    P._isAttacked = function (target, byColor) {
++        var moves = [];
++        for (var i = 0; i < 90; i++) {
++            var p = this._board[i];
++            if (!p || p.color !== byColor) continue;
++            moves.length = 0;
++            this._pseudo(i, moves);
++            for (var m = 0; m < moves.length; m++) if (moves[m][1] === target) return true;
++        }
++        return false;
++    };
++
++    P._generalsFace = function () {
++        var rk = this._kingIndex(RED), bk = this._kingIndex(BLACK);
++        if (rk < 0 || bk < 0 || fileOf(rk) !== fileOf(bk)) return false;
++        for (var i = rk + 9; i < bk; i += 9) if (this._board[i]) return false;
++        return true;
++    };
++
++    P._kingSafe = function (color) {
++        var k = this._kingIndex(color);
++        if (k < 0) return false;
++        return !this._generalsFace() && !this._isAttacked(k, swap(color));
++    };
++
++    // Legality never depends on what a face-down piece really is (only on occupancy),
++    // so testing a move here does not leak hidden information.
++    P._legal = function (color) {
++        var out = [], pseudo = [], b = this._board;
++        for (var i = 0; i < 90; i++) {
++            var p = b[i];
++            if (!p || p.color !== color) continue;
++            pseudo.length = 0;
++            this._pseudo(i, pseudo);
++            for (var m = 0; m < pseudo.length; m++) {
++                var from = pseudo[m][0], to = pseudo[m][1];
++                var cap = b[to];
++                b[to] = p; b[from] = null;
++                var ok = this._kingSafe(color);
++                b[from] = p; b[to] = cap;
++                if (ok) out.push([from, to]);
++            }
++        }
++        return out;
++    };
++
++    P._describe = function (from, to) {
++        var p = this._board[from], q = this._board[to];
++        var flags = (q ? 'c' : 'n') + (p.hidden ? 'u' : '');
++        return {
++            color: p.color,
++            from: sqName(from),
++            to: sqName(to),
++            piece: this._role(from),      // what it moves like (true type is learnt on the move)
++            hidden: p.hidden,
++            captured: q ? (q.hidden ? undefined : q.type) : undefined,
++            capturedHidden: q ? q.hidden : false,
++            flags: flags
++        };
++    };
++
++    /**
++     * moves()                       -> ['b2-e2', ...]
++     * moves({verbose:true})         -> [{from, to, piece, flags, ...}]
++     * moves({square:'b2', ...})     -> only moves of that piece
++     */
++    P.moves = function (options) {
++        options = options || {};
++        if (this.game_over()) return [];
++        var list = this._legal(this._turn);
++        if (options.square) {
++            var s = sqIndex(options.square);
++            list = list.filter(function (m) { return m[0] === s; });
++        }
++        var self = this;
++        return list.map(function (m) {
++            return options.verbose ? self._describe(m[0], m[1]) : sqName(m[0]) + '-' + sqName(m[1]);
++        });
++    };
++
++    /** Plays a move ({from,to}, 'b2-e2' or 'b2e2'). Returns the verbose move or null. */
++    P.move = function (mv) {
++        if (typeof mv === 'string') {
++            var m = mv.replace(/[^a-i0-9]/g, '');
++            mv = { from: m.slice(0, 2), to: m.slice(2, 4) };
++        }
++        if (!mv || this.game_over()) return null;
++        var from = sqIndex(mv.from), to = sqIndex(mv.to);
++        var legal = this._legal(this._turn).some(function (x) { return x[0] === from && x[1] === to; });
++        if (!legal) return null;
++
++        var b = this._board, p = b[from], q = b[to];
++        var record = this._describe(from, to);
++        this._undo.push(this._snapshot());
++
++        if (q) {
++            this._captured[q.color].push({ type: q.type, wasHidden: q.hidden, square: record.to });
++            record.captured = q.type;                 // a captured face-down piece is turned over
++        }
++        if (p.hidden) {
++            p.hidden = false;
++            record.revealed = p.type;
++        }
++        record.piece = p.type;
++        b[to] = p; b[from] = null;
++
++        this._half = (q || record.revealed) ? 0 : this._half + 1;
++        if (this._turn === BLACK) this._full++;
++        this._turn = swap(this._turn);
++        record.check = this.in_check();
++        this._history.push(record);
++        return Object.assign({}, record);
++    };
++
++    P.undo = function () {
++        var snap = this._undo.pop();
++        if (!snap) return null;
++        var last = this._history.pop();
++        this._board = snap.board;
++        this._turn = snap.turn;
++        this._half = snap.half;
++        this._full = snap.full;
++        this._captured = snap.captured;
++        this._result = snap.result;
++        return last || null;
++    };
++
++    P.canUndo = function () { return this._undo.length > 0; };
++
++    P.history = function (options) {
++        var h = this._history;
++        if (options && options.verbose) return h.map(function (m) { return Object.assign({}, m); });
++        return h.map(function (m) { return m.from + '-' + m.to; });
++    };
++
++    P.in_check = function () {
++        var k = this._kingIndex(this._turn);
++        return k >= 0 && this._isAttacked(k, swap(this._turn));
++    };
++    P._noMoves = function () { return this._legal(this._turn).length === 0; };
++    P.in_checkmate = function () { return !this._result && this.in_check() && this._noMoves(); };
++    // In xiangqi a player with no legal move (but not in check) also loses.
++    P.in_stalemate = function () { return !this._result && !this.in_check() && this._noMoves(); };
++    P.in_draw = function () { return !this._result && this._half >= DRAW_HALF_MOVES; };
++
++    P.resign = function (color) {
++        if (this.game_over()) return false;
++        this._undo.push(this._snapshot());
++        this._history.push({ color: color || this._turn, resign: true, from: null, to: null, flags: 'x' });
++        this._result = { winner: swap(color || this._turn), reason: 'resign' };
++        return true;
++    };
++
++    P.game_over = function () {
++        return !!this._result || this._half >= DRAW_HALF_MOVES || this._noMoves();
++    };
++
++    /** {winner: 'r'|'b'|null, reason: 'checkmate'|'stalemate'|'draw'|'resign'} or null. */
++    P.result = function () {
++        if (this._result) return Object.assign({}, this._result);
++        if (this._half >= DRAW_HALF_MOVES) return { winner: null, reason: 'draw' };
++        if (this._noMoves()) {
++            return { winner: swap(this._turn), reason: this.in_check() ? 'checkmate' : 'stalemate' };
++        }
++        return null;
++    };
++
++    // ------------------------------------------------------------------ bot
++    /**
++     * A light, honest bot: it never looks at face-down identities. Hidden pieces are
++     * valued at the average of their side's public unknown pool.
++     * level 1 = casual (noisy), 2 = careful.
++     */
++    CoUp.bestMove = function (game, level) {
++        level = level || 2;
++        var color = game._turn, opp = swap(color), b = game._board;
++        var legal = game._legal(color);
++        if (!legal.length) return null;
++        var hiddenValue = { r: game.expectedHiddenValue(RED), b: game.expectedHiddenValue(BLACK) };
++        function value(i) {
++            var p = b[i];
++            if (!p) return 0;
++            return p.hidden ? hiddenValue[p.color] : (p.type === 'k' ? 50 : VALUES[p.type]);
++        }
++        function cheapest(list) {
++            var min = Infinity;
++            list.forEach(function (i) { min = Math.min(min, value(i)); });
++            return min;
++        }
++        var best = null, bestScore = -Infinity;
++        legal.forEach(function (m) {
++            var from = m[0], to = m[1], p = b[from], q = b[to];
++            var mover = value(from), gain = q ? value(to) : 0;
++            // Risk where the piece stands now
++            var attackedNow = game._attackers(from, opp);
++            var riskNow = 0;
++            if (attackedNow.length) {
++                riskNow = game._attackers(from, color).length ? Math.max(0, mover - cheapest(attackedNow)) : mover;
++            }
++            // Make the move without revealing (identity unknown to the bot)
++            b[to] = p; b[from] = null;
++            var attackers = game._attackers(to, opp);
++            var risk = 0;
++            if (attackers.length) {
++                var defended = game._attackers(to, color).length > 0;
++                risk = defended ? Math.max(0, mover - cheapest(attackers)) : mover;
++            }
++            var bonus = 0;
++            if (!p.hidden) {
++                // only face-up movers: what they threaten is public knowledge
++                var ok = game._kingIndex(opp);
++                if (ok >= 0 && game._isAttacked(ok, color)) {
++                    bonus += 0.6;
++                    if (game._legal(opp).length === 0) bonus += 1000;
++                }
++            } else {
++                bonus += 0.35; // turning pieces over develops the game
++            }
++            b[from] = p; b[to] = q;
++            var score = gain - risk + riskNow * 0.9 + bonus;
++            score += (Math.random() - 0.5) * (level >= 2 ? 0.3 : 1.6);
++            if (score > bestScore) { bestScore = score; best = m; }
++        });
++        return { from: sqName(best[0]), to: sqName(best[1]) };
++    };
++
++    // ------------------------------------------------------------------ board mask
++    var BACK_CACHE = {};
++    /** Back of a face-down piece, as an SVG data URI. color = 'r' | 'b'. */
++    CoUp.backImage = function (color) {
++        if (BACK_CACHE[color]) return BACK_CACHE[color];
++        var ink = color === RED ? '#b3261e' : '#1d2b2a';
++        var svg =
++            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
++            '<defs>' +
++            '<radialGradient id="w" cx="38%" cy="32%" r="75%">' +
++            '<stop offset="0" stop-color="#f3d9a4"/><stop offset=".55" stop-color="#d6a865"/><stop offset="1" stop-color="#9c6b32"/>' +
++            '</radialGradient>' +
++            '<pattern id="g" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">' +
++            '<rect width="6" height="6" fill="none"/><path d="M0 3h6" stroke="#7a4f1d" stroke-opacity=".13" stroke-width="1.2"/>' +
++            '</pattern>' +
++            '</defs>' +
++            '<circle cx="50" cy="52" r="46" fill="#5b3a17" fill-opacity=".45"/>' +
++            '<circle cx="50" cy="50" r="46" fill="url(#w)"/>' +
++            '<circle cx="50" cy="50" r="46" fill="url(#g)"/>' +
++            '<circle cx="50" cy="50" r="40.5" fill="none" stroke="' + ink + '" stroke-width="3.2"/>' +
++            '<circle cx="50" cy="50" r="35" fill="none" stroke="' + ink + '" stroke-width="1" stroke-dasharray="2.2 3.1"/>' +
++            '<text x="50" y="66" text-anchor="middle" font-family="Georgia, \'Times New Roman\', serif" font-size="46" font-weight="700" fill="' + ink + '">?</text>' +
++            '</svg>';
++        BACK_CACHE[color] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
++        return BACK_CACHE[color];
++    };
++
++    /**
++     * Keeps face-down pieces painted as backs on a Xiangqiboard.
++     * options: { element: 'ban-co' | HTMLElement, pieceUrl: fn(code) -> src }
++     * Returns { refresh(), flip(square), destroy() }.
++     */
++    CoUp.attachBoard = function (board, game, options) {
++        options = options || {};
++        var el = typeof options.element === 'string' || !options.element
++            ? document.getElementById(options.element || 'ban-co')
++            : options.element;
++        var pieceUrl = options.pieceUrl || function (code) {
++            var base = (document.getElementById('piecesUrl') || {}).value || '';
++            var theme = (document.getElementById('piecesTheme') || {}).value || 'co';
++            return base + '/img/xiangqipieces/' + theme + '/' + code + '.svg';
++        };
++        var busy = false;
++
++        function paint() {
++            if (busy || !el) return;
++            busy = true;
++            el.querySelectorAll('img[data-piece]').forEach(function (img) {
++                var cell = img.closest('[data-square]');
++                if (!cell || !el.contains(cell)) return;
++                var square = cell.getAttribute('data-square');
++                var info = game.get(square);
++                if (info && info.hidden) {
++                    var src = CoUp.backImage(info.color);
++                    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
++                    if (img.dataset.coupMasked !== info.color) {
++                        img.dataset.coupMasked = info.color;
++                        img.classList.add('coup-hidden');
++                        img.setAttribute('alt', '?');
++                    }
++                } else if (img.dataset.coupMasked) {
++                    delete img.dataset.coupMasked;
++                    img.classList.remove('coup-hidden');
++                    img.setAttribute('alt', img.dataset.piece);
++                    img.setAttribute('src', pieceUrl(img.dataset.piece));
++                }
++            });
++            busy = false;
++        }
++
++        var observer = new MutationObserver(paint);
++        if (el) observer.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
++        paint();
++
++        return {
++            refresh: paint,
++            flip: function (square) {
++                paint();
++                var img = el && el.querySelector('.square-' + square + ' img');
++                if (!img) return;
++                img.classList.remove('coup-flip');
++                void img.offsetWidth; // restart the animation
++                img.classList.add('coup-flip');
++                setTimeout(function () { img.classList.remove('coup-flip'); }, 700);
++            },
++            destroy: function () { observer.disconnect(); }
++        };
++    };
++
++    if (typeof module !== 'undefined' && module.exports) module.exports = CoUp;
++    global.CoUp = CoUp;
++})(typeof window !== 'undefined' ? window : globalThis);
+diff --git a/resources/lang/coup/de.json b/resources/lang/coup/de.json
+new file mode 100644
+index 000000000..18da82e25
+--- /dev/null
++++ b/resources/lang/coup/de.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "Jieqi (verdecktes Xiangqi)",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "Alle Steine außer den Generälen liegen verdeckt und gemischt. Wer einen Stein zieht, deckt ihn auf.",
++    "Đấu với máy": "Gegen den Computer",
++    "Hai người": "Zwei Spieler",
++    "Quân còn úp": "Noch verdeckt",
++    "Quân bị ăn": "Geschlagen",
++    "Chưa có": "Noch keine",
++    "Ván mới": "Neue Partie",
++    "Luật Cờ úp": "Jieqi-Regeln",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "Beide Generäle stehen offen im Palast. Die übrigen 15 Steine jeder Seite werden gemischt und verdeckt auf die 15 üblichen Startfelder gelegt.",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "Ein verdeckter Stein zieht wie der Stein, der normalerweise auf seinem Feld beginnt: auf einem Kanonenfeld wie eine Kanone, auf einem Pferdefeld wie ein Pferd.",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "Ein Stein wird bei seinem ersten Zug aufgedeckt und zieht danach als das, was er wirklich ist.",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "Aufgedeckte Berater und Elefanten dürfen den Palast verlassen und den Fluss überqueren; das Elefantenauge kann weiterhin blockiert werden.",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "Ein verdeckt geschlagener Stein wird aufgedeckt und in der Liste der geschlagenen Steine gezeigt.",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "Wer mattgesetzt wird oder keinen legalen Zug hat, verliert. 60 Züge in Folge ohne Schlagen und ohne Aufdecken sind remis.",
++    "hết nước đi": "hat keinen legalen Zug",
++    "đã bỏ cuộc": "hat aufgegeben",
++    "thắng": "gewinnt",
++    "Hòa: 60 nước không ăn quân, không lật quân": "Remis: 60 Züge ohne Schlagen oder Aufdecken",
++    "lật ra": "deckt auf:",
++    "bị ăn khi còn úp": "verdeckt geschlagen",
++    "Máy đang nghĩ…": "Der Computer denkt nach…"
++}
+\ No newline at end of file
+diff --git a/resources/lang/coup/en.json b/resources/lang/coup/en.json
+new file mode 100644
+index 000000000..d46b7c5c2
+--- /dev/null
++++ b/resources/lang/coup/en.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "Jieqi (hidden xiangqi)",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "Every piece except the generals starts face-down and shuffled. Move a piece to turn it over.",
++    "Đấu với máy": "Play the computer",
++    "Hai người": "Two players",
++    "Quân còn úp": "Still face-down",
++    "Quân bị ăn": "Captured",
++    "Chưa có": "None yet",
++    "Ván mới": "New game",
++    "Luật Cờ úp": "Jieqi rules",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "Both generals start face-up in their palaces. Each side’s other 15 pieces are shuffled and placed face-down on the 15 usual starting squares.",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "A face-down piece moves like the piece that normally starts on its square: on a cannon square it moves like a cannon, on a horse square like a horse.",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "A piece turns face-up on its first move and from then on moves as what it really is.",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "Face-up advisors and elephants may leave the palace and cross the river; the elephant can still be blocked at its eye.",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "A face-down piece that is captured is turned over and shown in the captured list.",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "Being checkmated or having no legal move loses. 60 moves in a row with no capture and no reveal is a draw.",
++    "hết nước đi": "has no legal move",
++    "đã bỏ cuộc": "resigned",
++    "thắng": "wins",
++    "Hòa: 60 nước không ăn quân, không lật quân": "Draw: 60 moves without a capture or a reveal",
++    "lật ra": "turns over",
++    "bị ăn khi còn úp": "captured face-down",
++    "Máy đang nghĩ…": "The computer is thinking…"
++}
+\ No newline at end of file
+diff --git a/resources/lang/coup/es.json b/resources/lang/coup/es.json
+new file mode 100644
+index 000000000..6894512da
+--- /dev/null
++++ b/resources/lang/coup/es.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "Jieqi (xiangqi oculto)",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "Todas las piezas salvo los generales empiezan boca abajo y mezcladas. Al mover una pieza, se descubre.",
++    "Đấu với máy": "Contra la computadora",
++    "Hai người": "Dos jugadores",
++    "Quân còn úp": "Aún boca abajo",
++    "Quân bị ăn": "Capturadas",
++    "Chưa có": "Ninguna todavía",
++    "Ván mới": "Nueva partida",
++    "Luật Cờ úp": "Reglas del Jieqi",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "Ambos generales empiezan boca arriba en su palacio. Las otras 15 piezas de cada bando se mezclan y se colocan boca abajo en las 15 casillas iniciales de siempre.",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "Una pieza boca abajo se mueve como la pieza que normalmente empieza en su casilla: en la casilla del cañón como un cañón, en la del caballo como un caballo.",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "Una pieza se descubre en su primer movimiento y desde entonces se mueve según lo que realmente es.",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "Los consejeros y elefantes descubiertos pueden salir del palacio y cruzar el río; el ojo del elefante aún puede bloquearse.",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "Una pieza boca abajo que es capturada se descubre y aparece en la lista de capturas.",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "Recibir jaque mate o no tener movimientos legales es derrota. 60 movimientos seguidos sin capturas ni piezas descubiertas son tablas.",
++    "hết nước đi": "no tiene movimientos legales",
++    "đã bỏ cuộc": "se rindió",
++    "thắng": "gana",
++    "Hòa: 60 nước không ăn quân, không lật quân": "Tablas: 60 movimientos sin capturas ni piezas descubiertas",
++    "lật ra": "descubre:",
++    "bị ăn khi còn úp": "capturada boca abajo",
++    "Máy đang nghĩ…": "La computadora está pensando…"
++}
+\ No newline at end of file
+diff --git a/resources/lang/coup/fr.json b/resources/lang/coup/fr.json
+new file mode 100644
+index 000000000..4016f66b2
+--- /dev/null
++++ b/resources/lang/coup/fr.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "Jieqi (xiangqi caché)",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "Toutes les pièces sauf les généraux commencent face cachée et mélangées. Jouer une pièce la retourne.",
++    "Đấu với máy": "Contre l’ordinateur",
++    "Hai người": "Deux joueurs",
++    "Quân còn úp": "Encore cachées",
++    "Quân bị ăn": "Prises",
++    "Chưa có": "Aucune pour l’instant",
++    "Ván mới": "Nouvelle partie",
++    "Luật Cờ úp": "Règles du Jieqi",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "Les deux généraux commencent face visible dans leur palais. Les 15 autres pièces de chaque camp sont mélangées et posées face cachée sur les 15 cases de départ habituelles.",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "Une pièce cachée se déplace comme la pièce qui commence normalement sur sa case : sur une case de canon comme un canon, sur une case de cheval comme un cheval.",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "Une pièce se retourne à son premier coup et se déplace ensuite selon sa vraie nature.",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "Les conseillers et éléphants retournés peuvent quitter le palais et traverser la rivière ; l’œil de l’éléphant peut toujours être bloqué.",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "Une pièce cachée capturée est retournée et affichée dans la liste des prises.",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "Être maté ou n’avoir aucun coup légal fait perdre. 60 coups d’affilée sans prise ni retournement donnent la nulle.",
++    "hết nước đi": "n’a plus de coup légal",
++    "đã bỏ cuộc": "a abandonné",
++    "thắng": "gagne",
++    "Hòa: 60 nước không ăn quân, không lật quân": "Nulle : 60 coups sans prise ni retournement",
++    "lật ra": "retourne :",
++    "bị ăn khi còn úp": "prise face cachée",
++    "Máy đang nghĩ…": "L’ordinateur réfléchit…"
++}
+\ No newline at end of file
+diff --git a/resources/lang/coup/ja.json b/resources/lang/coup/ja.json
+new file mode 100644
+index 000000000..bf74b6d75
+--- /dev/null
++++ b/resources/lang/coup/ja.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "揭棋（ジエチー）",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "将・帥以外の駒はすべて裏向きでシャッフルされます。動かした駒が表になります。",
++    "Đấu với máy": "コンピューターと対局",
++    "Hai người": "二人で対局",
++    "Quân còn úp": "裏向きの駒",
++    "Quân bị ăn": "取られた駒",
++    "Chưa có": "まだありません",
++    "Ván mới": "新しい対局",
++    "Luật Cờ úp": "揭棋のルール",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "両軍の将・帥は表向きで九宮に置きます。残り15枚の駒はシャッフルし、通常の15か所の初期位置に裏向きで置きます。",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "裏向きの駒は、その位置に本来置かれる駒の動きをします。砲の位置なら砲、馬の位置なら馬の動きです。",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "駒は最初に動いた時点で表になり、以後は本当の駒として動きます。",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "表になった士と象は九宮を出たり河を越えたりできます。象の目が塞がれると動けないのは同じです。",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "取られた裏向きの駒は表にして、取られた駒の一覧に表示されます。",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "詰みまたは合法手がなくなると負けです。駒取りも駒の公開もない60手が続くと引き分けです。",
++    "hết nước đi": "は指す手がありません",
++    "đã bỏ cuộc": "は投了しました",
++    "thắng": "の勝ち",
++    "Hòa: 60 nước không ăn quân, không lật quân": "引き分け：60手の間、駒取りも駒の公開もありません",
++    "lật ra": "が表にした駒：",
++    "bị ăn khi còn úp": "裏向きのまま取られた",
++    "Máy đang nghĩ…": "コンピューターが考えています…"
++}
+\ No newline at end of file
+diff --git a/resources/lang/coup/ko.json b/resources/lang/coup/ko.json
+new file mode 100644
+index 000000000..c81a18853
+--- /dev/null
++++ b/resources/lang/coup/ko.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "숨은 장기 (Jieqi)",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "장(將)을 제외한 모든 기물은 뒤집혀 무작위로 섞입니다. 기물을 움직이면 앞면이 드러납니다.",
++    "Đấu với máy": "컴퓨터와 대국",
++    "Hai người": "2인 대국",
++    "Quân còn úp": "뒤집힌 기물",
++    "Quân bị ăn": "잡힌 기물",
++    "Chưa có": "아직 없음",
++    "Ván mới": "새 대국",
++    "Luật Cờ úp": "숨은 장기 규칙",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "양쪽 장은 앞면이 보이게 궁에 놓습니다. 나머지 15개 기물은 섞어서 원래 15개 시작 위치에 뒤집어 놓습니다.",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "뒤집힌 기물은 그 자리에 원래 놓이는 기물처럼 움직입니다. 포 자리에 있으면 포처럼, 마 자리에 있으면 마처럼 움직입니다.",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "기물은 처음 움직이는 순간 앞면이 드러나며, 그 뒤로는 실제 기물대로 움직입니다.",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "앞면이 드러난 사와 상은 궁을 벗어나고 강을 건널 수 있습니다. 상의 눈이 막히면 움직일 수 없는 것은 같습니다.",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "뒤집힌 채로 잡힌 기물은 앞면을 공개하고 잡힌 기물 목록에 표시됩니다.",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "외통수에 걸리거나 둘 수 있는 수가 없으면 패배입니다. 60수 연속으로 잡거나 뒤집지 않으면 무승부입니다.",
++    "hết nước đi": "둘 수 있는 수가 없습니다",
++    "đã bỏ cuộc": "기권했습니다",
++    "thắng": "승리",
++    "Hòa: 60 nước không ăn quân, không lật quân": "무승부: 60수 동안 잡거나 뒤집은 기물이 없습니다",
++    "lật ra": "공개한 기물:",
++    "bị ăn khi còn úp": "뒤집힌 채로 잡힘",
++    "Máy đang nghĩ…": "컴퓨터가 생각 중…"
++}
+\ No newline at end of file
+diff --git a/resources/lang/coup/pt.json b/resources/lang/coup/pt.json
+new file mode 100644
+index 000000000..63b9eee54
+--- /dev/null
++++ b/resources/lang/coup/pt.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "Jieqi (xiangqi oculto)",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "Todas as peças, exceto os generais, começam viradas para baixo e embaralhadas. Mover uma peça a revela.",
++    "Đấu với máy": "Contra o computador",
++    "Hai người": "Dois jogadores",
++    "Quân còn úp": "Ainda viradas",
++    "Quân bị ăn": "Capturadas",
++    "Chưa có": "Nenhuma ainda",
++    "Ván mới": "Nova partida",
++    "Luật Cờ úp": "Regras do Jieqi",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "Os dois generais começam virados para cima no palácio. As outras 15 peças de cada lado são embaralhadas e colocadas viradas para baixo nas 15 casas iniciais de sempre.",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "Uma peça virada se move como a peça que normalmente começa na sua casa: na casa do canhão como canhão, na casa do cavalo como cavalo.",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "A peça é revelada no seu primeiro movimento e daí em diante se move conforme o que realmente é.",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "Conselheiros e elefantes revelados podem sair do palácio e atravessar o rio; o olho do elefante ainda pode ser bloqueado.",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "Uma peça virada que é capturada é revelada e aparece na lista de capturadas.",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "Levar xeque-mate ou ficar sem lance legal é derrota. 60 lances seguidos sem captura nem revelação são empate.",
++    "hết nước đi": "não tem lance legal",
++    "đã bỏ cuộc": "desistiu",
++    "thắng": "vence",
++    "Hòa: 60 nước không ăn quân, không lật quân": "Empate: 60 lances sem captura nem revelação",
++    "lật ra": "revela:",
++    "bị ăn khi còn úp": "capturada virada",
++    "Máy đang nghĩ…": "O computador está pensando…"
++}
+\ No newline at end of file
+diff --git a/resources/lang/coup/ru.json b/resources/lang/coup/ru.json
+new file mode 100644
+index 000000000..78e72c0a3
+--- /dev/null
++++ b/resources/lang/coup/ru.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "Цзеци (скрытая сянци)",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "Все фигуры, кроме генералов, лежат рубашкой вверх и перемешаны. Сходили фигурой — она открылась.",
++    "Đấu với máy": "Против компьютера",
++    "Hai người": "Два игрока",
++    "Quân còn úp": "Ещё закрыты",
++    "Quân bị ăn": "Взятые",
++    "Chưa có": "Пока нет",
++    "Ván mới": "Новая партия",
++    "Luật Cờ úp": "Правила цзеци",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "Генералы обеих сторон стоят открыто во дворце. Остальные 15 фигур каждой стороны перемешиваются и кладутся рубашкой вверх на 15 обычных начальных полей.",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "Закрытая фигура ходит как фигура, которая обычно стоит на этом поле: на поле пушки — как пушка, на поле коня — как конь.",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "Фигура открывается при первом ходе и дальше ходит как та, кем является на самом деле.",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "Открытые советники и слоны могут покидать дворец и переходить реку; «глаз» слона по-прежнему можно перекрыть.",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "Взятая закрытая фигура открывается и показывается в списке взятых.",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "Мат или отсутствие допустимых ходов — поражение. 60 ходов подряд без взятий и открытий — ничья.",
++    "hết nước đi": "не имеет допустимых ходов",
++    "đã bỏ cuộc": "сдался",
++    "thắng": "побеждает",
++    "Hòa: 60 nước không ăn quân, không lật quân": "Ничья: 60 ходов без взятий и открытий",
++    "lật ra": "открывает:",
++    "bị ăn khi còn úp": "взята закрытой",
++    "Máy đang nghĩ…": "Компьютер думает…"
++}
+\ No newline at end of file
+diff --git a/resources/lang/coup/zh.json b/resources/lang/coup/zh.json
+new file mode 100644
+index 000000000..f303fb696
+--- /dev/null
++++ b/resources/lang/coup/zh.json
+@@ -0,0 +1,24 @@
++{
++    "Cờ úp": "揭棋",
++    "Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.": "除将帅外，所有棋子都背面朝上并随机打乱。走动哪颗棋子，就翻开哪颗。",
++    "Đấu với máy": "人机对战",
++    "Hai người": "双人对战",
++    "Quân còn úp": "未翻开的棋子",
++    "Quân bị ăn": "被吃的棋子",
++    "Chưa có": "暂无",
++    "Ván mới": "新开一局",
++    "Luật Cờ úp": "揭棋规则",
++    "Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.": "双方将帅正面朝上置于九宫。其余15枚棋子各自打乱，背面朝上放在原来的15个起始位置。",
++    "Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.": "暗子按所在位置原本棋子的走法行棋：在炮位就走炮，在马位就走马。",
++    "Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.": "棋子第一次走动时即翻开，之后按其真实身份行棋。",
++    "Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.": "翻开后的仕和相可以出九宫、过河；相仍受塞象眼限制。",
++    "Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.": "被吃掉的暗子会翻开，并显示在被吃棋子列表中。",
++    "Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.": "被将死或无棋可走判负。连续60步没有吃子也没有翻子则判和。",
++    "hết nước đi": "无棋可走",
++    "đã bỏ cuộc": "已认输",
++    "thắng": "获胜",
++    "Hòa: 60 nước không ăn quân, không lật quân": "和棋：60步内无吃子也无翻子",
++    "lật ra": "翻开了",
++    "bị ăn khi còn úp": "被吃时尚未翻开",
++    "Máy đang nghĩ…": "电脑思考中…"
++}
+\ No newline at end of file
+diff --git a/resources/views/coUp.blade.php b/resources/views/coUp.blade.php
+new file mode 100644
+index 000000000..b21ce3696
+--- /dev/null
++++ b/resources/views/coUp.blade.php
+@@ -0,0 +1,439 @@
++@extends('layouts.gamelayout')
++
++{{--
++    Cờ úp (揭棋 / Jieqi) — "mysterious" xiangqi.
++    Every piece except the generals starts face-down, shuffled; a face-down piece moves like the
++    piece that normally starts on its square and turns over on its first move.
++    Rules engine, bot and board mask: public/js/coup.js
++--}}
++
++@section('og_image', asset('img/human.jpg'))
++
++@section('aboveBoard')
++    <h5 class="text-center my-1 coup-title">{{ __('Cờ úp') }}</h5>
++    <p class="coup-lede text-center mx-auto mb-1">{{ __('Mọi quân trừ Tướng đều úp và xáo ngẫu nhiên. Đi quân nào, lật quân đó.') }}</p>
++    <p class="w-100 text-center m-0">
++        <span class="rounded p-0 d-block" id="game-status" aria-live="polite"></span>
++        <small class="d-block coup-reveal-note" id="coup-reveal-note" aria-live="polite"></small>
++    </p>
++@endsection
++
++@section('rightSide')
++    <div class="coup-panel mx-auto">
++        <div class="coup-modes btn-group btn-group-toggle w-100 mb-3" role="group" aria-label="{{ __('Cờ úp') }}">
++            <button type="button" class="btn btn-outline-dark" id="coup-mode-bot" data-mode="bot">
++                <i class="fad fa-desktop"></i> {{ __('Đấu với máy') }}
++            </button>
++            <button type="button" class="btn btn-outline-dark" id="coup-mode-pvp" data-mode="pvp">
++                <i class="fad fa-user-friends"></i> {{ __('Hai người') }}
++            </button>
++        </div>
++
++        <div class="coup-ledger">
++            @foreach (['b' => __('Đen'), 'r' => __('Đỏ')] as $side => $sideName)
++                <section class="coup-side coup-side-{{ $side }}" aria-label="{{ $sideName }}">
++                    <h6 class="coup-side-name">{{ $sideName }}</h6>
++                    <div class="coup-row">
++                        <span class="coup-row-label">{{ __('Quân còn úp') }}</span>
++                        <div class="coup-chips" id="coup-pool-{{ $side }}"></div>
++                    </div>
++                    <div class="coup-row">
++                        <span class="coup-row-label">{{ __('Quân bị ăn') }}</span>
++                        <div class="coup-chips" id="coup-lost-{{ $side }}"></div>
++                    </div>
++                </section>
++            @endforeach
++        </div>
++
++        <p class="w-100 text-center mx-0 mb-0 mt-2">
++            <span class="rounded d-none" id="game-over"><i class="fad fa-flag-checkered"></i> {{ __('Hết trận') }}</span>
++        </p>
++
++        <div class="text-center my-2">
++            <a id="coup-switch" class="btn btn-dark btn-lg" role="button"><i class="fad fa-sync"></i> {{ __('Đổi bên') }}</a>
++            @include('common.volumeBtn')
++        </div>
++    </div>
++@endsection
++
++@section('belowContent')
++    <p class="w-100 text-center mt-0 mb-1">
++        <a id="coup-resign" class="w-25 btn btn-dark btn-lg" role="button"><i class="fad fa-flag"></i> {{ __('Bỏ cuộc') }}</a>
++        <a id="coup-undo" class="w-25 btn btn-dark btn-lg" role="button"><i class="fad fa-undo-alt"></i> {{ __('Đi lại') }}</a>
++        <a id="coup-new" class="w-25 btn btn-dark btn-lg" role="button"><i class="fad fa-random"></i> {{ __('Ván mới') }}</a>
++    </p>
++
++    <div class="col-12">
++        <div class="coup-rules mx-auto my-3">
++            <h5>{{ __('Luật Cờ úp') }}</h5>
++            <ol>
++                <li>{{ __('Tướng hai bên đứng ngửa trong cung. 15 quân còn lại của mỗi bên được xáo ngẫu nhiên rồi úp vào 15 vị trí ban đầu.') }}</li>
++                <li>{{ __('Quân úp đi theo quân vốn đứng ở vị trí đó: quân úp ở vị trí Pháo đi như Pháo, ở vị trí Mã đi như Mã.') }}</li>
++                <li>{{ __('Quân được lật ngửa ngay khi đi nước đầu tiên, từ đó đi theo đúng quân thật của nó.') }}</li>
++                <li>{{ __('Sĩ và Tượng đã lật được ra khỏi cung và qua sông; Tượng vẫn bị cản mắt.') }}</li>
++                <li>{{ __('Quân úp bị ăn sẽ được lật ra và ghi vào bảng quân bị ăn.') }}</li>
++                <li>{{ __('Bị chiếu bí hoặc hết nước đi là thua. 60 nước liên tiếp không ăn quân, không lật quân thì hòa.') }}</li>
++            </ol>
++        </div>
++    </div>
++
++    <style>
++        /* The generic captured trays count pieces from the visible board, which a face-down
++           piece would mislead. The ledger on the right replaces them on this page. */
++        .xq-captured { display: none !important; }
++
++        .coup-title { letter-spacing: .02em; }
++        .coup-lede { max-width: 34em; font-size: .92rem; opacity: .8; }
++        .coup-reveal-note { min-height: 1.3em; font-size: .9rem; }
++        .coup-reveal-note img { width: 22px; height: 22px; vertical-align: -6px; margin: 0 2px; }
++
++        /* Face-down pieces: the back art comes from CoUp.backImage() */
++        #ban-co img.coup-hidden { filter: drop-shadow(0 2px 2px rgba(60, 34, 8, .35)); }
++        #ban-co img.coup-flip { animation: coupFlip .62s cubic-bezier(.2, .9, .3, 1.15) both; }
++        @keyframes coupFlip {
++            0%   { rotate: y 90deg; scale: 1.28; filter: drop-shadow(0 0 0 rgba(255, 196, 64, 0)); }
++            55%  { rotate: y 0deg;  scale: 1.16; filter: drop-shadow(0 0 12px rgba(255, 196, 64, .95)); }
++            100% { rotate: y 0deg;  scale: 1;    filter: drop-shadow(0 0 0 rgba(255, 196, 64, 0)); }
++        }
++
++        .coup-panel { max-width: 460px; }
++        .coup-modes .btn.active { color: #fff; background: #343a40; }
++        .coup-ledger { display: grid; gap: .6rem; }
++        .coup-side {
++            border: 1px solid rgba(0, 0, 0, .12);
++            border-left-width: 4px;
++            border-radius: 6px;
++            padding: .55rem .75rem;
++            background: rgba(255, 255, 255, .55);
++        }
++        .coup-side-r { border-left-color: #b3261e; }
++        .coup-side-b { border-left-color: #1d2b2a; }
++        .coup-side-name { margin: 0 0 .35rem; font-weight: 700; }
++        .coup-side-r .coup-side-name { color: #b3261e; }
++        .coup-row { display: flex; align-items: center; gap: .5rem; min-height: 34px; }
++        .coup-row + .coup-row { margin-top: .25rem; }
++        .coup-row-label { flex: 0 0 7.5em; font-size: .82rem; opacity: .75; }
++        .coup-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
++        .coup-chip { position: relative; display: inline-block; width: 32px; height: 32px; }
++        .coup-chip img { width: 32px; height: 32px; }
++        .coup-chip b {
++            position: absolute; right: -4px; bottom: -3px;
++            min-width: 16px; height: 16px; padding: 0 3px;
++            border-radius: 8px; background: #343a40; color: #fff;
++            font-size: 10px; line-height: 16px; text-align: center;
++        }
++        .coup-chip.was-hidden::before {
++            content: '?';
++            position: absolute; left: -3px; top: -4px; z-index: 1;
++            width: 14px; height: 14px; border-radius: 50%;
++            background: #c99a50; color: #3b2408;
++            font: 700 10px/14px Georgia, serif; text-align: center;
++        }
++        .coup-empty { font-size: .82rem; opacity: .55; }
++
++        .coup-rules { max-width: 46em; text-align: left; }
++        .coup-rules ol { padding-left: 1.3em; line-height: 1.6; }
++
++        @media (prefers-reduced-motion: reduce) {
++            #ban-co img.coup-flip { animation: none; }
++        }
++    </style>
++
++    <script src="{{ asset('js/coup.js?v=1') }}"></script>
++    <script>
++        const COUP_TEXT = {
++            red: @json(__('Đỏ')),
++            black: @json(__('Đen')),
++            inCheck: @json(__('đang bị chiếu')),
++            mated: @json(__('bị chiếu bí')),
++            noMoves: @json(__('hết nước đi')),
++            resigned: @json(__('đã bỏ cuộc')),
++            wins: @json(__('thắng')),
++            draw: @json(__('Hòa: 60 nước không ăn quân, không lật quân')),
++            reveals: @json(__('lật ra')),
++            capturedHidden: @json(__('bị ăn khi còn úp')),
++            thinking: @json(__('Máy đang nghĩ…')),
++            none: @json(__('Chưa có')),
++            gameOver: @json(__('Hết trận')),
++            confirmResign: @json(__('Bạn chắc chắn muốn bỏ cuộc?')),
++            pieces: {
++                k: @json(__('Tướng')), a: @json(__('Sĩ')), b: @json(__('Tượng')), n: @json(__('Mã')),
++                r: @json(__('Xe')), c: @json(__('Pháo')), p: @json(__('Tốt'))
++            }
++        };
++        const COUP_STORE = 'coup.game.v1';
++        const COUP_ORDER = ['r', 'c', 'n', 'b', 'a', 'p'];
++
++        let game = new CoUp();
++        let board = null;
++        let coupMask = null;
++        let coupMode = 'bot';          // 'bot' | 'pvp'
++        let coupBotTimer = null;
++        let coupBotThinking = false;
++        let coupHasMoved = false;
++        let coupOrientation = 'red';
++
++        try {
++            const saved = JSON.parse(localStorage.getItem(COUP_STORE) || 'null');
++            if (saved && saved.state && game.load(saved.state) && !game.game_over()) {
++                coupMode = saved.mode === 'pvp' ? 'pvp' : 'bot';
++                coupOrientation = saved.orientation === 'black' ? 'black' : 'red';
++                coupHasMoved = game.history().length > 0;
++            } else {
++                game = new CoUp();
++            }
++        } catch (e) {
++            game = new CoUp();
++        }
++
++        function coupSave () {
++            try {
++                localStorage.setItem(COUP_STORE, JSON.stringify({
++                    state: game.exportState(), mode: coupMode, orientation: coupOrientation
++                }));
++            } catch (e) { /* storage unavailable: the game simply isn't kept */ }
++        }
++
++        function coupColorName (c) { return c === 'r' ? COUP_TEXT.red : COUP_TEXT.black; }
++
++        function coupPieceUrl (code) {
++            if (config && typeof config.pieceTheme === 'string') return config.pieceTheme.replace('{piece}', code);
++            if (config && typeof config.pieceTheme === 'function') return config.pieceTheme(code);
++            return $('#piecesUrl').val() + '/img/xiangqipieces/' + $('#piecesTheme').val() + '/' + code + '.svg';
++        }
++
++        function coupBotColor () { return coupOrientation === 'red' ? 'b' : 'r'; }
++        function coupIsBotTurn () { return coupMode === 'bot' && game.turn() === coupBotColor(); }
++
++        function coupChip (code, count, extraClass, title) {
++            return '<span class="coup-chip ' + (extraClass || '') + '" title="' + title + '">' +
++                '<img src="' + coupPieceUrl(code) + '" alt="' + title + '">' +
++                (count > 1 ? '<b>' + count + '</b>' : '') + '</span>';
++        }
++
++        function coupRenderLedger () {
++            ['r', 'b'].forEach(function (c) {
++                const pool = game.unknownPool(c);
++                let poolHtml = COUP_ORDER.filter(t => pool[t]).map(t =>
++                    coupChip(c + t.toUpperCase(), pool[t], '', COUP_TEXT.pieces[t] + ' ×' + pool[t])).join('');
++                $('#coup-pool-' + c).html(poolHtml || '<span class="coup-empty">' + COUP_TEXT.none + '</span>');
++
++                const lost = {};
++                game.captured(c).forEach(function (item) {
++                    const key = item.type + (item.wasHidden ? '?' : '');
++                    lost[key] = (lost[key] || 0) + 1;
++                });
++                let lostHtml = '';
++                COUP_ORDER.forEach(function (t) {
++                    [t, t + '?'].forEach(function (key) {
++                        if (!lost[key]) return;
++                        const hidden = key.length > 1;
++                        const title = COUP_TEXT.pieces[t] + ' ×' + lost[key] + (hidden ? ' (' + COUP_TEXT.capturedHidden + ')' : '');
++                        lostHtml += coupChip(c + t.toUpperCase(), lost[key], hidden ? 'was-hidden' : '', title);
++                    });
++                });
++                $('#coup-lost-' + c).html(lostHtml || '<span class="coup-empty">' + COUP_TEXT.none + '</span>');
++            });
++        }
++
++        function coupRevealNote (move) {
++            if (!move || !move.revealed) { $('#coup-reveal-note').empty(); return; }
++            const code = move.color + move.revealed.toUpperCase();
++            $('#coup-reveal-note').html(
++                coupColorName(move.color) + ' ' + COUP_TEXT.reveals +
++                ' <img src="' + coupPieceUrl(code) + '" alt=""> ' + COUP_TEXT.pieces[move.revealed]);
++        }
++
++        function coupUpdateStatus () {
++            const res = game.result();
++            const turn = game.turn();
++            let status;
++
++            if (res) {
++                if (res.reason === 'draw') {
++                    status = COUP_TEXT.draw;
++                } else {
++                    const loser = coupColorName(res.winner === 'r' ? 'b' : 'r');
++                    const how = res.reason === 'checkmate' ? COUP_TEXT.mated
++                        : res.reason === 'resign' ? COUP_TEXT.resigned : COUP_TEXT.noMoves;
++                    status = loser + ' ' + how + '. ' + coupColorName(res.winner) + ' ' + COUP_TEXT.wins + '!';
++                }
++                $('#checkmateText').hide();
++                $('#game-over').removeClass('d-none').addClass('d-inline-block');
++                $('#header-status').html(': ' + status + ' - ' + COUP_TEXT.gameOver);
++            } else {
++                status = coupColorName(turn);
++                if (game.in_check()) {
++                    status += ', ' + coupColorName(turn) + ' ' + COUP_TEXT.inCheck;
++                    if (board && board.orientation() === (turn === 'r' ? 'red' : 'black')) $('#checkmateText').show();
++                } else {
++                    $('#checkmateText').hide();
++                }
++                if (coupBotThinking) status += ' <i class="fas fa-spinner fa-spin" title="' + COUP_TEXT.thinking + '"></i>';
++                $('#game-over').removeClass('d-inline-block').addClass('d-none');
++                $('#header-status').html(': ' + status);
++            }
++
++            $('#game-status').toggleClass('red', turn === 'r').toggleClass('black', turn === 'b').html(status);
++            $('#coup-undo').toggleClass('disabled', !game.canUndo()).attr('aria-disabled', !game.canUndo());
++            $('#coup-resign').toggleClass('disabled', !!res).attr('aria-disabled', !!res);
++            $('#coup-mode-bot').toggleClass('active', coupMode === 'bot').attr('aria-pressed', coupMode === 'bot');
++            $('#coup-mode-pvp').toggleClass('active', coupMode === 'pvp').attr('aria-pressed', coupMode === 'pvp');
++            coupRenderLedger();
++        }
++
++        function coupAfterMove (move) {
++            if (!move) return;
++            if (move.revealed && coupMask) coupMask.flip(move.to);
++            coupRevealNote(move);
++
++            if (game.game_over()) {
++                const res = game.result();
++                if (res && res.reason === 'draw') XiangqiSound.playStalemate(); else XiangqiSound.playCheckmate();
++            } else if (!coupHasMoved) {
++                XiangqiSound.playOpening();
++            } else if (move.check) {
++                XiangqiSound.playCheck();
++            } else if (move.flags.indexOf('c') !== -1) {
++                XiangqiSound.playCapture();
++            } else {
++                XiangqiSound.playMove();
++            }
++            coupHasMoved = true;
++            coupUpdateStatus();
++            coupSave();
++            coupMaybeBot();
++        }
++
++        function coupMaybeBot () {
++            clearTimeout(coupBotTimer);
++            coupBotThinking = false;
++            if (!coupIsBotTurn() || game.game_over()) { coupUpdateStatus(); return; }
++            coupBotThinking = true;
++            coupUpdateStatus();
++            coupBotTimer = setTimeout(function () {
++                coupBotThinking = false;
++                if (!coupIsBotTurn() || game.game_over()) return coupUpdateStatus();
++                const choice = CoUp.bestMove(game, 2);
++                const move = choice ? game.move(choice) : null;
++                board.position(game.fen());
++                coupAfterMove(move);
++            }, 550);
++        }
++
++        // ---- Xiangqiboard callbacks (used by drag and by boardClickInteraction)
++        function onDragStart (source, piece) {
++            if (game.game_over() || coupBotThinking || coupIsBotTurn()) return false;
++            if (piece.charAt(0) !== game.turn()) return false;
++        }
++
++        let coupPendingMove = null;
++        function onDrop (source, target) {
++            const move = game.move({ from: source, to: target });
++            if (!move) return 'snapback';
++            coupPendingMove = move;
++        }
++
++        function onSnapEnd () {
++            board.position(game.fen());
++            $('#FEN').val(game.publicFen());
++            const move = coupPendingMove;
++            coupPendingMove = null;
++            coupAfterMove(move);
++        }
++
++        let config = {
++            draggable: false,
++            position: game.fen(),
++            orientation: coupOrientation,
++            onDragStart: onDragStart,
++            onDrop: onDrop,
++            onSnapEnd: onSnapEnd,
++            showNotation: true,
++            capturedBaseline: 'start'
++        };
++        board = Xiangqiboard('ban-co', config);
++        coupMask = CoUp.attachBoard(board, game, { element: 'ban-co', pieceUrl: coupPieceUrl });
++        initBoardClickInteraction(board, game, config);
++        $(window).resize(board.resize);
++
++        // Keep the ledger in the chosen piece set when the theme changes.
++        if (typeof board.applyTheme === 'function') {
++            const applyTheme = board.applyTheme;
++            board.applyTheme = function () {
++                const result = applyTheme.apply(board, arguments);
++                coupMask.refresh();
++                coupRenderLedger();
++                return result;
++            };
++        }
++
++        const coupHistory = game.history({ verbose: true });
++        coupRevealNote(coupHistory[coupHistory.length - 1]);
++        coupUpdateStatus();
++        coupMaybeBot();
++
++        // ---- Controls
++        $('#coup-mode-bot, #coup-mode-pvp').on('click', function () {
++            coupMode = $(this).data('mode');
++            coupSave();
++            coupMaybeBot();
++        });
++
++        $('#coup-switch').on('click', function () {
++            board.flip();
++            coupOrientation = board.orientation();
++            coupSave();
++            coupMaybeBot();
++        });
++
++        $('#coup-undo').on('click', function () {
++            if (!game.canUndo()) return;
++            clearTimeout(coupBotTimer);
++            coupBotThinking = false;
++            game.undo();
++            // Against the bot, take back its reply too so it's the player's turn again.
++            if (coupMode === 'bot' && coupIsBotTurn() && game.canUndo()) game.undo();
++            board.position(game.fen());
++            const h = game.history({ verbose: true });
++            coupRevealNote(h[h.length - 1]);
++            XiangqiSound.playMove();
++            coupUpdateStatus();
++            coupSave();
++            coupMaybeBot();
++        });
++
++        $('#coup-resign').on('click', function () {
++            if (game.game_over()) return;
++            const loser = coupMode === 'bot' ? (coupBotColor() === 'r' ? 'b' : 'r') : game.turn();
++            const doResign = function () {
++                clearTimeout(coupBotTimer);
++                coupBotThinking = false;
++                game.resign(loser);
++                XiangqiSound.playStalemate();
++                coupUpdateStatus();
++                coupSave();
++            };
++            if (typeof bootbox === 'undefined') return doResign();
++            bootbox.confirm({
++                message: COUP_TEXT.confirmResign,
++                size: 'small',
++                centerVertical: true,
++                callback: function (ok) { if (ok) doResign(); }
++            });
++        });
++
++        $('#coup-new').on('click', function () {
++            clearTimeout(coupBotTimer);
++            coupBotThinking = false;
++            coupHasMoved = false;
++            game.reset();
++            board.position(game.fen());
++            coupMask.refresh();
++            $('#coup-reveal-note').empty();
++            coupSave();
++            coupUpdateStatus();
++            coupMaybeBot();
++        });
++    </script>
++@endsection
+diff --git a/routes/coup.php b/routes/coup.php
+new file mode 100644
+index 000000000..a548206e1
+--- /dev/null
++++ b/routes/coup.php
+@@ -0,0 +1,36 @@
++<?php
++
++use App\Actions\Room\GetRandomRoomAction;
++use Illuminate\Support\Facades\Route;
++
++// ==========================================
++// CỜ ÚP (揭棋 / Jieqi) — one page per locale
++// ==========================================
++// Paths come from config('locales.paths.coup.play'). The game itself runs in the
++// browser (public/js/coup.js); the view is resources/views/coUp.blade.php.
++$coUpTitles = [
++    'vi' => 'Cờ úp',
++    'en' => 'Jieqi – Hidden Xiangqi',
++    'ja' => '揭棋（ジエチー）',
++    'ko' => '숨은 장기 (Jieqi)',
++    'zh' => '揭棋',
++    'de' => 'Jieqi – verdecktes Xiangqi',
++    'fr' => 'Jieqi – xiangqi caché',
++    'es' => 'Jieqi – xiangqi oculto',
++    'ru' => 'Цзеци – скрытая сянци',
++    'pt' => 'Jieqi – xiangqi oculto',
++];
++
++foreach (config('locales.supported', []) as $locale) {
++    $title = $coUpTitles[$locale] ?? $coUpTitles['vi'];
++
++    Route::match(['get', 'post'], localized_path('coup.play', [], $locale), function () use ($locale, $title) {
++        return view('coUp', localized_page_data('coup.play', $locale, [
++            'headTitle'  => $title,
++            'bodyClass'  => 'home coup',
++            'randomRoom' => app(GetRandomRoomAction::class)->execute(),
++            'roomCode'   => '',
++            'cdnUrl'     => url(''),
++        ]));
++    })->middleware("locale:{$locale}")->name("coup.play.{$locale}");
++}
+-- 
+2.43.0
+
