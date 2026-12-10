@@ -11,7 +11,6 @@ use App\Http\Controllers\TitleController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ChatController;
-use App\Http\Controllers\CoupRoomController;
 
 Route::middleware('auth:api')->get('/user', function (Request $request) {
     // Trả về đúng định dạng JSON mà Flarum dễ đọc nhất
@@ -26,14 +25,6 @@ Route::middleware('web')->controller(ChessAnalysisController::class)->prefix('ch
     Route::post('/analyze', 'analyze');
     Route::post('/chat', 'chat');
     Route::post('/coach', 'coach');
-});
-
-// Online Cờ úp. `web` middleware: these routes need the logged-in session (and CSRF) to know who moves.
-Route::middleware('web')->controller(CoupRoomController::class)->prefix('coup')->group(function () {
-    Route::post('/rooms', 'create');
-    Route::get('/rooms/{code}/state', 'state')->middleware('throttle:120,1');
-    Route::post('/rooms/{code}/move', 'move');
-    Route::post('/rooms/{code}/resign', 'resign');
 });
 
 Route::middleware('web')->controller(XiangqiController::class)->prefix('xiangqi')->group(function () {

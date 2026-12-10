@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Room;
-use App\Models\CoupGame;
 use App\Models\User;
 use App\Models\Puzzle;
 use App\Models\Tournament;
@@ -701,19 +700,6 @@ foreach ($localizedRoomPages as $pageKey => $roomPage) {
                 'room' => $room,
                 'cdnUrl' => url(''),
             ];
-
-            // Online Cờ úp rooms (a coup_games row exists) render the Cờ úp page whichever room URL
-            // was used, so lobby links / the join button keep working. The viewer's side is decided
-            // here from the session, never from the URL.
-            if (CoupGame::where('room_code', $code)->exists()) {
-                $uid = auth()->id();
-                $view = 'coUp';   // <- the view that extends layouts.coup (resources/views/coUp.blade.php)
-                $data['bodyClass'] = 'coup';
-                $data['coupRoom'] = [
-                    'code' => $code,
-                    'role' => $uid && $uid == $room->host_id ? 'r' : ($uid && $uid == $room->guest_id ? 'b' : null),
-                ];
-            }
 
             return view($view, localized_page_data($pageKey, $locale, $data, ['code' => $code]));
         })->middleware("locale:{$locale}");
