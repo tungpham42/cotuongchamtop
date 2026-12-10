@@ -247,9 +247,12 @@
         .coup-reveal-note img { width: 24px; height: 24px; vertical-align: -7px; margin: 0 3px; filter: var(--xq-piece-filter, none); }
 
         /* ---------- Board: face-down pieces ---------- */
+        /* The artwork of the (still) back comes from CoUp.backImage() in coup.js; the halo
+           here takes the board theme's effect colour. */
         #ban-co img.coup-hidden {
             filter: var(--xq-piece-filter, drop-shadow(0 2px 2px rgba(60, 34, 8, .35)))
-                    drop-shadow(0 0 5px rgba(var(--coup-accent-rgb), .45));
+                    drop-shadow(0 0 2px rgba(var(--xq-fx-glow-rgb, 255, 178, 70), .95))
+                    drop-shadow(0 0 7px rgba(var(--xq-fx-glow-rgb, 255, 178, 70), .55));
         }
         #ban-co img.coup-flip { animation: coupFlip .7s cubic-bezier(.2, .9, .3, 1.15) both; }
         @keyframes coupFlip {
@@ -396,7 +399,7 @@
         }
     </style>
 
-    <script src="{{ asset('js/coup.js?v=1') }}"></script>
+    <script src="{{ asset('js/coup.js?v=3') }}"></script>
     <script>
         const COUP_TEXT = {
             red: @json(__('Đỏ')),
@@ -428,13 +431,16 @@
         let coupBotTimer = null;
         let coupBotThinking = false;
         let coupHasMoved = false;
-        let coupOrientation = 'red';
+        let coupOrientation = 'red';   // which side is at the bottom (view only)
+        let coupPlayer = 'red';        // the human's side against the bot
 
         try {
             const saved = JSON.parse(localStorage.getItem(COUP_STORE) || 'null');
             if (saved && saved.state && game.load(saved.state) && !game.game_over()) {
                 coupMode = saved.mode === 'pvp' ? 'pvp' : 'bot';
                 coupOrientation = saved.orientation === 'black' ? 'black' : 'red';
+                // games saved before coupPlayer existed: the human was the bottom side
+                coupPlayer = (saved.player || coupOrientation) === 'black' ? 'black' : 'red';
                 coupHasMoved = game.history().length > 0;
             } else {
                 game = new CoUp();
@@ -446,7 +452,7 @@
         function coupSave () {
             try {
                 localStorage.setItem(COUP_STORE, JSON.stringify({
-                    state: game.exportState(), mode: coupMode, orientation: coupOrientation
+                    state: game.exportState(), mode: coupMode, orientation: coupOrientation, player: coupPlayer
                 }));
             } catch (e) { /* storage unavailable: the game simply isn't kept */ }
         }
@@ -459,7 +465,7 @@
             return $('#piecesUrl').val() + '/img/xiangqipieces/' + $('#piecesTheme').val() + '/' + code + '.svg';
         }
 
-        function coupBotColor () { return coupOrientation === 'red' ? 'b' : 'r'; }
+        function coupBotColor () { return coupPlayer === 'red' ? 'b' : 'r'; }
         function coupIsBotTurn () { return coupMode === 'bot' && game.turn() === coupBotColor(); }
 
         function coupChip (code, count, extraClass, title) {
@@ -529,7 +535,8 @@
                 status = coupColorName(turn);
                 if (game.in_check()) {
                     status += ', ' + coupColorName(turn) + ' ' + COUP_TEXT.inCheck;
-                    if (board && board.orientation() === (turn === 'r' ? 'red' : 'black')) $('#checkmateText').show();
+                    const viewer = coupMode === 'bot' ? coupPlayer : coupOrientation;
+                    if (viewer === (turn === 'r' ? 'red' : 'black')) $('#checkmateText').show();
                 } else {
                     $('#checkmateText').hide();
                 }
@@ -646,16 +653,19 @@
 
         // ---- Controls
         $('#coup-mode-bot, #coup-mode-pvp').on('click', function () {
-            coupMode = $(this).data('mode');
+            const mode = $(this).data('mode');
+            // Coming from two players, the human takes the side at the bottom.
+            if (mode === 'bot' && coupMode !== 'bot') coupPlayer = coupOrientation;
+            coupMode = mode;
             coupSave();
             coupMaybeBot();
         });
 
+        // Only turns the board round: sides don't change, so the bot isn't triggered.
         $('#coup-switch').on('click', function () {
             board.flip();
             coupOrientation = board.orientation();
             coupSave();
-            coupMaybeBot();
         });
 
         $('#coup-undo').on('click', function () {
@@ -698,6 +708,7 @@
             clearTimeout(coupBotTimer);
             coupBotThinking = false;
             coupHasMoved = false;
+            coupPlayer = coupOrientation;   // a new game: play the side at the bottom
             game.reset();
             board.position(game.fen());
             coupMask.refresh();
