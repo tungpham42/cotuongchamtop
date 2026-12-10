@@ -399,7 +399,7 @@
         }
     </style>
 
-    <script src="{{ asset('js/coup.js?v=3') }}"></script>
+    <script src="{{ asset('js/coup.js?v=4') }}"></script>
     <script>
         const COUP_TEXT = {
             red: @json(__('Đỏ')),

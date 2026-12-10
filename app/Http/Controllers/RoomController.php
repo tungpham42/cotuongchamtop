@@ -53,7 +53,8 @@ class RoomController extends Controller
         // Deliberately NOT selecting red_time / black_time / active_player here: the
         // sweep above has already written any timeout into `result`, which is the single
         // source of truth the presenter renders from.
-        $rooms = Room::select(['fen', 'code', 'host_id', 'guest_id', 'result', 'name', 'pass', 'modified_at']);
+        // `moves` only serves to tell the preview which pieces are still face-down.
+        $rooms = Room::select(['fen', 'code', 'host_id', 'guest_id', 'result', 'name', 'pass', 'modified_at', 'is_hidden_pieces', 'hidden_deal', 'moves']);
 
         // Instantiate the presenter dynamically using the active app locale
         $presenter = new RoomDataTablePresenter(app()->getLocale());
@@ -80,6 +81,7 @@ class RoomController extends Controller
             // The presenter still reads `pass` from the model, but the raw room password
             // must never be shipped to every lobby visitor in the JSON payload.
             ->removeColumn('pass')
+            ->removeColumn('moves')
             ->with('next_timeout_in', $nextTimeoutIn)
             ->rawColumns(['code', 'turn', 'result', 'action', 'time'])
             ->make(true);
@@ -238,7 +240,8 @@ class RoomController extends Controller
         $room = Room::firstOrCreate(
             ['code' => $request->input('ma-phong')],
             [
-                'fen'           => $request->input('FEN'),
+                'fen'              => $request->boolean('is_hidden_pieces') ? self::INITIAL_FEN : $request->input('FEN'),
+                'is_hidden_pieces' => $request->boolean('is_hidden_pieces'),
                 'moves'         => json_encode([]),
                 'host_id'       => $request->input('host_id'),
                 'name'          => $request->input('ten-phong'),
@@ -253,7 +256,8 @@ class RoomController extends Controller
 
         if (!$room->wasRecentlyCreated) {
             $room->update([
-                'fen'         => $request->input('FEN'),
+                // A Cờ úp position only changes through moves.
+                'fen'         => $room->is_hidden_pieces ? $room->fen : $request->input('FEN'),
                 'host_id'     => $request->input('host_id'),
                 'name'        => $request->input('ten-phong'),
                 'pass'        => $request->input('pass'),
@@ -270,10 +274,12 @@ class RoomController extends Controller
 
     public function compete(Request $request): void
     {
-        Room::updateOrInsert(
+        // updateOrCreate (not updateOrInsert) so that a Cờ úp room gets its shuffle on save.
+        Room::updateOrCreate(
             ['code' => $request->input('ma-phong')],
             [
-                'fen' => $request->input('FEN'),
+                'fen' => $request->boolean('is_hidden_pieces') ? self::INITIAL_FEN : $request->input('FEN'),
+                'is_hidden_pieces' => $request->boolean('is_hidden_pieces'),
                 'moves' => json_encode([]),
                 'host_id' => $request->input('host_id'),
                 'guest_id' => $request->input('guest_id'),
@@ -287,6 +293,10 @@ class RoomController extends Controller
     public function store(Request $request): JsonResponse
     {
         $room = Room::firstOrNew(['code' => $request->input('ma-phong')]);
+
+        if ($room->is_hidden_pieces) {
+            return $this->storeHiddenMove($request);
+        }
 
         if (!is_null($room->result)) {
             return response()->json(['success' => false, 'message' => __('Game already finished')], 400);
@@ -308,6 +318,65 @@ class RoomController extends Controller
         broadcast(new RoomUpdated($room->fresh()));
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * updateFEN for Cờ úp rooms. The client's FEN is ignored (it cannot know the hidden
+     * pieces): the server checks the move, turns the piece over and writes the FEN itself.
+     *
+     * Input: `move` ("b2e2") with `ply` (moves the client had seen), or a FEN carrying the
+     * usual " resign-red" / " resign-black" suffix.
+     */
+    private function storeHiddenMove(Request $request): JsonResponse
+    {
+        $room = null;
+
+        $error = DB::transaction(function () use ($request, &$room) {
+            $room = Room::lockForUpdate()->where('code', $request->input('ma-phong'))->firstOrFail();
+
+            if (!is_null($room->result) || $room->resignedSide()) {
+                return __('Game already finished');
+            }
+
+            $game = $room->hiddenGame();
+
+            if (preg_match('/resign-(red|black)$/', (string) $request->input('FEN'), $m)) {
+                $room->fen = $game->fen() . ' resign-' . $m[1];
+            } else {
+                $move = (string) $request->input('move');
+                if ((int) $request->input('ply', -1) !== $game->ply() || !$game->apply($move)) {
+                    return 'Illegal move';
+                }
+                $room->fen = $game->fen();
+                $room->moves = json_encode([...$room->moveList(), $move]);
+            }
+
+            $room->modified_at = now();
+            $room->save();
+
+            return null;
+        });
+
+        if ($error) {
+            return response()->json(['success' => false, 'message' => $error], 409);
+        }
+
+        $this->broadcastRoomUpdate($room);
+
+        return response()->json(['success' => true, 'state' => $this->hiddenState($room->fresh())]);
+    }
+
+    /** Public position of a Cờ úp room: face-down identities are not included. */
+    public function getHiddenState(string $code): JsonResponse
+    {
+        $room = Room::where('code', $code)->where('is_hidden_pieces', true)->firstOrFail();
+
+        return response()->json($this->hiddenState($room));
+    }
+
+    private function hiddenState(Room $room): array
+    {
+        return $room->hiddenGame()->state() + ['resigned' => $room->resignedSide()];
     }
 
     public function join(Request $request): void
@@ -549,13 +618,14 @@ class RoomController extends Controller
      * the two pools never mix automatically - a guest can never be matched
      * into a logged-in user's room and vice versa.
      */
-    private function prepareMatchRoom(int|string $identifier, bool $isAuthenticated): Room
+    private function prepareMatchRoom(int|string $identifier, bool $isAuthenticated, bool $hiddenPieces = false): Room
     {
         $initialFen = self::INITIAL_FEN;
         $hostColumn = $isAuthenticated ? 'host_id' : 'host_session';
         $guestColumn = $isAuthenticated ? 'guest_id' : 'guest_session';
 
-        return DB::transaction(function () use ($identifier, $initialFen, $isAuthenticated, $hostColumn, $guestColumn) {
+        // Normal and Cờ úp players are queued separately (is_hidden_pieces).
+        return DB::transaction(function () use ($identifier, $initialFen, $isAuthenticated, $hiddenPieces, $hostColumn, $guestColumn) {
             /*
              * A matchmaking identity (guest session or user id) can belong to
              * exactly one room. Check this before looking for another room so
@@ -568,6 +638,7 @@ class RoomController extends Controller
              */
             $currentRoom = Room::whereNull('result')
                 ->whereNull('pass')
+                ->where('is_hidden_pieces', $hiddenPieces)
                 ->where('fen', $initialFen)
                 ->where(function ($query) use ($identifier, $hostColumn, $guestColumn) {
                     $query->where($hostColumn, $identifier)
@@ -594,6 +665,7 @@ class RoomController extends Controller
              * matchmaking pool. A finished/full/in-progress room is ignored.
              */
             $availableRoom = Room::where('fen', $initialFen)
+                ->where('is_hidden_pieces', $hiddenPieces)
                 ->whereNull('pass')
                 ->whereNull('result')
                 ->whereNotNull($hostColumn)
@@ -626,6 +698,7 @@ class RoomController extends Controller
             return Room::create([
                 'code'        => md5(time() . $identifier . uniqid('', true)),
                 'fen'         => $initialFen,
+                'is_hidden_pieces' => $hiddenPieces,
                 'name'        => Haikunator::haikunate(["tokenLength" => 0, "delimiter" => " "]),
                 $hostColumn   => $identifier,
                 'red_time'    => 600,
@@ -759,7 +832,7 @@ class RoomController extends Controller
         $user = auth()->user();
 
         if ($user) {
-            return $this->findMatchForUser($user);
+            return $this->findMatchForUser($user, $request->boolean('is_hidden_pieces'));
         }
 
         return $this->findMatchForGuest($request);
@@ -769,9 +842,9 @@ class RoomController extends Controller
      * Match a logged-in user against another logged-in user, using their
      * user id (host_id/guest_id) rather than a browser session.
      */
-    private function findMatchForUser($user): JsonResponse
+    private function findMatchForUser($user, bool $hiddenPieces): JsonResponse
     {
-        $room = $this->prepareMatchRoom($user->id, true);
+        $room = $this->prepareMatchRoom($user->id, true, $hiddenPieces);
         $matched = $room && $room->host_id && $room->guest_id;
         $isHost = (int) $room->host_id === (int) $user->id;
 
@@ -798,7 +871,7 @@ class RoomController extends Controller
         $sessionId = (string) ($request->input('session_id') ?: $request->session()->get('match_session_id', Str::random(32)));
         $request->session()->put('match_session_id', $sessionId);
 
-        $room = $this->prepareMatchRoom($sessionId, false);
+        $room = $this->prepareMatchRoom($sessionId, false, $request->boolean('is_hidden_pieces'));
         $matched = $room && $room->host_session && $room->guest_session;
         $isHost = $room->host_session === $sessionId;
 
@@ -818,7 +891,7 @@ class RoomController extends Controller
         $user = auth()->user();
 
         if ($user) {
-            $room = $this->prepareMatchRoom($user->id, true);
+            $room = $this->prepareMatchRoom($user->id, true, $request->boolean('is_hidden_pieces'));
 
             if ($room->host_id && $room->guest_id) {
                 $isHost = (int) $room->host_id === (int) $user->id;
@@ -835,7 +908,7 @@ class RoomController extends Controller
         $sessionId = $request->input('session_id');
         if (!$sessionId) return response()->json(['status' => 'error', 'message' => __('Không tìm thấy phiên bản kết nối (Session ID).')], 400);
 
-        $room = $this->prepareMatchRoom((string) $sessionId, false);
+        $room = $this->prepareMatchRoom((string) $sessionId, false, $request->boolean('is_hidden_pieces'));
 
         if ($room->host_session && $room->guest_session) {
             $isHost = $room->host_session == $sessionId;
@@ -993,6 +1066,8 @@ class RoomController extends Controller
                 $attributes = [
                     'code'        => md5(time() . $code . uniqid('', true)),
                     'fen'         => self::INITIAL_FEN,
+                    // Same variant; the saving hook deals a new shuffle.
+                    'is_hidden_pieces' => $room->is_hidden_pieces,
                     'moves'       => json_encode([]),
                     'name'        => $room->name,
                     'red_time'    => 600,

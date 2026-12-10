@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\HiddenXiangqi;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,11 +18,47 @@ class Room extends Model
     public const INITIAL_FEN = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1';
 
     public $fillable = [
-        'code', 'fen', 'moves', 'result', 'name', 'host_id', 'guest_id',
+        'code', 'fen', 'is_hidden_pieces', 'moves', 'result', 'name', 'host_id', 'guest_id',
         'host_session', 'guest_session', 'pass', 'red_time', 'black_time',
         'active_player', 'last_update', 'modified_at', 'tournament_id',
         'tournament_round', 'next_room_code', 'host_score', 'guest_score', 'host_elo', 'guest_elo'
     ];
+
+    protected $casts = ['is_hidden_pieces' => 'boolean'];
+
+    // The secret shuffle of a Cờ úp room: it must never reach a client (JSON, broadcasts).
+    protected $hidden = ['hidden_deal'];
+
+    protected static function booted(): void
+    {
+        // Every Cờ úp room gets its own shuffle, however it is created.
+        static::saving(function (Room $room) {
+            if ($room->is_hidden_pieces && empty($room->hidden_deal)) {
+                $room->hidden_deal = json_encode(HiddenXiangqi::deal());
+            }
+        });
+    }
+
+    // --- Cờ úp ---
+
+    /** @return string[] Moves played so far ("b2e2"). */
+    public function moveList(): array
+    {
+        $moves = $this->moves ? json_decode($this->moves, true) : [];
+        return is_array($moves) ? $moves : [];
+    }
+
+    /** The current Cờ úp position, rebuilt from the shuffle and the move list. */
+    public function hiddenGame(): HiddenXiangqi
+    {
+        return HiddenXiangqi::replay(json_decode($this->hidden_deal, true), $this->moveList());
+    }
+
+    /** Which side resigned ('red' | 'black'), as recorded in the FEN suffix. */
+    public function resignedSide(): ?string
+    {
+        return preg_match('/resign-(red|black)/', (string) $this->fen, $m) ? $m[1] : null;
+    }
 
     // --- Relationships ---
 

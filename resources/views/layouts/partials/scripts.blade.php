@@ -93,6 +93,7 @@
                 'ma-phong': maPhong,
                 'ten-phong': roomName.trim(),
                 'FEN': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1',
+                'is_hidden_pieces': window.xqHiddenPieces?.() ?? 0,
                 'pass': ''
             },
             dataType: 'json'
@@ -184,6 +185,7 @@
                 'ma-phong': maPhong,
                 'ten-phong': roomName.trim(),
                 'FEN': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1',
+                'is_hidden_pieces': window.xqHiddenPieces?.() ?? 0,
                 'pass': password.trim()
             },
             dataType: 'json'

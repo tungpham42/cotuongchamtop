@@ -64,6 +64,7 @@ Route::controller(RoomController::class)->group(function () {
     Route::post('/startMatch/{roomCode}', 'startMatch')->name('startMatch');
     Route::post('/room/{code}/signal', 'sendSignal')->name('room.signal');
     Route::post('/room/{code}/rematch', 'rematch')->name('room.rematch');
+    Route::get('/room/{code}/hidden-state', 'getHiddenState')->name('room.hiddenState');
 });
 
 Route::controller(UserController::class)->group(function () {

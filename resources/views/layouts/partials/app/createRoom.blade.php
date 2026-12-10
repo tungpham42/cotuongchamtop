@@ -22,6 +22,7 @@
     <form method="POST" id="create-form">
         <div class="form-group">
             @csrf
+            <div>@include('layouts.partials.coup.toggle')</div>
             <button data-step="1" data-intro="{{ __("Ấn vào đây để tạo phòng thi đấu với các kỳ thủ khác") }}" type="submit" class="btn btn-danger btn-lg my-3"><i class="fad fa-plus-octagon"></i> {{ __("Tạo phòng mới") }}</button>
         </div>
     </form>
@@ -114,6 +115,7 @@
                     'ma-phong': roomCode,
                     'ten-phong': roomName.trim(),
                     'FEN': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1',
+                    'is_hidden_pieces': window.xqHiddenPieces?.() ?? 0,
                     'pass': '',
                     'host_id': '{{ auth()->id() }}'
                 },

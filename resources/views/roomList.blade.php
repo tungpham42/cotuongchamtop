@@ -190,12 +190,14 @@
                     $('#danh-sach-phong > tbody > tr').each(function(index){
                         var fenCode = $(this).attr('data-fen');
                         var roomName = $(this).attr('data-name');
+                        var coupHidden = $(this).find('td.room-code > a').attr('data-coup');
                         $(this).children('td.room-action').find('.previewBtn').off('click').on('click', function(){
                             $('#HoveredBoardModal').off('shown.bs.modal').one('shown.bs.modal', function() {
                                 var container = $('#HoveredBoardBody');
                                 container.empty();
                                 var boardId = 'hoveredBoardId_' + index;
                                 var boardDiv = $('<div class="innerBoard">').attr('id', boardId);
+                                if (coupHidden !== undefined) boardDiv.attr('data-coup-hidden', coupHidden);
                                 container.html(boardDiv);
                                 let boardConfig = {
                                     position: fenCode
@@ -328,6 +330,7 @@
                         'ma-phong': maPhong,
                         'ten-phong': roomName.trim(),
                         'FEN': '{{ config('xiangqi.initial_fen') }}',
+                        'is_hidden_pieces': window.xqHiddenPieces?.() ?? 0,
                         'pass': '',
                         'host_id': '{{ auth()->id() }}'
                     },
@@ -416,6 +419,7 @@
         @endif
     </script>
     <input type="hidden" name="piecesUrl" id="piecesUrl" value="{{ url('/') }}" >
+    @include('layouts.partials.coup.previews')
     @include('layouts.partials.players')
     @include('layouts.partials.boards')
     @include('layouts.partials.playedBoards')

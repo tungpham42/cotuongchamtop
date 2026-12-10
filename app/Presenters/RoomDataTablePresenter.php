@@ -35,26 +35,35 @@ class RoomDataTablePresenter
         $roomNameRaw = !empty($row->name) ? $row->name : $row->code;
         $roomNameHtml = '<span class="badge badge-status" style="background: rgba(20, 22, 28, 0.85); border: 1px solid var(--royal-gold); color: var(--royal-gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);"><i class="fas fa-chess-board"></i> ' . $roomNameRaw . '</span>';
 
+        // data-coup (face-down squares) lets the preview board turn those pieces over.
+        $fenAttr = 'data-fen="'.$row->fen.'"';
+        if ($row->is_hidden_pieces && $row->hidden_deal) {
+            $fenAttr .= ' data-coup="'.implode(',', $row->hiddenGame()->hiddenSquares()).'"';
+        }
+        if ($row->is_hidden_pieces) {
+            $roomNameHtml .= ' <span class="badge badge-warning">'.e(__('Cờ úp')).'</span>';
+        }
+
         $iconClass = empty($row->pass) ? 'fa-globe' : 'fa-lock';
         $iconTooltip = empty($row->pass) ? $this->t['public'] : $this->t['private'];
         $iconHtml = '<i class="ml-2 far ' . $iconClass . ' text-warning" data-toggle="tooltip" data-placement="top" data-original-title="' . $iconTooltip . '"></i>';
 
         if (!isset($row->host_id)) {
-            return '<a style="text-decoration: none !important;" class="disabled" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="javascript:void(0)">' . $roomNameHtml . '</a>' . $iconHtml;
+            return '<a style="text-decoration: none !important;" class="disabled" '.$fenAttr.' data-code="'.$row->code.'" href="javascript:void(0)">' . $roomNameHtml . '</a>' . $iconHtml;
         }
 
         if (auth()->check()) {
             if (isset($row->result)) {
                 $statusIcon = '<i class="ml-2 far fa-archive text-secondary" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['finished_auth'].'"></i>';
-                return '<a class="showPromotion" href="javascript:void(0)" style="text-decoration: none !important;" data-fen="'.$row->fen.'" data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
+                return '<a class="showPromotion" href="javascript:void(0)" style="text-decoration: none !important;" '.$fenAttr.' data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
             }
 
             $statusIcon = '<i class="ml-2 far fa-mouse text-warning pulse-gold" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['play_now'].'"></i>';
-            return '<a href="javascript:joinMatch(`'.$row->code.'`)" style="text-decoration: none !important;" data-fen="'.$row->fen.'" data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
+            return '<a href="javascript:joinMatch(`'.$row->code.'`)" style="text-decoration: none !important;" '.$fenAttr.' data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
         }
 
         $statusIcon = '<i class="ml-2 far fa-sign-in text-warning" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['login'].'"></i>';
-        return '<a style="text-decoration: none !important;" href="javascript:void(0)" data-fen="'.$row->fen.'" data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
+        return '<a style="text-decoration: none !important;" href="javascript:void(0)" '.$fenAttr.' data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
     }
 
     public function formatTurn($row): string

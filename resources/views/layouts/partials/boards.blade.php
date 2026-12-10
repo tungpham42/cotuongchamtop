@@ -25,7 +25,7 @@
                 <div class="royal-grid-card h-100 d-flex flex-column">
                     <div class="royal-board-wrapper" style="cursor: pointer;" data-xq-href="{{ $route }}" data-xq-target="_blank">
                         {{-- Mounted by XQTheme.mountAll(); board + pieces follow <html data-board-theme> --}}
-                        <div id="board-{{ $board->code }}" class="xq-grid-board" data-fen="{{ $board->fen }}" data-orientation="{{ $orientation }}" style="width: 100%; height: auto;"></div>
+                        <div id="board-{{ $board->code }}" class="xq-grid-board" data-fen="{{ $board->fen }}" data-orientation="{{ $orientation }}" @if ($board->is_hidden_pieces) data-coup-hidden="{{ implode(',', $board->hiddenGame()->hiddenSquares()) }}" @endif style="width: 100%; height: auto;"></div>
                     </div>
 
                     <div class="text-center py-2" style="background: linear-gradient(90deg, transparent, var(--glass-bg-red), transparent); border-bottom: 1px solid rgba(212, 175, 55, 0.15);">
@@ -73,5 +73,6 @@
         </div>
     </div>
 </div>
+@include('layouts.partials.coup.previews')
 <script>window.XQTheme && window.XQTheme.mountAll();</script>
 @endif

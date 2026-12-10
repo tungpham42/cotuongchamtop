@@ -196,6 +196,7 @@
                         'ma-phong': maPhong,
                         'ten-phong': roomName.trim(),
                         'FEN': '{{ config('xiangqi.initial_fen') }}',
+                        'is_hidden_pieces': window.xqHiddenPieces?.() ?? 0,
                         'pass': '',
                         'host_id': '{{ auth()->id() }}',
                         'guest_id': guestId

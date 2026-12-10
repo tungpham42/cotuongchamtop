@@ -2,7 +2,11 @@
     <i class="fad fa-play mr-2"></i> {{ __('Tìm trận') }}
 </button>
 
-<div class="mt-4 w-100 text-center">
+<div class="w-100 text-center">
+    @include('layouts.partials.coup.toggle')
+</div>
+
+<div class="mt-2 w-100 text-center">
     <span id="match-status" class="d-inline-block"></span>
 </div>
 
@@ -64,7 +68,8 @@
              * and assigns this browser session to the remaining seat.
              */
             const response = await axios.post(routes.findMatch, {
-                session_id: sessionId
+                session_id: sessionId,
+                is_hidden_pieces: window.xqHiddenPieces?.() ?? 0
             });
 
             const data = response.data || {};

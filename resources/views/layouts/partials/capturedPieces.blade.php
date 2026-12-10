@@ -310,8 +310,11 @@ window.initCapturedPieces = function (board, element, config) {
 
     // Pieces of one colour that are missing from the board.
     function missing(onBoard, color) {
+        // Cờ úp: face-down pieces look like their square, so the page lists the losses itself.
+        const lost = config.capturedLost ? config.capturedLost()[color] : null;
         return ORDER.map(type => {
             const code = color + type;
+            if (lost) return { code: code, n: lost.filter(t => t === type.toLowerCase()).length };
             return { code: code, n: Math.max(0, (baseline[code] || 0) - (onBoard[code] || 0)) };
         }).filter(item => item.n);
     }
@@ -417,7 +420,7 @@ window.initCapturedPieces = function (board, element, config) {
         let captured = null;
         if (moved) {
             stopFlight();
-            captured = newCapture(count(previous), onBoard);
+            captured = config.capturedLost ? null : newCapture(count(previous), onBoard);
             // The ring follows the newest capture and is dropped once that piece is back.
             if (captured) latest = captured;
             else if (latest && (onBoard[latest] || 0) > (count(previous)[latest] || 0)) latest = null;

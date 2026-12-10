@@ -23,6 +23,11 @@
         && ($uid == $room->host_id || $uid == $room->guest_id || $isInvitedGuestSeat);
     $canRematch = in_array($role, ['host', 'guest', 'red', 'black'], true)
         && !isset($room->tournament_id);
+    // Cờ úp: only the public position goes to the browser, never the shuffle.
+    $isHidden = (bool) $room->is_hidden_pieces;
+    $hiddenState = $isHidden
+        ? $room->hiddenGame()->state() + ['resigned' => $room->resignedSide()]
+        : null;
 @endphp
 
 @section('aboveBoard')
@@ -52,6 +57,9 @@
         @endif
     @endif
     <span id="room-name"><i class="fad fa-chess-board"></i> {{ __('Tên phòng') }}: {{ $room->name }}</span>
+    @if ($isHidden)
+        <span class="badge badge-warning ml-1">{{ __('Cờ úp') }}</span>
+    @endif
     <div id="pvp-turn-banner" class="pvp-turn-banner" role="status" aria-live="polite" data-state="idle">
         <span class="pvp-turn-dot"></span>
         <span id="pvp-turn-text">&nbsp;</span>
@@ -132,6 +140,24 @@
 
     @include('layouts.partials.kypho')
 
+    @if ($isHidden)
+        <style>
+            #ban-co img.coup-hidden {
+                filter: var(--xq-piece-filter, drop-shadow(0 2px 2px rgba(60, 34, 8, .35)))
+                        drop-shadow(0 0 6px rgba(var(--xq-fx-glow-rgb, 255, 178, 70), .8));
+            }
+            #ban-co img.coup-flip { animation: coupFlip .7s cubic-bezier(.2, .9, .3, 1.15) both; }
+            @keyframes coupFlip {
+                0%   { rotate: y 90deg; scale: 1.3; }
+                55%  { rotate: y 0deg;  scale: 1.18; }
+                100% { rotate: y 0deg;  scale: 1; }
+            }
+            @media (prefers-reduced-motion: reduce) { #ban-co img.coup-flip { animation: none; } }
+        </style>
+        <script src="{{ asset('js/coup.js?v=4') }}"></script>
+        <script src="{{ asset('js/coup-room.js?v=1') }}"></script>
+    @endif
+
     <script>
         @if ($role === 'host' && $room['pass'] != null)
         function validateForm() {
@@ -204,7 +230,15 @@
         @endif
 
         let board = null;
+        @if ($isHidden)
+        let game = CoUpRoom.createGame(@json($hiddenState));
+        const coupGame = game;
+        let coupShownPly = game.ply();
+        let coupMask = null;
+        @else
         let game = new Xiangqi();
+        const coupGame = null;
+        @endif
         let currentFEN = '';
         let alertShown = false;
         let hasGameOverSound = false;
@@ -259,7 +293,50 @@
             XiangqiSound.playMove();
         }
 
+        @if ($isHidden)
+        // ---- Cờ úp: the server owns the hidden pieces, so it checks moves and turns them over ----
+        const COUP_STATE_URL = '{{ url('/api') }}/room/{{ $roomCode }}/hidden-state';
+
+        function coupApply(state, force) {
+            // Ignore an answer that is older than what the board already shows.
+            if (!force && state.ply < game.ply()) return;
+            game.apply(state);
+            board.position(game.fen(), true);
+            coupMask.refresh();
+            const last = game.history({ verbose: true }).pop();
+            if (state.ply > coupShownPly) {
+                if (last.revealed) coupMask.flip(last.to);
+                playMoveResultSound();
+            }
+            coupShownPly = state.ply;
+            board.refreshArrows();
+            updateStatus();
+        }
+
+        function coupRefresh(force) {
+            $.ajax({ type: 'GET', url: COUP_STATE_URL, dataType: 'json', cache: false })
+                .done(function (state) { coupApply(state, force); });
+        }
+
+        function coupSend(roomCode, moveIccs) {
+            const payload = { 'ma-phong': roomCode };
+            if (game.resignedSide()) {
+                payload.FEN = game.fen();
+            } else {
+                payload.move = moveIccs;
+                payload.ply = game.ply() - 1; // moves played before this one
+            }
+            $.ajax({ type: 'POST', url: '{{ url('/api') }}/updateFEN', data: payload, dataType: 'json' })
+                .done(function (data) { coupApply(data.state); })
+                .fail(function () { coupRefresh(true); }); // refused or lost: back to the server's position
+        }
+        @endif
+
         function updateFenCode(roomCode, moveIccs) {
+            @if ($isHidden)
+            coupSend(roomCode, moveIccs);
+            return;
+            @endif
             @if ($role === 'watch')
                 board.position(game.fen(), true);
                 game.load(game.fen());
@@ -293,6 +370,10 @@
                 .listen('.room.updated', (e) => {
                     let newFEN = e.room.fen;
                     if (!newFEN) return;
+                    @if ($isHidden)
+                    coupRefresh();
+                    return;
+                    @endif
 
                     // -------------------------------------------------------------
                     // FIX RUBBER-BANDING (GIẬT CỤC CỜ)
@@ -436,7 +517,8 @@
                 updateStatus();
             @else
                 if (move !== null) { lastMoveIccs = move.iccs; } else { return 'snapback'; }
-                updateStatus();
+                // Cờ úp: nothing is decided until the server has turned the piece over.
+                if (!coupGame) updateStatus();
             @endif
         }
 
@@ -450,7 +532,7 @@
         function onMouseoutSquare (square, piece) { removeGreySquares(); }
 
         function onSnapEnd () {
-            playMoveResultSound();
+            if (!coupGame) playMoveResultSound();
             updateFenCode('{{ $roomCode }}', lastMoveIccs);
             lastMoveIccs = null;
         }
@@ -785,7 +867,7 @@
             @else
                 @if ($role === 'random')
                     draggable: true,
-                    position: 'start',
+                    position: coupGame ? game.fen() : 'start',
                 @else
                     {{-- Disable draggable config in tournament mode if room lacks 2 players --}}
                     draggable: {{ (isset($room->tournament_id) && (!isset($room->host_id) || !isset($room->guest_id))) ? 'false' : 'true' }},
@@ -803,14 +885,24 @@
 
         config.clickMovesEnabled = config.draggable;
         config.draggable = false;
+        if (coupGame) config.capturedLost = () => coupGame.lost();
         board = Xiangqiboard('ban-co', config);
+        @if ($isHidden)
+        coupMask = CoUp.attachBoard(board, game, {
+            element: 'ban-co',
+            pieceUrl: code => typeof config.pieceTheme === 'function' ? config.pieceTheme(code) : config.pieceTheme.replace('{piece}', code)
+        });
+        @endif
         initBoardClickInteraction(board, game, config);
         $(window).resize(board.resize);
-        kypho = KyPho.initRoom({
-            board: board,
-            startFen: '{{ config('xiangqi.initial_fen') }}',
-            isLive: function() { return !game.game_over(); }
-        });
+        // The move record replays normal xiangqi rules, which Cờ úp moves do not follow.
+        if (!coupGame) {
+            kypho = KyPho.initRoom({
+                board: board,
+                startFen: '{{ config('xiangqi.initial_fen') }}',
+                isLive: function() { return !game.game_over(); }
+            });
+        }
 
         if (kypho) { kypho.syncMoves('{{ url('/api') }}/readMoves/{{ $roomCode }}'); }
         updateStatus();

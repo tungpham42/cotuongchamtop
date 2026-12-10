@@ -75,6 +75,7 @@
                         @include('layouts.partials.app.tourBtn')
                         @if (auth()->check())
                             @if (auth()->id() != $player->id)
+                                <div class="w-100">@include('layouts.partials.coup.toggle')</div>
                                 <a class="btn btn-danger btn-lg text-light pulse-red" href="javascript:compete({{ $player->id }});"><i class="far fa-mouse"></i> {{ __("Thách đấu") }}</a>
                             @endif
                         @else
@@ -258,6 +259,7 @@
                             'ma-phong': maPhong,
                             'ten-phong': roomName.trim(),
                             'FEN': '{{ config('xiangqi.initial_fen') }}',
+                            'is_hidden_pieces': window.xqHiddenPieces?.() ?? 0,
                             'pass': '',
                             'host_id': '{{ auth()->id() }}',
                             'guest_id': guestId
