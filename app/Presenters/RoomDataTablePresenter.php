@@ -41,7 +41,7 @@ class RoomDataTablePresenter
             $fenAttr .= ' data-coup="'.implode(',', $row->hiddenGame()->hiddenSquares()).'"';
         }
         if ($row->is_hidden_pieces) {
-            $roomNameHtml .= ' <span class="badge badge-warning">'.e(__('Cờ úp')).'</span>';
+            $roomNameHtml .= ' <span class="badge badge-warning"><i class="fas fa-question"></i></span>';
         }
 
         $iconClass = empty($row->pass) ? 'fa-globe' : 'fa-lock';
