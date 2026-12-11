@@ -4,9 +4,19 @@
     @include('layouts.partials.head')
 </head>
 <body class="{{ $bodyClass }}" data-layout="play">
+    {{-- Play room: no site header, so the board gets the full viewport height and a wider stage. --}}
+    <style>
+        body[data-layout="play"] .xq-stage {
+            --xq-header: 0px;
+            --xq-breathing: 8px;
+            --xq-board-max: 720px;
+        }
+        body[data-layout="play"] main > .container-fluid.game > .container {
+            max-width: 1600px;
+        }
+    </style>
     @include('common.afterBody')
     @include('common.adsenseTop')
-    @include('layouts.partials.header')
     @include('layouts.partials.analysisModal')
     @include('layouts.partials.flashMessages')
 
@@ -15,7 +25,7 @@
         <span id="checkmateText">{{ __('Chiếu!') }}</span>
 
         <div class="container-fluid game dashboard px-0" itemscope itemtype="http://schema.org/Game">
-            <div class="container {{ isset($board) ? 'px-3 pb-0 pt-3' : 'p-3' }}">
+            <div class="container {{ isset($board) ? 'px-2 pb-0 pt-2' : 'p-2' }}">
                 {{-- Empty, mutable elements only: the volume toggle targets <audio> tags.
                      Real playback happens through XiangqiSound (AudioContext). --}}
                 <audio id="nuoc-co" style="display:none"></audio>
@@ -56,7 +66,7 @@
 
                 <div class="row">
                     <div class="col-12">
-                        @include('layouts.partials.game.roomActions', ['skipJoinForTournament' => true])
+                        @include('layouts.partials.game.roomActions', ['skipJoinForTournament' => true, 'skipVolume' => true])
 
                         <div class="mt-3">
                             @include('common.ads')

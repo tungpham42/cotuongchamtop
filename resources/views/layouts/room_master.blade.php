@@ -34,33 +34,47 @@
     @section('og_image', asset('img/co-up.jpg'))
 @endif
 
-@section('aboveBoard')
-<div class="pvp-scoreboard">
-    @if ($role === 'watch')
-        @if (isset($room->host_id))
-            <h5 id="room-title" class="text-center my-1"><span id="host-title">{!! $userPresenter->renderPlayerName($room->host_id, true) !!}</span> <span id="guest-title">{!! $userPresenter->renderPlayerName($room->guest_id, true) !!}</span></h5>
+{{-- ==========================================================================
+     ZIGA-STYLE TABLE (see public/css/room-ziga.css, markup in game/boardArea.blade.php)
+       zgTopbar : room name + turn banner (+ role hint while nobody has joined yet)
+       seatMe   : the bottom side of the board (the viewer's own seat, with the resign button)
+       seatOpp  : the other side
+     ========================================================================== --}}
+@php
+    // Same rule the board config uses further down: spectators see the side to move at the bottom.
+    $bottomSide = $role === 'watch'
+        ? (str_contains((string) $room->fen, ' r ') ? 'red' : 'black')
+        : ($orientation === 'black' ? 'black' : 'red');
+    $topSide = $bottomSide === 'red' ? 'black' : 'red';
+    $seatUserIds = ['red' => $room->host_id, 'black' => $room->guest_id];
+    $isPlayer = $role !== 'watch';
+    // "Waiting for the opponent": a real room (host or guest seat) whose other seat is still empty.
+    // Anonymous matchmaking seats (red/black) have no user ids at all, so an empty id there proves
+    // nothing: only user-based rooms (host/guest) can tell that the opponent has not joined yet.
+    $oppWaiting = in_array($role, ['host', 'guest'], true) && empty($seatUserIds[$topSide]);
+    $resignSteps = ['host' => '4', 'red' => '5', 'guest' => '2', 'black' => '2', 'random' => '1'];
+    $resignStep = $resignSteps[$role] ?? '1';
+@endphp
+
+@section('zgTopbar')
+    @if (!isset($room->host_id))
+        @php
+            $titleMap = [
+                'host' => 'Bạn là chủ phòng',
+                'guest' => 'Bạn đã được mời',
+                'red' => 'Bạn là quân Đỏ',
+                'black' => 'Bạn là quân Đen',
+            ];
+        @endphp
+        @if ($role === 'watch')
+            <span class="zg-role" data-toggle="tooltip" data-placement="bottom" title="{{ __('Quan sát hai kỳ thủ đang chơi') }}">{{ __('Bạn đang theo dõi') }}</span>
+        @elseif ($role === 'random')
+            <span class="zg-role" data-toggle="tooltip" data-placement="bottom" title="{{ __('Bạn đang đi quân đen') }}">{{ __('Bạn đang đánh ngẫu nhiên') }}</span>
         @else
-            <h5 class="text-center my-1" data-toggle="tooltip" data-placement="top" title="{{ __('Quan sát hai kỳ thủ đang chơi') }}">{{ __('Bạn đang theo dõi') }}</h5>
-        @endif
-    @elseif ($role === 'random')
-        <h5 class="text-center my-1" data-toggle="tooltip" data-placement="top" title="{{ __('Bạn đang đi quân đen') }}">{{ __('Bạn đang đánh ngẫu nhiên') }}</h5>
-    @else
-        @if (isset($room->host_id))
-            <h5 id="room-title" class="text-center my-1"><span id="host-title">{!! $userPresenter->renderPlayerName($room->host_id, true) !!}</span> <span id="guest-title">{!! $userPresenter->renderPlayerName($room->guest_id, true) !!}</span></h5>
-        @else
-            @php
-                $tooltip = $orientation === 'red' ? 'Bạn đang đi quân đỏ' : 'Bạn đang đi quân đen';
-                $titleMap = [
-                    'host' => 'Bạn là chủ phòng',
-                    'guest' => 'Bạn đã được mời',
-                    'red' => 'Bạn là quân Đỏ',
-                    'black' => 'Bạn là quân Đen',
-                ];
-            @endphp
-            <h5 class="text-center my-1" data-toggle="tooltip" data-placement="top" title="{{ __($tooltip) }}">{{ __($titleMap[$role]) }}</h5>
+            <span class="zg-role" data-toggle="tooltip" data-placement="bottom" title="{{ __($orientation === 'red' ? 'Bạn đang đi quân đỏ' : 'Bạn đang đi quân đen') }}">{{ __($titleMap[$role]) }}</span>
         @endif
     @endif
-    <span id="room-name"><i class="fad fa-chess-board"></i> {{ __('Tên phòng') }}: {{ $room->name }}</span>
+    <span id="room-name" class="zg-room-name"><i class="fad fa-chess-board"></i> {{ __('Tên phòng') }}: {{ $room->name }}</span>
     @if ($isHidden)
         @include('layouts.partials.coup.coupBadge')
     @endif
@@ -69,7 +83,29 @@
         <span id="pvp-turn-text">&nbsp;</span>
         <span id="pvp-conn" class="pvp-conn" data-state="ok" title="{{ __('Đã kết nối') }}"><i class="fas fa-circle"></i></span>
     </div>
-</div>
+@endsection
+
+@section('seatMe')
+    @include('layouts.partials.room.seat', [
+        'seatSide' => $bottomSide,
+        'seatUserId' => $seatUserIds[$bottomSide],
+        'seatMe' => $isPlayer,
+        'seatWaiting' => false,
+        'seatResignStep' => $isPlayer ? $resignStep : null,
+    ])
+@endsection
+
+@section('seatOpp')
+    @include('layouts.partials.room.seat', [
+        'seatSide' => $topSide,
+        'seatUserId' => $seatUserIds[$topSide],
+        'seatMe' => false,
+        'seatWaiting' => $oppWaiting,
+    ])
+@endsection
+
+@section('aboveBoard')
+<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=1') }}">
 
 @if ($canRematch)
     {{-- Shown when the game is over. Sits right under the scoreboard so it is the first thing seen. --}}
@@ -79,20 +115,14 @@
             margin: .75rem auto;
             padding: .9rem 1rem;
             border-radius: 12px;
-            border: 1px solid var(--royal-gold, #d4af37);
-            background: var(--glass-bg-dark, rgba(20, 20, 20, .85));
+            border: 1px solid var(--xq-accent);
+            background: rgba(var(--xq-surface-rgb), .92);
             -webkit-backdrop-filter: var(--glass-blur, blur(8px));
             backdrop-filter: var(--glass-blur, blur(8px));
-            box-shadow: 0 6px 22px rgba(0, 0, 0, .55), 0 0 18px rgba(255, 215, 0, .25);
+            box-shadow: 0 6px 22px rgba(var(--xq-shadow-rgb), .55), 0 0 18px rgba(var(--xq-glow-rgb), .3);
             animation: rematchPanelIn .35s cubic-bezier(.175, .885, .32, 1.275) both;
         }
         #rematch-panel .btn { min-width: 9rem; }
-        /* Light mode: paper panel, soft warm shadow (dark look above is unchanged) */
-        :root[data-theme="light"] #rematch-panel {
-            border-color: rgba(138, 74, 36, 0.5);
-            background: rgba(255, 248, 232, 0.95);
-            box-shadow: 0 6px 20px rgba(107, 58, 34, .3), 0 0 16px rgba(255, 190, 90, .3);
-        }
         @keyframes rematchPanelIn {
             from { opacity: 0; transform: translateY(-8px) scale(.97); }
             to   { opacity: 1; transform: none; }
@@ -132,14 +162,6 @@
                 <span class="text-light lead">{{ __('Đã đấu xong') }}</span>
             </p>
         @endif
-    @else
-        @php
-            $resignSteps = ['host' => '4', 'red' => '5', 'guest' => '2', 'black' => '2', 'random' => '1'];
-            $resignStep = $resignSteps[$role] ?? '1';
-        @endphp
-        <p class="w-100 text-center">
-            <a data-step="{{ $resignStep }}" data-intro="{{ __('Ấn vào đây nếu bạn không biết đi nước nào') }}" id="resign" class="btn btn-dark btn-lg {{ in_array($role, ['host', 'red']) ? 'w-25' : '' }}"><i class="fad fa-flag"></i> {{ __('Bỏ cuộc') }}</a>
-        </p>
     @endif
 
     @include('layouts.partials.kypho')
@@ -701,17 +723,32 @@
         }
         @endif
 
+        // Refreshes the two seats (avatar, name, online dot). The endpoint answers with
+        // <span class="host-title"> (red seat) and <span class="guest-title"> (black seat).
         function updatePlayersTitle() {
             $.ajax({
                 type: "POST",
                 url: '{{ url('/api') }}/renderPlayersTitle',
                 data: { 'ma-phong': '{{ $roomCode }}' },
                 dataType: 'text'
-            }).done(function(data){ $('h5#room-title').html(data); });
+            }).done(function(data){
+                const $res = $('<div>').html(data);
+                [['red', '.host-title'], ['black', '.guest-title']].forEach(function (pair) {
+                    const html = $res.find(pair[1]).first().html();
+                    const $player = $('[data-seat-player="' + pair[0] + '"]');
+                    // Still empty (the endpoint only returns the waiting dots): keep the placeholder.
+                    if (!html || !$player.length || html.indexOf('avatar-frame') === -1) return;
+                    if ($player.data('raw') === html) return;
+                    $player.data('raw', html).html(html);
+                    $player.find('[data-toggle="tooltip"]').each(function () { try { $(this).tooltip(); } catch (e) {} });
+                    $player.closest('.zg-seat').attr('data-filled', 1).find('.zg-wait').remove();
+                });
+            });
         }
 
         @if (isset($room->host_id))
         const updatePlayers = setInterval(function() { updatePlayersTitle(); }, 5000);
+        updatePlayersTitle();
         @endif
 
         // ---- PvP UX helpers: last-move highlight, turn banner, tab title ----
@@ -733,6 +770,8 @@
         function updateTurnBanner() {
             const $b = $('#pvp-turn-banner');
             if (!$b.length) return;
+            // Moves on the board prove both players are here, whatever the seat markup said at render time.
+            if (game.history().length || game.game_over()) $('.zg-wait').remove();
             const turnName = game.turn() === 'r' ? '{{ __("Đỏ") }}' : '{{ __("Đen") }}';
             let state = 'idle', text = '';
             if (game.game_over() || game.fen().includes('resign')) {
@@ -750,6 +789,9 @@
             }
             @endif
             $b.attr('data-state', state);
+            // Ziga-style turn ring: the seat of the side to move glows, nobody does once the game is over.
+            const turnSide = (state === 'over' || state === 'idle') ? null : (game.turn() === 'r' ? 'red' : 'black');
+            $('.zg-seat').each(function () { $(this).toggleClass('is-turn', $(this).attr('data-seat') === turnSide); });
             $('#pvp-turn-text').text(text);
             document.title = (state === 'mine' ? '● ' + T_YOUR_TURN + ' · ' : '') + baseTitle;
         }
@@ -950,7 +992,7 @@
         style.textContent = `
             .fa-spinner { margin-left: 5px; }
             .disabled { opacity: 0.5; pointer-events: none; }
-            .highlight { background-color: #ffeb3b !important; opacity: 0.6; }
+            .highlight { background-color: rgba(var(--xq-fx-glow-rgb), 0.55) !important; }
         `;
         document.head.appendChild(style);
     </script>

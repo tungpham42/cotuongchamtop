@@ -1,7 +1,8 @@
 {{--
     Room action row (join / login / back-to-lobby + volume + tour buttons).
     Shared by gamelayout and playlayout.
-    Params: $roomCode, optional $skipJoinForTournament (bool, playlayout)
+    Params: $roomCode, optional $skipJoinForTournament (bool, playlayout),
+    optional $skipVolume (bool: the page already renders its own volume button, e.g. the Ziga room frame)
     Requires xqHostRoomUrl() / xqGuestRoomUrl() to be defined by the layout.
 --}}
 @if ( $roomCode != '' )
@@ -70,7 +71,9 @@
         @else
             <a class="btn btn-danger text-light btn-lg showPromotion mx-2 rooms-list" href="{{ localized_url('room.list') }}"><i class="fad fa-chevron-circle-left"></i> {{ __("Quay lại sảnh chờ") }}</a>
         @endif
-        @include('common.volumeBtn')
+        @if (empty($skipVolume))
+            @include('common.volumeBtn')
+        @endif
         @include('common.tourBtn')
     </p>
 @endif

@@ -25,14 +25,62 @@
             @yield('rightSide')
         </div>
     </div>
+@elseif ($isPlay)
+    {{-- Room (play): Ziga-style table. Seats left/right of the board on desktop, above/below it on mobile.
+         Sections come from room_master: zgTopbar, seatMe (viewer / bottom side), seatOpp. --}}
+    <div id="zg-room" class="zg-room">
+        <div class="zg-topbar">
+            <a class="zg-tool zg-exit" href="{{ localized_url('room.list') }}" data-toggle="tooltip" data-placement="bottom" title="{{ __('Quay lại sảnh chờ') }}" aria-label="{{ __('Quay lại sảnh chờ') }}"><i class="fad fa-sign-out-alt fa-flip-horizontal"></i></a>
+            <div class="zg-topbar-center">
+                @yield('zgTopbar')
+            </div>
+            <div class="zg-tools">
+                @include('common.volumeBtn', ['volumeStyle' => ''])
+                <button type="button" id="zg-fullscreen" class="zg-tool" data-toggle="tooltip" data-placement="bottom" title="{{ __('Toàn màn hình') }}" aria-label="{{ __('Toàn màn hình') }}"><i class="fad fa-expand-arrows-alt"></i></button>
+            </div>
+        </div>
+
+        <div class="zg-table">
+            <div class="zg-slot zg-slot--me">@yield('seatMe')</div>
+            <div class="zg-slot zg-slot--board">
+                @include('layouts.partials.game.boardSlot')
+            </div>
+            <div class="zg-slot zg-slot--opp">@yield('seatOpp')</div>
+        </div>
+
+        <div class="zg-chatdock">
+            @include('layouts.partials.chat')
+        </div>
+    </div>
+    <script>
+        // Fullscreen toggle for the whole table (board + seats + chat).
+        (function () {
+            var btn = document.getElementById('zg-fullscreen');
+            var room = document.getElementById('zg-room');
+            if (!btn || !room) return;
+            if (!(room.requestFullscreen || room.webkitRequestFullscreen)) { btn.style.display = 'none'; return; }
+            function isFull() { return document.fullscreenElement || document.webkitFullscreenElement; }
+            btn.addEventListener('click', function () {
+                if (isFull()) {
+                    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+                } else {
+                    (room.requestFullscreen || room.webkitRequestFullscreen).call(room);
+                }
+            });
+            // The board sizes itself from the viewport: let it re-measure when fullscreen changes.
+            function refit() { room.classList.toggle('is-fullscreen', !!isFull()); window.dispatchEvent(new Event('resize')); }
+            document.addEventListener('fullscreenchange', refit);
+            document.addEventListener('webkitfullscreenchange', refit);
+        })();
+    </script>
 @else
-    {{-- Room --}}
+    {{-- Room (game) --}}
     <div class="row">
         <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12">
             @include('layouts.partials.game.boardSlot')
         </div>
-        <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12 {{ $isPlay ? 'mt-3 mt-md-3 mt-lg-0' : 'mt-lg-0 mt-md-5 mt-sm-5 mt-xs-5' }}">
-            @include($isPlay ? 'layouts.partials.chat' : 'layouts.partials.comments')
+        <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12 mt-lg-0 mt-md-5 mt-sm-5 mt-xs-5">
+            @include('layouts.partials.comments')
             {{-- @include('common.sideAds') --}}
         </div>
     </div>
