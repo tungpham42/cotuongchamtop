@@ -652,7 +652,7 @@
 
 .zg-slot--theme {
     grid-column: 1 / -1; /* span all columns if .zg-table is a grid */
-    display: flex;
+    display: block !important;
     justify-content: center;
     width: 100%; /* for a flex-wrap table: take a full row */
     flex: 0 0 100%;

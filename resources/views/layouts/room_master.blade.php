@@ -175,9 +175,7 @@
         @endif
     @endif
 
-    <div class="kypho-wrap">
-        @include('layouts.partials.kypho')
-    </div>
+    @include('layouts.partials.kypho')
 
     @if ($isHidden)
         <style>

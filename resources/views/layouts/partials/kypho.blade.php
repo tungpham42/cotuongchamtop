@@ -22,12 +22,23 @@
     </div>
 </div>
 <style>
+    /* ---- Kỳ phổ: "cuốn sổ ghi nước đi" ----
+       Follows <html data-board-theme data-pieces-theme> (full.css: PATTERNS + SURFACES). */
+    /* Center the panel on the page, whatever the parent layout is (block, flex or grid) */
+    #kypho-panel {
+        display: block;
+        float: none;
+        width: 100%;
+        max-width: 100%;
+        margin: 10px auto 0 !important;   /* auto left/right = centered */
+        align-self: center;               /* if the parent is a flex column */
+        justify-self: center;             /* if the parent is a grid */
+    }
+
     #kypho-panel:not(:has(.kypho-move)) {
         display: none;
     }
 
-    /* ---- Kỳ phổ: "cuốn sổ ghi nước đi" ----
-       Follows <html data-board-theme data-pieces-theme> (full.css: PATTERNS + SURFACES). */
     .kypho-panel {
         margin: 10px auto 0;
         max-width: 520px;

@@ -68,7 +68,9 @@
                             <input type="hidden" name="piecesUrl" id="piecesUrl" value="{{ url('/') }}">
                             @include('common.themes')
                             @include('layouts.partials.scripts')
-                            @yield('belowContent')
+                            <div class="col-12">
+                                @yield('belowContent')
+                            </div>
                             @if (!isset($board))
                                 @include('layouts.partials.game.boardScripts')
                             @endif
