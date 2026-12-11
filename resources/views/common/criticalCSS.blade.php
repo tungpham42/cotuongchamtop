@@ -730,7 +730,7 @@ header.site-header {
   backdrop-filter: var(--glass-blur);
   border-bottom: 2px solid var(--glass-border);
   box-shadow: var(--liquid-shadow), inset 0 -2px 15px rgba(var(--xq-rim-rgb), .15);
-  z-index: 1050;
+  z-index: 100000;
   transition: all .3s ease-in-out;
   animation: headerSlideDown .8s cubic-bezier(.175, .885, .32, 1.275) forwards,
              headerLiquidGlow 3.5s ease-in-out .8s infinite alternate;
@@ -1117,7 +1117,7 @@ h6,
 
     position: sticky;
     top: 0;
-    z-index: 1050;
+    z-index: 100000;
     width: 100%;
     padding-top: env(safe-area-inset-top, 0);
     background:
