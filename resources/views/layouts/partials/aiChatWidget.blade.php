@@ -59,7 +59,7 @@
         position: fixed;
         bottom: 25px;
         left: 25px;
-        z-index: 1060;
+        z-index: 100001;
         font-family: "Plus Jakarta Sans", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", sans-serif;
     }
 
