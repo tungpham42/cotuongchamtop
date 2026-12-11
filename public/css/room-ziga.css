@@ -657,3 +657,16 @@
     width: 100%; /* for a flex-wrap table: take a full row */
     flex: 0 0 100%;
 }
+
+.kypho-wrap {
+    display: flex;
+    justify-content: center; /* horizontal centering */
+    width: 100%;
+    margin: 0.75rem auto;
+}
+.kypho-wrap > * {
+    width: 100%; /* let the panel fill up to its own max-width */
+    max-width: 560px; /* match #rematch-panel; change to taste */
+    margin-left: auto;
+    margin-right: auto;
+}
