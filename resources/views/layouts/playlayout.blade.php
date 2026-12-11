@@ -2,7 +2,7 @@
 <html lang="{{ app()->getLocale() }}">
 <head>
     {{-- Play rooms load no AdSense and no ShareThis (flags read by common/deferredThirdParty). --}}
-    @include('layouts.partials.head', ['showAds' => false, 'showShareThis' => false])
+    @include('layouts.partials.head', ['showShareThis' => false])
 </head>
 <body class="{{ $bodyClass }}" data-layout="play">
     {{-- Play room: no site header, so the board gets the full viewport height and a wider stage. --}}
