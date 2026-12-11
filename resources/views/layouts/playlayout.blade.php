@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
-    @include('layouts.partials.head')
+    {{-- Play rooms load no AdSense and no ShareThis (flags read by common/deferredThirdParty). --}}
+    @include('layouts.partials.head', ['showAds' => false, 'showShareThis' => false])
 </head>
 <body class="{{ $bodyClass }}" data-layout="play">
     {{-- Play room: no site header, so the board gets the full viewport height and a wider stage. --}}
@@ -49,12 +50,6 @@
                     const xqBlackRoomUrl = (code) => localizedRoomUrl('black', code);
                 </script>
 
-                @if (!isset($room->tournament_id))
-                    <div class="row">
-                        @include('layouts.partials.findMatch')
-                    </div>
-                @endif
-
                 <div class="row">
                     <div class="col-12 text-center mb-2">
                         @yield('aboveBoard')
@@ -66,10 +61,6 @@
                 <div class="row">
                     <div class="col-12">
                         @include('layouts.partials.game.roomActions', ['skipJoinForTournament' => true, 'skipVolume' => true])
-
-                        <div class="mt-3">
-                            @include('common.ads')
-                        </div>
 
                         @yield('aboveContent')
                         <div class="row">

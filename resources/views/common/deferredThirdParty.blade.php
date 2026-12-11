@@ -2,6 +2,8 @@
     Third-party scripts (analytics, ads, sharing, Google One Tap) are the heaviest work on first load.
     They are injected on the visitor's first interaction, or DELAY_MS after the load event.
     To load one immediately again, move its <script> tag back into common/head.
+    Opt-outs (pass to the head include, e.g. from playlayout): $showAds = false drops AdSense,
+    $showShareThis = false drops ShareThis.
 --}}
 <script>
 (function () {
@@ -15,7 +17,9 @@
 @guest
         { src: 'https://accounts.google.com/gsi/client' },
 @endguest
-        { src: 'https://platform-api.sharethis.com/js/sharethis.js#property=6aeebb26f1368deda47721e4&product=sop' }
+@if ($showShareThis ?? true)
+        { src: 'https://platform-api.sharethis.com/js/sharethis.js#property=6aeebb26f1368deda47721e4&product=sop' },
+@endif
     ];
     var events = ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel', 'scroll'];
     var options = { passive: true, capture: true };
