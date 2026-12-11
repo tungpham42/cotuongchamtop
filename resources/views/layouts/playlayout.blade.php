@@ -16,7 +16,6 @@
         }
     </style>
     @include('common.afterBody')
-    @include('common.adsenseTop')
     @include('layouts.partials.analysisModal')
     @include('layouts.partials.flashMessages')
 
