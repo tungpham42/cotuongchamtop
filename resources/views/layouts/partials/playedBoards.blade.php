@@ -17,7 +17,7 @@
 
             @foreach($boardCollection as $board)
             @php
-                $route = localized_url('room.watch', ['code' => $board->code]);
+                $route = room_url('room.watch', $board);
                 $orientation = str_contains($board->fen, ' r ') ? 'red' : 'black';
             @endphp
             <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12 mb-4">

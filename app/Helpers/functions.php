@@ -17,6 +17,27 @@ if (!function_exists('localized_url')) {
     }
 }
 
+if (!function_exists('room_page_key')) {
+    /**
+     * Route key of a room page: Cờ úp rooms use the "{page}.hidden" paths.
+     *
+     * @param string $page room.host, room.guest, room.red, room.black, room.random or room.watch
+     * @param mixed $room Room model or array.
+     */
+    function room_page_key(string $page, $room): string
+    {
+        return data_get($room, 'is_hidden_pieces') ? "{$page}.hidden" : $page;
+    }
+}
+
+if (!function_exists('room_url')) {
+    /** @param mixed $room Room model or array holding code and is_hidden_pieces. */
+    function room_url(string $page, $room, ?string $locale = null): string
+    {
+        return localized_url(room_page_key($page, $room), ['code' => data_get($room, 'code')], $locale);
+    }
+}
+
 if (!function_exists('localized_alternate_paths')) {
     function localized_alternate_paths(string $key, array $parameters = []): array
     {

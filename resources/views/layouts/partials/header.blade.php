@@ -68,7 +68,8 @@
     // Each value is a list of route keys from config('locales.paths'). The part of the child path before
     // its first "{placeholder}" is used as the match prefix, e.g. "the-co/{slug}" -> "/the-co".
     $childRoutes = [
-        'room.list'         => ['room.host', 'room.guest', 'room.random', 'room.watch', 'room.red', 'room.black'],
+        'room.list'         => ['room.host', 'room.guest', 'room.random', 'room.watch', 'room.red', 'room.black',
+            'room.host.hidden', 'room.guest.hidden', 'room.random.hidden', 'room.watch.hidden', 'room.red.hidden', 'room.black.hidden'],
         'puzzle.list'       => ['puzzle.setup', 'puzzle.board', 'puzzle.rating'],
         'user.list'         => ['app.player'],
         'tournaments.index' => ['tournaments.show'],

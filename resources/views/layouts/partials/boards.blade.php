@@ -16,9 +16,9 @@
 
             @foreach($boardCollection as $board)
             @php
-                $route = localized_url('room.watch', ['code' => $board->code]);
-                if(auth()->id() == $board->host_id && !isset($board->result)) $route = localized_url('room.host', ['code' => $board->code]);
-                if(auth()->id() == $board->guest_id && !isset($board->result)) $route = localized_url('room.guest', ['code' => $board->code]);
+                $route = room_url('room.watch', $board);
+                if(auth()->id() == $board->host_id && !isset($board->result)) $route = room_url('room.host', $board);
+                if(auth()->id() == $board->guest_id && !isset($board->result)) $route = room_url('room.guest', $board);
                 $orientation = str_contains($board->fen, ' r ') ? 'red' : 'black';
             @endphp
             <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12 mb-4">

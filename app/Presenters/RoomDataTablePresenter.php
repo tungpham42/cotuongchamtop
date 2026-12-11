@@ -120,10 +120,10 @@ class RoomDataTablePresenter
 
     public function formatAction($row): string
     {
-        $urlRed   = localized_url('room.red', ['code' => $row->code], $this->locale);
-        $urlBlack = localized_url('room.black', ['code' => $row->code], $this->locale);
-        $urlWatch = localized_url('room.watch', ['code' => $row->code], $this->locale);
-        $urlHost  = localized_url('room.host', ['code' => $row->code], $this->locale);
+        $urlRed   = room_url('room.red', $row, $this->locale);
+        $urlBlack = room_url('room.black', $row, $this->locale);
+        $urlWatch = room_url('room.watch', $row, $this->locale);
+        $urlHost  = room_url('room.host', $row, $this->locale);
         $urlLogin = localized_url('login', [], $this->locale);
 
         $actionBtn = '';

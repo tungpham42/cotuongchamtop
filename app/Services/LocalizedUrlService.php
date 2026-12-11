@@ -119,6 +119,13 @@ class LocalizedUrlService
             return $firstSegment;
         }
 
+        // Cờ úp pages and rooms start with the locale's 'coup.play' slug
+        $coupLocale = array_search($firstSegment, config('locales.paths', [])['coup.play'] ?? [], true);
+
+        if ($coupLocale !== false) {
+            return $coupLocale;
+        }
+
         $legacyRoomLocales = [
             'room' => 'en',
             'rumu' => 'ja',

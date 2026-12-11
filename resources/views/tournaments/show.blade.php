@@ -216,14 +216,14 @@
                                 </div>
 
                                 @php
-                                    $roomUrl = localized_url('room.watch', ['code' => $match->code]);
+                                    $roomUrl = room_url('room.watch', $match);
                                     if (auth()->check()) {
                                         if (auth()->id() === $match->host_id && $match->result === null) {
-                                            $roomUrl = localized_url('room.red', ['code' => $match->code]);
+                                            $roomUrl = room_url('room.red', $match);
                                         } elseif (auth()->id() === $match->guest_id && $match->result === null) {
-                                            $roomUrl = localized_url('room.black', ['code' => $match->code]);
+                                            $roomUrl = room_url('room.black', $match);
                                         } elseif ($match->result !== null) {
-                                            $roomUrl = localized_url('room.watch', ['code' => $match->code]);
+                                            $roomUrl = room_url('room.watch', $match);
                                         }
                                     }
                                 @endphp

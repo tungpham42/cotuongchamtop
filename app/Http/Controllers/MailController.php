@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Validator;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 use App\Actions\User\GetUserQueriesAction;
+use App\Models\Room;
 
 class MailController extends Controller
 {
@@ -100,7 +101,8 @@ class MailController extends Controller
         $guestName  = $userQuery->getUserName($guestId);
         $guestEmail = $userQuery->getUserEmail($guestId);
 
-        $roomUrl = localized_url('room.guest', ['code' => $roomCode]);
+        $room    = Room::firstWhere('code', $roomCode);
+        $roomUrl = room_url('room.guest', $room ?? ['code' => $roomCode]);
 
         return $this->sendSmtpMail(
             $guestEmail,

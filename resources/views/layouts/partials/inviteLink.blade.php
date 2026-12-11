@@ -24,7 +24,7 @@
     // Opposite seat of the current role: that is the link the other player needs.
     $roomRoutes = ['host' => 'room.guest', 'guest' => 'room.host', 'red' => 'room.black', 'black' => 'room.red'];
     if (empty($inviteUrl) && $roomCode !== '' && isset($roomRoutes[$role])) {
-        $inviteUrl = localized_url($roomRoutes[$role], ['code' => $roomCode]);
+        $inviteUrl = localized_url(room_page_key($roomRoutes[$role], $room), ['code' => $roomCode]);
     }
     $inviteUrl = $inviteUrl ?? null;
 

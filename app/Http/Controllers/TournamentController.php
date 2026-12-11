@@ -190,8 +190,8 @@ class TournamentController extends Controller
         $lang = app()->getLocale();
 
         // Generate separate URLs for Red (Player 1) and Black (Player 2)
-        $roomUrlRed = localized_url('room.red', ['code' => $room->code]);
-        $roomUrlBlack = localized_url('room.black', ['code' => $room->code]);
+        $roomUrlRed = room_url('room.red', $room);
+        $roomUrlBlack = room_url('room.black', $room);
 
         // Send to Player 1 (Red)
         if (isset($player1->email)) {

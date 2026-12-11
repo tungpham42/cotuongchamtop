@@ -70,7 +70,7 @@
                                 @foreach($playingRooms as $room)
                                 <tr data-code="{{ $room->code }}" data-fen="{{ $room->fen }}" data-name="{{ $room->name }}">
                                     <td class="text-center room-code">
-                                        <span><a class="animate text-gold" href="{{ localized_url('room.watch', ['code' => $room->code]) }}">{{ ((isset($room->name) && $room->name != '') ? $room->name: $room->code) }}</a></span>
+                                        <span><a class="animate text-gold" href="{{ room_url('room.watch', $room) }}">{{ ((isset($room->name) && $room->name != '') ? $room->name: $room->code) }}</a></span>
                                     </td>
                                     <td class="text-left host-name">
                                         {!! $userPresenter->renderPlayerName($room->host_id) !!}

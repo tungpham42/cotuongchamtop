@@ -180,7 +180,7 @@ class HiddenPiecesRoomTest extends TestCase
             ->assertJsonMissingPath('data.0.moves');
 
         foreach (['room.red', 'room.black', 'room.watch'] as $page) {
-            $this->get(localized_url($page, ['code' => $room->code], 'en'))
+            $this->get(room_url($page, $room, 'en'))
                 ->assertOk()
                 ->assertSee('CoUpRoom.createGame', false)
                 ->assertDontSee('hidden_deal');
@@ -191,5 +191,19 @@ class HiddenPiecesRoomTest extends TestCase
             ->assertOk()
             ->assertSee('new Xiangqi()', false)
             ->assertDontSee('coup-room.js', false);
+    }
+
+    public function test_room_urls_are_prefixed_only_for_hidden_rooms(): void
+    {
+        $hidden = $this->createRoom('hidden', true);
+        $normal = $this->createRoom('normal', false);
+
+        $this->assertSame('/co-up/phong/hidden', parse_url(room_url('room.host', $hidden, 'vi'), PHP_URL_PATH));
+        $this->assertSame('/hidden-xiangqi/room/hidden/red', parse_url(room_url('room.red', $hidden, 'en'), PHP_URL_PATH));
+        $this->assertSame('/room/normal/red', parse_url(room_url('room.red', $normal, 'en'), PHP_URL_PATH));
+
+        $this->get('/room/hidden/watch?x=1')->assertRedirect('/hidden-xiangqi/room/hidden/watch?x=1');
+        $this->get('/hidden-xiangqi/room/normal/watch')->assertRedirect('/room/normal/watch');
+        $this->post('/phong/hidden/theo-doi')->assertStatus(307)->assertRedirect('/co-up/phong/hidden/theo-doi');
     }
 }

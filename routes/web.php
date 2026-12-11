@@ -655,16 +655,27 @@ foreach ($localizedRoomPages as $pageKey => $roomPage) {
     foreach (config('locales.supported', []) as $locale) {
         $titleFor = $pickLocale($roomPage['titles'], $locale);
 
-        Route::match(['get', 'post'], localized_path($pageKey, ['code' => '{code}'], $locale), function($code) use ($pageKey, $roomPage, $locale, $titleFor) {
+        $handler = function($code) use ($pageKey, $roomPage, $locale, $titleFor) {
             $room = Room::firstWhere('code', $code);
             if (!$room) {
                 abort(404);
             }
 
+            // --- CANONICAL URL: Cờ úp rooms (and only they) carry the Cờ úp prefix ---
+            $routeKey = room_page_key($pageKey, $room);
+            $path = localized_path($routeKey, ['code' => $code], $locale);
+
+            if (trim(request()->decodedPath(), '/') !== trim($path, '/')) {
+                $query = request()->getQueryString();
+
+                // 307 keeps the method and body of a POST
+                return redirect()->to($path . ($query ? "?{$query}" : ''), request()->isMethod('get') ? 302 : 307);
+            }
+
             // --- ANTI-CHEAT: Prevent re-entering finished rooms as a player ---
             if (!is_null($room->result)) {
                 if (in_array($pageKey, ['room.host', 'room.guest', 'room.red', 'room.black', 'room.random'])) {
-                    return redirect()->to(localized_path('room.watch', ['code' => $code], $locale));
+                    return redirect()->to(localized_path(room_page_key('room.watch', $room), ['code' => $code], $locale));
                 }
             }
 
@@ -701,8 +712,14 @@ foreach ($localizedRoomPages as $pageKey => $roomPage) {
                 'cdnUrl' => url(''),
             ];
 
-            return view($view, localized_page_data($pageKey, $locale, $data, ['code' => $code]));
-        })->middleware("locale:{$locale}");
+            return view($view, localized_page_data($routeKey, $locale, $data, ['code' => $code]));
+        };
+
+        // The plain path and its Cờ úp twin; the handler redirects to the one that fits the room.
+        foreach ([$pageKey, "{$pageKey}.hidden"] as $key) {
+            Route::match(['get', 'post'], localized_path($key, ['code' => '{code}'], $locale), $handler)
+                ->middleware("locale:{$locale}");
+        }
     }
 }
 

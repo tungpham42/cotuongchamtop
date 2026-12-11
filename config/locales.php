@@ -1,6 +1,6 @@
 <?php
 
-return [
+$locales = [
     'default' => 'vi',
 
     'supported' => ['vi', 'en', 'ja', 'ko', 'zh', 'de', 'fr', 'es', 'ru', 'pt'],
@@ -250,3 +250,21 @@ return [
         'games.show'    => ['vi' => 'van-co/{slug}', 'en' => 'games/{slug}', 'ja' => 'kifu/{slug}', 'ko' => 'gibo/{slug}', 'zh' => 'qipu/{slug}', 'de' => 'partien/{slug}', 'fr' => 'parties/{slug}', 'es' => 'partidas/{slug}', 'ru' => 'partii/{slug}', 'pt' => 'partida/{slug}'],
     ],
 ];
+
+/*
+|--------------------------------------------------------------------------
+| Cờ úp room paths
+|--------------------------------------------------------------------------
+|
+| A room with is_hidden_pieces lives under that locale's 'coup.play' path,
+| e.g. phong/{code}/do -> co-up/phong/{code}/do. Each room key gets a
+| "{key}.hidden" twin; build links with room_url() / room_page_key().
+|
+*/
+foreach (['room.host', 'room.guest', 'room.random', 'room.watch', 'room.red', 'room.black'] as $key) {
+    foreach ($locales['paths'][$key] as $locale => $path) {
+        $locales['paths']["{$key}.hidden"][$locale] = $locales['paths']['coup.play'][$locale] . '/' . $path;
+    }
+}
+
+return $locales;
