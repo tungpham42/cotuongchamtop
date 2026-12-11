@@ -421,9 +421,9 @@
                 r: @json(__('Xe')), c: @json(__('Pháo')), p: @json(__('Tốt'))
             }
         };
-        const COUP_STORE = 'coup.game.v1';
         const COUP_ORDER = ['r', 'c', 'n', 'b', 'a', 'p'];
 
+        // The game lives only in memory: reloading the page starts a fresh game.
         let game = new CoUp();
         let board = null;
         let coupMask = null;
@@ -433,29 +433,6 @@
         let coupHasMoved = false;
         let coupOrientation = 'red';   // which side is at the bottom (view only)
         let coupPlayer = 'red';        // the human's side against the bot
-
-        try {
-            const saved = JSON.parse(localStorage.getItem(COUP_STORE) || 'null');
-            if (saved && saved.state && game.load(saved.state) && !game.game_over()) {
-                coupMode = saved.mode === 'pvp' ? 'pvp' : 'bot';
-                coupOrientation = saved.orientation === 'black' ? 'black' : 'red';
-                // games saved before coupPlayer existed: the human was the bottom side
-                coupPlayer = (saved.player || coupOrientation) === 'black' ? 'black' : 'red';
-                coupHasMoved = game.history().length > 0;
-            } else {
-                game = new CoUp();
-            }
-        } catch (e) {
-            game = new CoUp();
-        }
-
-        function coupSave () {
-            try {
-                localStorage.setItem(COUP_STORE, JSON.stringify({
-                    state: game.exportState(), mode: coupMode, orientation: coupOrientation, player: coupPlayer
-                }));
-            } catch (e) { /* storage unavailable: the game simply isn't kept */ }
-        }
 
         function coupColorName (c) { return c === 'r' ? COUP_TEXT.red : COUP_TEXT.black; }
 
@@ -572,7 +549,6 @@
             }
             coupHasMoved = true;
             coupUpdateStatus();
-            coupSave();
             coupMaybeBot();
         }
 
@@ -657,7 +633,6 @@
             // Coming from two players, the human takes the side at the bottom.
             if (mode === 'bot' && coupMode !== 'bot') coupPlayer = coupOrientation;
             coupMode = mode;
-            coupSave();
             coupMaybeBot();
         });
 
@@ -665,7 +640,6 @@
         $('#coup-switch').on('click', function () {
             board.flip();
             coupOrientation = board.orientation();
-            coupSave();
         });
 
         $('#coup-undo').on('click', function () {
@@ -680,7 +654,6 @@
             coupRevealNote(h[h.length - 1]);
             XiangqiSound.playMove();
             coupUpdateStatus();
-            coupSave();
             coupMaybeBot();
         });
 
@@ -693,7 +666,6 @@
                 game.resign(loser);
                 XiangqiSound.playStalemate();
                 coupUpdateStatus();
-                coupSave();
             };
             if (typeof bootbox === 'undefined') return doResign();
             bootbox.confirm({
@@ -713,7 +685,6 @@
             board.position(game.fen());
             coupMask.refresh();
             $('#coup-reveal-note').empty();
-            coupSave();
             coupUpdateStatus();
             coupMaybeBot();
         });
