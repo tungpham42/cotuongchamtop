@@ -169,7 +169,7 @@ return [
 
         // Gameplay Modes
         'human.play'   => ['vi' => 'choi-mot-minh', 'en' => 'play-alone', 'ja' => 'ichi-nin-de-asobu', 'ko' => 'honja-nolda', 'zh' => 'duchu', 'de' => 'allein-spielen', 'fr' => 'jouer-seul', 'es' => 'jugar-solo', 'ru' => 'igrat-odnomu', 'pt' => 'jogar-sozinho'],
-        'coup.play'    => ['vi' => 'co-up', 'en' => 'en/jieqi', 'ja' => 'ja/jieqi', 'ko' => 'ko/jieqi', 'zh' => 'zh/jieqi', 'de' => 'de/jieqi', 'fr' => 'fr/jieqi', 'es' => 'es/jieqi', 'ru' => 'ru/jieqi', 'pt' => 'pt/jieqi'],
+        'coup.play'    => ['vi' => 'co-up', 'en' => 'hidden-xiangqi', 'ja' => 'jiechi', 'ko' => 'sumeun-janggi', 'zh' => 'jieqi', 'de' => 'verdecktes-xiangqi', 'fr' => 'xiangqi-cache', 'es' => 'xiangqi-oculto', 'ru' => 'skrytaya-syantsi', 'pt' => 'xiangqi-escondido'],
         'puzzle.setup' => ['vi' => 'co-the', 'en' => 'puzzle', 'ja' => 'pazuru', 'ko' => 'peojeul', 'zh' => 'mi', 'de' => 'puzzlespiel', 'fr' => 'probleme', 'es' => 'problema', 'ru' => 'zadacha', 'pt' => 'quebra-cabeca'],
         'puzzle.board' => ['vi' => 'co-the/{board}', 'en' => 'puzzle/{board}', 'ja' => 'pazuru/{board}', 'ko' => 'peojeul/{board}', 'zh' => 'mi/{board}', 'de' => 'puzzlespiel/{board}', 'fr' => 'probleme/{board}', 'es' => 'problema/{board}', 'ru' => 'zadacha/{board}', 'pt' => 'quebra-cabeca/{board}'],
 
