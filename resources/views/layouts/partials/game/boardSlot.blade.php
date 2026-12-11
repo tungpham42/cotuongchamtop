@@ -18,7 +18,6 @@
         <div id="ban-co" class="h-auto"></div>
         @yield('boardBottom')
     </div>
-    @include('layouts.partials.themeSelector')
     {{-- @include('layouts.partials.analyzeBtn') --}}
 
     <style>
