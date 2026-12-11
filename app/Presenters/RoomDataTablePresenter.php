@@ -33,7 +33,12 @@ class RoomDataTablePresenter
     public function formatCode($row): string
     {
         $roomNameRaw = !empty($row->name) ? $row->name : $row->code;
-        $roomNameHtml = '<span class="badge badge-status" style="background: rgba(20, 22, 28, 0.85); border: 1px solid var(--royal-gold); color: var(--royal-gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);"><i class="fas fa-chess-board"></i> ' . $roomNameRaw . '</span>';
+        // Room names are typed by players and this column is rendered raw, so escape here.
+        $roomNameHtml = '<span class="xq-room-name">' . e($roomNameRaw, false) . '</span>';
+
+        // The medallion shows the general of the side to move, drawn with the current piece set.
+        $side = str_contains($row->fen, ' b ') ? 'b' : 'r';
+        $medal = '<span class="xq-medal xq-medal--' . $side . '" aria-hidden="true"></span>';
 
         // data-coup (face-down squares) lets the preview board turn those pieces over.
         $fenAttr = 'data-fen="'.$row->fen.'"';
@@ -41,40 +46,45 @@ class RoomDataTablePresenter
             $fenAttr .= ' data-coup="'.implode(',', $row->hiddenGame()->hiddenSquares()).'"';
         }
         if ($row->is_hidden_pieces) {
-            $roomNameHtml .= ' <span class="badge badge-warning"><i class="fas fa-question"></i></span>';
+            $roomNameHtml .= '<span class="xq-coup-tag"><i class="fas fa-question"></i></span>';
         }
 
         $iconClass = empty($row->pass) ? 'fa-globe' : 'fa-lock';
         $iconTooltip = empty($row->pass) ? $this->t['public'] : $this->t['private'];
-        $iconHtml = '<i class="ml-2 far ' . $iconClass . ' text-warning" data-toggle="tooltip" data-placement="top" data-original-title="' . $iconTooltip . '"></i>';
+        $iconHtml = '<i class="ml-2 far xq-state ' . $iconClass . ' text-warning" data-toggle="tooltip" data-placement="top" data-original-title="' . $iconTooltip . '"></i>';
 
         if (!isset($row->host_id)) {
-            return '<a style="text-decoration: none !important;" class="disabled" '.$fenAttr.' data-code="'.$row->code.'" href="javascript:void(0)">' . $roomNameHtml . '</a>' . $iconHtml;
+            return '<a style="text-decoration: none !important;" class="disabled" '.$fenAttr.' data-code="'.$row->code.'" href="javascript:void(0)">' . $medal . $roomNameHtml . '</a>' . $iconHtml;
         }
 
         if (auth()->check()) {
             if (isset($row->result)) {
-                $statusIcon = '<i class="ml-2 far fa-archive text-secondary" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['finished_auth'].'"></i>';
-                return '<a class="showPromotion" href="javascript:void(0)" style="text-decoration: none !important;" '.$fenAttr.' data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
+                $statusIcon = '<i class="ml-2 far xq-state fa-archive text-secondary" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['finished_auth'].'"></i>';
+                return '<a class="showPromotion" href="javascript:void(0)" style="text-decoration: none !important;" '.$fenAttr.' data-code="'.$row->code.'">' . $medal . $roomNameHtml . '</a>' . $statusIcon;
             }
 
-            $statusIcon = '<i class="ml-2 far fa-mouse text-warning pulse-gold" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['play_now'].'"></i>';
-            return '<a href="javascript:joinMatch(`'.$row->code.'`)" style="text-decoration: none !important;" '.$fenAttr.' data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
+            $statusIcon = '<i class="ml-2 far xq-state fa-mouse text-warning pulse-gold" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['play_now'].'"></i>';
+            return '<a href="javascript:joinMatch(`'.$row->code.'`)" style="text-decoration: none !important;" '.$fenAttr.' data-code="'.$row->code.'">' . $medal . $roomNameHtml . '</a>' . $statusIcon;
         }
 
-        $statusIcon = '<i class="ml-2 far fa-sign-in text-warning" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['login'].'"></i>';
-        return '<a style="text-decoration: none !important;" href="javascript:void(0)" '.$fenAttr.' data-code="'.$row->code.'">' . $roomNameHtml . '</a>' . $statusIcon;
+        $statusIcon = '<i class="ml-2 far xq-state fa-sign-in text-warning" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['login'].'"></i>';
+        return '<a style="text-decoration: none !important;" href="javascript:void(0)" '.$fenAttr.' data-code="'.$row->code.'">' . $medal . $roomNameHtml . '</a>' . $statusIcon;
     }
 
     public function formatTurn($row): string
     {
         if (str_contains($row->fen, ' r ')) {
-            return '<span class="badge badge-status" style="background: linear-gradient(to bottom, #8a1515, #5c0a0a); color: var(--royal-gold); border: 1px solid var(--royal-gold); box-shadow: 0 0 8px rgba(138, 21, 21, 0.6);"><i class="fas fa-chess-knight"></i> '.$this->t['red'].'</span>';
+            return $this->turnBadge('r', $this->t['red']);
         }
         if (str_contains($row->fen, ' b ')) {
-            return '<span class="badge badge-status" style="background: linear-gradient(145deg, #252a36, #121418); color: var(--royal-gold-light); border: 1px solid rgba(212, 175, 55, 0.3); box-shadow: 0 0 8px rgba(0, 0, 0, 0.8);"><i class="fas fa-chess-knight"></i> '.$this->t['black'].'</span>';
+            return $this->turnBadge('b', $this->t['black']);
         }
         return '';
+    }
+
+    private function turnBadge(string $side, string $label): string
+    {
+        return '<span class="badge badge-status xq-turn xq-turn--'.$side.'"><span class="xq-turn-piece" aria-hidden="true"></span>'.$label.'</span>';
     }
 
     public function formatResult($row): string
@@ -92,20 +102,20 @@ class RoomDataTablePresenter
         if (isset($effectiveResult)) {
             switch ((string) $effectiveResult) {
                 case '-1':
-                    return '<span class="badge badge-status" style="background: linear-gradient(145deg, #252a36, #121418); color: var(--royal-gold); border: 1px solid var(--royal-gold);"><i class="fas fa-crown"></i> '.$this->t['guest_won'].'</span>';
+                    return '<span class="badge badge-status xq-res xq-res--black"><i class="fas fa-crown"></i> '.$this->t['guest_won'].'</span>';
                 case '0':
-                    return '<span class="badge badge-status badge-offline"><i class="fas fa-handshake"></i> '.$this->t['draw'].'</span>';
+                    return '<span class="badge badge-status xq-res xq-res--draw"><i class="fas fa-handshake"></i> '.$this->t['draw'].'</span>';
                 case '1':
-                    return '<span class="badge badge-status" style="background: linear-gradient(to bottom, #8a1515, #5c0a0a); color: var(--royal-gold); border: 1px solid var(--royal-gold);"><i class="fas fa-crown"></i> '.$this->t['host_won'].'</span>';
+                    return '<span class="badge badge-status xq-res xq-res--red"><i class="fas fa-crown"></i> '.$this->t['host_won'].'</span>';
             }
         }
 
         // 3. Fallback logic for games without a definitive result
         if ($row->fen == RoomController::INITIAL_FEN) {
-            return '<span class="badge badge-status" style="background: rgba(255,255,255,0.05); color: #aaa; border: 1px dashed rgba(212, 175, 55, 0.3);"><i class="fas fa-hourglass-start"></i> '.$this->t['not_started'].'</span>';
+            return '<span class="badge badge-status xq-res xq-res--idle"><i class="fas fa-hourglass-start"></i> '.$this->t['not_started'].'</span>';
         }
 
-        return '<span class="badge badge-status badge-online"><i class="fas fa-circle"></i> '.$this->t['ongoing'].'</span>';
+        return '<span class="badge badge-status xq-res xq-res--live"><i class="fas fa-circle"></i> '.$this->t['ongoing'].'</span>';
     }
 
     public function formatAction($row): string
@@ -120,7 +130,7 @@ class RoomDataTablePresenter
         if (!isset($row->host_id)) {
             if ($row->fen == RoomController::INITIAL_FEN) {
                 $btnHref = empty($row->pass) ? $urlRed : $urlHost;
-                $actionBtn = '<a class="btn btn-danger pulse-red text-light mr-1 showPromotion" style="min-width: 100px;" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="'.$btnHref.'"><i class="far fa-mouse"></i> '.$this->t['play'].'</a>';
+                $actionBtn = '<a class="btn btn-danger xq-act xq-act--red pulse-red text-light mr-1 showPromotion" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="'.$btnHref.'"><i class="far fa-mouse"></i> '.$this->t['play'].'</a>';
 
                 if (empty($row->pass)) {
                     $actionBtn .= '<a class="btn btn-light text-warning watch-btn border-warning showPromotion" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="'.$urlWatch.'" data-toggle="tooltip" data-placement="top" data-original-title="'.$this->t['public'].'"><i class="far fa-globe"></i> '.$this->t['watch'].'</a>';
@@ -129,12 +139,12 @@ class RoomDataTablePresenter
                 }
             } else {
                 if (isset($row->result) && (str_contains($row->fen, ' b ') || str_contains($row->fen, ' r '))) {
-                    $actionBtn = '<a class="btn btn-dark text-light mr-1" style="min-width: 100px; cursor: not-allowed !important;" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="javascript:void(0);"><i class="far fa-ban"></i> '.$this->t['finished_btn'].'</a>';
+                    $actionBtn = '<a class="btn btn-dark xq-act xq-act--done text-light mr-1" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="javascript:void(0);"><i class="far fa-ban"></i> '.$this->t['finished_btn'].'</a>';
                 } else {
                     if (str_contains($row->fen, ' b ')) {
-                        $actionBtn = '<a class="btn btn-dark text-light mr-1 showPromotion pulse-dark" style="min-width: 100px;" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="'.$urlBlack.'"><i class="far fa-mouse"></i> '.$this->t['play'].'</a>';
+                        $actionBtn = '<a class="btn btn-dark xq-act xq-act--black text-light mr-1 showPromotion pulse-dark" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="'.$urlBlack.'"><i class="far fa-mouse"></i> '.$this->t['play'].'</a>';
                     } else if (str_contains($row->fen, ' r ')) {
-                        $actionBtn = '<a class="btn btn-danger text-light mr-1 showPromotion pulse-red" style="min-width: 100px;" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="'.$urlRed.'"><i class="far fa-mouse"></i> '.$this->t['play'].'</a>';
+                        $actionBtn = '<a class="btn btn-danger xq-act xq-act--red text-light mr-1 showPromotion pulse-red" data-fen="'.$row->fen.'" data-code="'.$row->code.'" href="'.$urlRed.'"><i class="far fa-mouse"></i> '.$this->t['play'].'</a>';
                     }
                 }
                 if (empty($row->pass)) {
@@ -146,27 +156,28 @@ class RoomDataTablePresenter
         } else {
             if (auth()->check()) {
                 if (isset($row->result)) {
-                    $actionBtn = '<a class="btn btn-dark text-light showPromotion" style="min-width: 200px;" href="'.$urlWatch.'"><i class="far fa-archive"></i> '.$this->t['finished_auth'].'</a>';
+                    $actionBtn = '<a class="btn btn-dark xq-act xq-act--done text-light showPromotion" href="'.$urlWatch.'"><i class="far fa-archive"></i> '.$this->t['finished_auth'].'</a>';
                 } else {
-                    $actionBtn = '<a class="btn btn-danger text-light pulse-red" style="min-width: 200px;" href="javascript:joinMatch(`'.$row->code.'`)"><i class="far fa-mouse"></i> '.$this->t['play_now'].'</a>';
+                    $actionBtn = '<a class="btn btn-danger xq-act xq-act--red text-light pulse-red" href="javascript:joinMatch(`'.$row->code.'`)"><i class="far fa-mouse"></i> '.$this->t['play_now'].'</a>';
                 }
             } else {
                 if (str_contains($row->fen, ' r ')) {
-                    $actionBtn = '<a class="btn btn-danger text-light showPromotion pulse-red" style="min-width: 200px;" href="'.$urlLogin.'"><i class="far fa-sign-in"></i> '.$this->t['login'].'</a>';
+                    $actionBtn = '<a class="btn btn-danger xq-act xq-act--red text-light showPromotion pulse-red" href="'.$urlLogin.'"><i class="far fa-sign-in"></i> '.$this->t['login'].'</a>';
                 } else if (str_contains($row->fen, ' b ')) {
-                    $actionBtn = '<a class="btn btn-dark text-light showPromotion pulse-dark" style="min-width: 200px;" href="'.$urlLogin.'"><i class="far fa-sign-in"></i> '.$this->t['login'].'</a>';
+                    $actionBtn = '<a class="btn btn-dark xq-act xq-act--black text-light showPromotion pulse-dark" href="'.$urlLogin.'"><i class="far fa-sign-in"></i> '.$this->t['login'].'</a>';
                 } else {
-                    $actionBtn = '<a class="btn btn-secondary text-light showPromotion" style="min-width: 200px;" href="'.$urlLogin.'"><i class="far fa-sign-in"></i> '.$this->t['login'].'</a>';
+                    $actionBtn = '<a class="btn btn-secondary xq-act xq-act--muted text-light showPromotion" href="'.$urlLogin.'"><i class="far fa-sign-in"></i> '.$this->t['login'].'</a>';
                 }
             }
         }
 
-        $actionBtn .= '<a class="ml-1 btn previewBtn"><i class="far fa-eye"></i> '.$this->t['preview'].'</a>';
+        $actionBtn .= '<a class="ml-1 btn previewBtn xq-eye"><i class="far fa-eye"></i> '.$this->t['preview'].'</a>';
         return $actionBtn;
     }
 
     public function formatTime($row): string
     {
-        return date('Y-m-d | H:i:s', strtotime($row->modified_at));
+        $at = strtotime($row->modified_at);
+        return '<span class="xq-time"><b>'.date('H:i:s', $at).'</b><small>'.date('Y-m-d', $at).'</small></span>';
     }
 }

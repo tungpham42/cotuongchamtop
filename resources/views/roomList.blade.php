@@ -3,14 +3,18 @@
 @section('og_image', asset('img/og/lobby.jpg'))
 
 @section('aboveContent')
+    @include('layouts.partials.lobby.roomListStyles')
     <div class="container-fluid game px-0">
-        <div class="container p-3">
+        <div class="container p-3 xq-lobby">
             <div class="row">
                 @include('layouts.partials.findMatch')
             </div>
-            <h2 class="h1-responsivefooter text-center my-4">{{ __("Sảnh chờ") }}</h2>
-            <div class="dropdown mx-auto text-center mb-3">
-                <button data-step="1" data-intro="{{ __('Ấn vào đây để tham gia thi đấu với các kỳ thủ khác') }}" class="btn btn-danger btn-lg dropdown-toggle pulse-red" type="button" id="hostDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <div class="xq-hero">
+                <span class="xq-hero-piece xq-hero-piece--r" aria-hidden="true"></span>
+                <div class="xq-hero-body">
+                    <h2 class="xq-hero-title">{{ __("Sảnh chờ") }}</h2>
+            <div class="dropdown xq-hero-actions">
+                <button data-step="1" data-intro="{{ __('Ấn vào đây để tham gia thi đấu với các kỳ thủ khác') }}" class="btn btn-lg dropdown-toggle xq-cta" type="button" id="hostDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                     <span data-toggle="tooltip" data-placement="top" title="{{ __("Đấu với bạn bè trong phòng") }}"><i class="fad fa-gamepad-alt"></i> {{ __("Chơi online") }}</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-right shadow-lg" aria-labelledby="hostDropdown" id="tao-phong" data-phong="{{ md5(time()) }}" data-url="{{ localized_url('room.host', ['code' => md5(time())]) }}">
@@ -22,6 +26,9 @@
                     <a data-toggle="tooltip" data-placement="bottom" title="{{ __('Chơi cần mật khẩu') }}" id="tao-phong-private" class="dropdown-item" style="cursor: pointer !important;"><i class="fas fa-lock text-dark"></i> {{ __("Riêng tư") }}</a>
                 </div>
                 @include('common.tourBtn')
+            </div>
+                </div>
+                <span class="xq-hero-piece xq-hero-piece--b" aria-hidden="true"></span>
             </div>
             {{--
                 The lobby is split into three tables, each filled by RoomController@getRoomsData
@@ -38,18 +45,31 @@
                     ['scope' => 'auth',    'id' => 'danh-sach-phong-thi-dau',   'icon' => 'fa-trophy-alt', 'title' => __('Phòng thi đấu')],
                 ];
             @endphp
+            {{-- Jump straight to a list; the number is that list's current room count. --}}
+            <nav class="xq-jump" aria-label="{{ __("Sảnh chờ") }}">
+                @foreach ($roomTables as $roomTable)
+                    <a class="xq-jump-link" href="#room-card-{{ $roomTable['scope'] }}">
+                        <i class="fas {{ $roomTable['icon'] }}"></i>
+                        <span class="xq-jump-label">{{ $roomTable['title'] }}</span>
+                        <span class="xq-count" data-count-for="{{ $roomTable['id'] }}">&hellip;</span>
+                    </a>
+                @endforeach
+            </nav>
             <div data-step="2" data-intro="{{ __("Danh sách tất cả các trận đấu") }}">
                 @foreach ($roomTables as $roomTable)
-                    <div class="card shadow-lg mb-4 room-list-card">
+                    <div class="card mb-4 room-list-card xq-panel--{{ $roomTable['scope'] }}" id="room-card-{{ $roomTable['scope'] }}">
                         <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
-                            <h3 class="h5 my-1 mr-2"><i class="fas {{ $roomTable['icon'] }} text-warning"></i> {{ $roomTable['title'] }}</h3>
+                            <h3 class="xq-panel-title my-1 mr-2">
+                                <span class="xq-emblem" aria-hidden="true"><i class="fas {{ $roomTable['icon'] }}"></i></span>
+                                {{ $roomTable['title'] }}
+                            </h3>
                             <div class="btn-group btn-group-sm my-1 room-variant-switch" role="group" aria-label="{{ $roomTable['title'] }}" data-table="#{{ $roomTable['id'] }}">
                                 <button type="button" class="btn btn-warning active" data-variant="standard" aria-pressed="true"><i class="fas fa-chess-board"></i> {{ __('Cờ tướng') }}</button>
                                 <button type="button" class="btn btn-outline-warning" data-variant="coup" aria-pressed="false"><i class="fas fa-question"></i> {{ __('Cờ úp') }}</button>
                             </div>
                         </div>
                         <div class="card-body p-0">
-                            <table id="{{ $roomTable['id'] }}" class="table table-hover table-sm mb-0 dt-responsive nowrap w-100 room-table" data-scope="{{ $roomTable['scope'] }}" data-variant="standard">
+                            <table id="{{ $roomTable['id'] }}" class="table table-sm mb-0 w-100 room-table" data-scope="{{ $roomTable['scope'] }}" data-variant="standard">
                                 <thead>
                                     <tr>
                                         <th class="text-center" scope="col">{{ __("Tên phòng") }}</th>
@@ -139,11 +159,16 @@
                 var tableId = $table.attr('id');
 
                 // Bound before the table is created so the very first response arms the timer.
-                $table.on('xhr.dt', function (e, settings, json) { armDeadline(json); });
+                $table.on('xhr.dt', function (e, settings, json) {
+                    armDeadline(json);
+                    if (json && json.recordsTotal !== undefined) {
+                        $('.xq-count[data-count-for="' + tableId + '"]').text(json.recordsTotal);
+                    }
+                });
 
                 return $table.DataTable({
                     processing: true,
-                    responsive: true,
+                    autoWidth: false, // narrow screens restack rows as cards, see roomListStyles
                     serverSide: true,
                     ordering: true,
                     searching: true,
@@ -156,13 +181,6 @@
                         }
                     },
                     deferRender: true,
-                    columnDefs: [
-                        { responsivePriority: 1, targets: 0 },
-                        { responsivePriority: 2, targets: 3 },
-                        { responsivePriority: 3, targets: 1 },
-                        { responsivePriority: 4, targets: 2 },
-                        { responsivePriority: 5, targets: 4 }
-                    ],
                     columns: [
                         {
                             data: 'code',
@@ -206,7 +224,7 @@
                     },
                     'createdRow': function(row, data, dataIndex) {
                         var selectedFen = $(row).find('td.room-code > a').attr('data-fen');
-                        var selectedName = $(row).find('td.room-code > a').text();
+                        var selectedName = $(row).find('td.room-code .xq-room-name').text();
                         $(row).attr('data-fen', selectedFen);
                         $(row).attr('data-name', selectedName);
                     },
@@ -299,9 +317,6 @@
                 $table.DataTable().ajax.reload();
             });
 
-            $(window).on('resize', function () {
-                tables.forEach(function (t) { t.columns.adjust(); });
-            });
             if (typeof window.Echo !== 'undefined') {
                 window.Echo.channel('lobby')
                     .listen('.room.updated', function (e) {
