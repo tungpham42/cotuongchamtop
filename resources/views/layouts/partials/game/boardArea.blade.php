@@ -46,6 +46,7 @@
                 @include('layouts.partials.game.boardSlot')
             </div>
             <div class="zg-slot zg-slot--opp">@yield('seatOpp')</div>
+            @include('layouts.partials.themeSelector')
         </div>
 
         <div class="zg-chatdock">
