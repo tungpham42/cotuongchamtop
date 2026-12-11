@@ -28,6 +28,17 @@
     $hiddenState = $isHidden
         ? $room->hiddenGame()->state() + ['resigned' => $room->resignedSide()]
         : null;
+
+    // Cờ úp: put the variant name in front of the page title, e.g. "Cờ úp - Chủ phòng - Phòng: X"
+    // (en: "Jieqi (hidden xiangqi) - Host - Room: X"). The label comes from lang/coup/{locale}.json.
+    // $headTitle is reassigned here because @extends renders the layout with this view's variables,
+    // so layouts.partials.head uses the prefixed title for both <title> and og:title.
+    if ($isHidden && !empty($headTitle)) {
+        $coupLabel = __('Cờ úp');
+        if (!str_starts_with((string) $headTitle, $coupLabel)) {
+            $headTitle = $coupLabel . ' - ' . $headTitle;
+        }
+    }
 @endphp
 
 @if($isHidden)
