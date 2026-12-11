@@ -38,7 +38,7 @@
                     @elseif ($seatWaiting)
                         {!! $userPresenter->renderPlayerName(null, true) !!}
                     @else
-                        {{ __('Khách') }}
+                        {{ __('Đối thủ') }}
                     @endif
                 </span>
             @endif
