@@ -34,6 +34,13 @@ class RoomController extends Controller
      */
     private const MOVE_TIME_LIMIT = 120;
 
+    /** Lobby table filters accepted by getRoomsData() (?scope=...&variant=...). */
+    public const LIST_SCOPE_PUBLIC = 'public';
+    public const LIST_SCOPE_PRIVATE = 'private';
+    public const LIST_SCOPE_AUTH = 'auth';
+    public const LIST_VARIANT_STANDARD = 'standard';
+    public const LIST_VARIANT_COUP = 'coup';
+
     /**
      * Unified logic for generating Room DataTables using the app's active locale.
      *
@@ -55,6 +62,11 @@ class RoomController extends Controller
         // source of truth the presenter renders from.
         // `moves` only serves to tell the preview which pieces are still face-down.
         $rooms = Room::select(['fen', 'code', 'host_id', 'guest_id', 'result', 'name', 'pass', 'modified_at', 'is_hidden_pieces', 'hidden_deal', 'moves']);
+
+        // The lobby shows three tables (public / private / ranked) and each one can be
+        // switched between the normal game and Cờ úp. Both filters are optional, so a
+        // request without them still returns every room as before.
+        $this->applyRoomListFilters($rooms, (string) $request->query('scope', ''), (string) $request->query('variant', ''));
 
         // Instantiate the presenter dynamically using the active app locale
         $presenter = new RoomDataTablePresenter(app()->getLocale());
@@ -85,6 +97,45 @@ class RoomController extends Controller
             ->with('next_timeout_in', $nextTimeoutIn)
             ->rawColumns(['code', 'turn', 'result', 'action', 'time'])
             ->make(true);
+    }
+
+    /**
+     * Narrow the lobby query to one table and one variant.
+     *
+     *  scope   public  - casual rooms (no host account) without a password
+     *          private - casual rooms (no host account) protected by a password
+     *          auth    - ranked rooms created by a logged-in player (host_id set)
+     *  variant standard - normal xiangqi
+     *          coup     - Cờ úp (hidden pieces)
+     *
+     * Unknown values are ignored rather than rejected, so a stale or hand-edited
+     * query string simply falls back to the unfiltered list.
+     */
+    private function applyRoomListFilters($query, string $scope, string $variant): void
+    {
+        switch ($scope) {
+            case self::LIST_SCOPE_PUBLIC:
+                $query->whereNull('host_id')
+                      ->where(fn ($q) => $q->whereNull('pass')->orWhere('pass', ''));
+                break;
+            case self::LIST_SCOPE_PRIVATE:
+                $query->whereNull('host_id')
+                      ->whereNotNull('pass')
+                      ->where('pass', '!=', '');
+                break;
+            case self::LIST_SCOPE_AUTH:
+                $query->whereNotNull('host_id');
+                break;
+        }
+
+        switch ($variant) {
+            case self::LIST_VARIANT_STANDARD:
+                $query->where(fn ($q) => $q->where('is_hidden_pieces', false)->orWhereNull('is_hidden_pieces'));
+                break;
+            case self::LIST_VARIANT_COUP:
+                $query->where('is_hidden_pieces', true);
+                break;
+        }
     }
 
     /**

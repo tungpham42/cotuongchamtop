@@ -66,6 +66,8 @@ class AppServiceProvider extends ServiceProvider
         // Strings of the Cờ úp page live in their own JSON files (lang/coup/{locale}.json)
         // so the big shared dictionaries don't have to change for it.
         $this->app['translator']->addJsonPath($this->app->langPath('coup'));
+        // Same for the lobby's room tables (lang/lobby/{locale}.json).
+        $this->app['translator']->addJsonPath($this->app->langPath('lobby'));
 
         View::composer('*', function ($view) {
             $user = Auth::user();

@@ -23,23 +23,49 @@
                 </div>
                 @include('common.tourBtn')
             </div>
-            <div data-step="2" data-intro="{{ __("Danh sách tất cả các trận đấu") }}" class="card shadow-lg mb-4">
-                <div class="card-body p-0">
-                    <table id="danh-sach-phong" class="table table-hover table-sm mb-0 dt-responsive nowrap w-100">
-                        <thead>
-                            <tr>
-                                <th class="text-center" scope="col">{{ __("Tên phòng") }}</th>
-                                <th class="text-center" scope="col">{{ __("Tới lượt") }}</th>
-                                <th class="text-center" scope="col">{{ __("Kết quả") }}</th>
-                                <th class="text-center" scope="col">{{ __("Hành động") }}</th>
-                                <th class="text-center" scope="col">{{ __("Lần cuối chơi") }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- DataTables will populate this natively utilizing the theme's text colors -->
-                        </tbody>
-                    </table>
-                </div>
+            {{--
+                The lobby is split into three tables, each filled by RoomController@getRoomsData
+                with its own ?scope= filter, and each switchable between the normal game and
+                Cờ úp with ?variant=:
+                  public  - casual rooms without a password
+                  private - casual rooms protected by a password
+                  auth    - ranked rooms created by a logged-in player
+            --}}
+            @php
+                $roomTables = [
+                    ['scope' => 'public',  'id' => 'danh-sach-phong-cong-khai', 'icon' => 'fa-globe',      'title' => __('Phòng công khai')],
+                    ['scope' => 'private', 'id' => 'danh-sach-phong-rieng-tu',  'icon' => 'fa-lock',       'title' => __('Phòng riêng tư')],
+                    ['scope' => 'auth',    'id' => 'danh-sach-phong-thi-dau',   'icon' => 'fa-trophy-alt', 'title' => __('Phòng thi đấu')],
+                ];
+            @endphp
+            <div data-step="2" data-intro="{{ __("Danh sách tất cả các trận đấu") }}">
+                @foreach ($roomTables as $roomTable)
+                    <div class="card shadow-lg mb-4 room-list-card">
+                        <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
+                            <h3 class="h5 my-1 mr-2"><i class="fas {{ $roomTable['icon'] }} text-warning"></i> {{ $roomTable['title'] }}</h3>
+                            <div class="btn-group btn-group-sm my-1 room-variant-switch" role="group" aria-label="{{ $roomTable['title'] }}" data-table="#{{ $roomTable['id'] }}">
+                                <button type="button" class="btn btn-warning active" data-variant="standard" aria-pressed="true"><i class="fas fa-chess-board"></i> {{ __('Cờ tướng') }}</button>
+                                <button type="button" class="btn btn-outline-warning" data-variant="coup" aria-pressed="false"><i class="fas fa-question"></i> {{ __('Cờ úp') }}</button>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <table id="{{ $roomTable['id'] }}" class="table table-hover table-sm mb-0 dt-responsive nowrap w-100 room-table" data-scope="{{ $roomTable['scope'] }}" data-variant="standard">
+                                <thead>
+                                    <tr>
+                                        <th class="text-center" scope="col">{{ __("Tên phòng") }}</th>
+                                        <th class="text-center" scope="col">{{ __("Tới lượt") }}</th>
+                                        <th class="text-center" scope="col">{{ __("Kết quả") }}</th>
+                                        <th class="text-center" scope="col">{{ __("Hành động") }}</th>
+                                        <th class="text-center" scope="col">{{ __("Lần cuối chơi") }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- DataTables will populate this natively utilizing the theme's text colors -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endforeach
             </div>
         </div>
     </div>
@@ -77,22 +103,25 @@
             //      time is up, even if nobody in that room is connected any more;
             //   3. the tab becoming visible again (browsers throttle timers in background
             //      tabs, so a deadline may have passed unnoticed).
-            // reloadSoon() coalesces bursts into a single request.
+            // reloadSoon() coalesces bursts into a single round of requests, one per table.
             // ---------------------------------------------------------------------
             var reloadTimer = null;
             var deadlineTimer = null;
+            var tables = [];
 
             function reloadSoon(delayMs) {
                 if (reloadTimer !== null) return; // one is already queued
                 reloadTimer = setTimeout(function () {
                     reloadTimer = null;
-                    // Keep the current page, sort order and search term.
-                    table.ajax.reload(null, false);
+                    // Keep each table's current page, sort order and search term.
+                    tables.forEach(function (t) { t.ajax.reload(null, false); });
                 }, delayMs);
             }
 
-            // Bound before the table is created so the very first response arms the timer.
-            $('#danh-sach-phong').on('xhr.dt', function (e, settings, json) {
+            // The timeout sweep and `next_timeout_in` are global (they cover every room, not
+            // just the rows of the table that asked), so whichever table answers last simply
+            // re-arms the one shared deadline timer.
+            function armDeadline(json) {
                 clearTimeout(deadlineTimer);
                 deadlineTimer = null;
 
@@ -104,114 +133,122 @@
                 // turning into a request loop.
                 var delay = Math.max(1000, Math.ceil(Number(json.next_timeout_in) * 1000) + 750);
                 deadlineTimer = setTimeout(function () { reloadSoon(0); }, delay);
-            });
+            }
 
-            var table = $('#danh-sach-phong').DataTable({
-                processing: true,
-                responsive: true,
-                serverSide: true,
-                ordering: true,
-                searching: true,
-                ajax: {
-                    url: "{{ route(__('rooms_list_route')) }}"
-                },
-                deferRender: true,
-                columnDefs: [
-                    { responsivePriority: 1, targets: 0 },
-                    { responsivePriority: 2, targets: 3 },
-                    { responsivePriority: 3, targets: 1 },
-                    { responsivePriority: 4, targets: 2 },
-                    { responsivePriority: 5, targets: 4 }
-                ],
-                columns: [
-                    {
-                        data: 'code',
-                        name: 'code',
-                        orderable: true,
-                        searchable: true,
-                        className: 'text-center room-code'
+            function initRoomTable($table) {
+                var tableId = $table.attr('id');
+
+                // Bound before the table is created so the very first response arms the timer.
+                $table.on('xhr.dt', function (e, settings, json) { armDeadline(json); });
+
+                return $table.DataTable({
+                    processing: true,
+                    responsive: true,
+                    serverSide: true,
+                    ordering: true,
+                    searching: true,
+                    ajax: {
+                        url: "{{ route(__('rooms_list_route')) }}",
+                        // Read on every request, so the variant switch only has to reload.
+                        data: function (d) {
+                            d.scope = $table.attr('data-scope');
+                            d.variant = $table.attr('data-variant');
+                        }
                     },
-                    {
-                        data: 'turn',
-                        name: 'turn',
-                        orderable: false,
-                        searchable: false,
-                        className: 'text-center'
+                    deferRender: true,
+                    columnDefs: [
+                        { responsivePriority: 1, targets: 0 },
+                        { responsivePriority: 2, targets: 3 },
+                        { responsivePriority: 3, targets: 1 },
+                        { responsivePriority: 4, targets: 2 },
+                        { responsivePriority: 5, targets: 4 }
+                    ],
+                    columns: [
+                        {
+                            data: 'code',
+                            name: 'code',
+                            orderable: true,
+                            searchable: true,
+                            className: 'text-center room-code'
+                        },
+                        {
+                            data: 'turn',
+                            name: 'turn',
+                            orderable: false,
+                            searchable: false,
+                            className: 'text-center'
+                        },
+                        {
+                            data: 'result',
+                            name: 'result',
+                            orderable: true,
+                            searchable: false,
+                            className: 'text-center'
+                        },
+                        {
+                            data: 'action',
+                            name: 'action',
+                            orderable: false,
+                            searchable: false,
+                            className: 'text-center room-action'
+                        },
+                        {
+                            data: 'time',
+                            name: 'time',
+                            orderable: true,
+                            searchable: true,
+                            className: 'text-right room-time'
+                        }
+                    ],
+                    'language': {
+                        'url': '{{ url('/') }}{{ __('table_lang_url') }}',
+                        processing: '{{ __("Đang tải") }} <span class="indicator"></span><span class="indicator"></span><span class="indicator"></span>'
                     },
-                    {
-                        data: 'result',
-                        name: 'result',
-                        orderable: true,
-                        searchable: false,
-                        className: 'text-center'
+                    'createdRow': function(row, data, dataIndex) {
+                        var selectedFen = $(row).find('td.room-code > a').attr('data-fen');
+                        var selectedName = $(row).find('td.room-code > a').text();
+                        $(row).attr('data-fen', selectedFen);
+                        $(row).attr('data-name', selectedName);
                     },
-                    {
-                        data: 'action',
-                        name: 'action',
-                        orderable: false,
-                        searchable: false,
-                        className: 'text-center room-action'
-                    },
-                    {
-                        data: 'time',
-                        name: 'time',
-                        orderable: true,
-                        searchable: true,
-                        className: 'text-right room-time'
-                    }
-                ],
-                'language': {
-                    'url': '{{ url('/') }}{{ __('table_lang_url') }}',
-                    processing: '{{ __("Đang tải") }} <span class="indicator"></span><span class="indicator"></span><span class="indicator"></span>'
-                },
-                'createdRow': function(row, data, dataIndex) {
-                    var selectedFen = $(row).find('td.room-code > a').attr('data-fen');
-                    var selectedName = $(row).find('td.room-code > a').text();
-                    $(row).attr('data-fen', selectedFen);
-                    $(row).attr('data-name', selectedName);
-                },
-                'order': [[ 4, 'desc' ]],
-                'drawCallback': function() {
-                    $('.tooltip').remove();
-                    $('[data-toggle="tooltip"]').tooltip(function() {
-                        html : true
-                    });
-                    $('#danh-sach-phong .stopPromotion').each(function(){
-                        $(this).on('click auxclick', function(e){
+                    'order': [[ 4, 'desc' ]],
+                    'drawCallback': function() {
+                        $('.tooltip').remove();
+                        $table.find('[data-toggle="tooltip"]').tooltip(function() {
+                            html : true
+                        });
+                        $table.find('.stopPromotion').off('click auxclick').on('click auxclick', function(e){
                             e.preventDefault();
                             $('#AdSenseModal').attr('data-url', $(this).attr('href')).modal('show');
                             $('#adModalCloseBtn').attr('data-original-title', $('#AdSenseModal').attr('data-url'));
                             $('#adModalCloseBtn').tooltip();
                         });
-                    });
-                    $('#danh-sach-phong > tbody > tr').each(function(index){
-                        var fenCode = $(this).attr('data-fen');
-                        var roomName = $(this).attr('data-name');
-                        var coupHidden = $(this).find('td.room-code > a').attr('data-coup');
-                        $(this).children('td.room-action').find('.previewBtn').off('click').on('click', function(){
-                            $('#HoveredBoardModal').off('shown.bs.modal').one('shown.bs.modal', function() {
-                                var container = $('#HoveredBoardBody');
-                                container.empty();
-                                var boardId = 'hoveredBoardId_' + index;
-                                var boardDiv = $('<div class="innerBoard">').attr('id', boardId);
-                                if (coupHidden !== undefined) boardDiv.attr('data-coup-hidden', coupHidden);
-                                container.html(boardDiv);
-                                let boardConfig = {
-                                    position: fenCode
-                                };
-                                if (fenCode.includes(' r ')) {
-                                    boardConfig.orientation = 'red';
-                                } else if (fenCode.includes(' b ')) {
-                                    boardConfig.orientation = 'black';
-                                }
-                                var hoveredBoardDiv = Xiangqiboard(boardId, boardConfig);
-                                $('#HoveredBoardModal .modal-title > span').text(roomName);
+                        $table.children('tbody').children('tr').each(function(index){
+                            var fenCode = $(this).attr('data-fen');
+                            var roomName = $(this).attr('data-name');
+                            var coupHidden = $(this).find('td.room-code > a').attr('data-coup');
+                            $(this).children('td.room-action').find('.previewBtn').off('click').on('click', function(){
+                                $('#HoveredBoardModal').off('shown.bs.modal').one('shown.bs.modal', function() {
+                                    var container = $('#HoveredBoardBody');
+                                    container.empty();
+                                    var boardId = 'hoveredBoardId_' + tableId + '_' + index;
+                                    var boardDiv = $('<div class="innerBoard">').attr('id', boardId);
+                                    if (coupHidden !== undefined) boardDiv.attr('data-coup-hidden', coupHidden);
+                                    container.html(boardDiv);
+                                    let boardConfig = {
+                                        position: fenCode
+                                    };
+                                    if (fenCode.includes(' r ')) {
+                                        boardConfig.orientation = 'red';
+                                    } else if (fenCode.includes(' b ')) {
+                                        boardConfig.orientation = 'black';
+                                    }
+                                    var hoveredBoardDiv = Xiangqiboard(boardId, boardConfig);
+                                    $('#HoveredBoardModal .modal-title > span').text(roomName);
+                                });
+                                $('#HoveredBoardModal').modal('show');
                             });
-                            $('#HoveredBoardModal').modal('show');
                         });
-                    });
-                    $('.watch-btn').each(function() {
-                        $(this).on('mouseenter mouseleave', function() {
+                        $table.find('.watch-btn').off('mouseenter mouseleave').on('mouseenter mouseleave', function() {
                             if ($(this).find('i').hasClass('fa-lock')) {
                                 $(this).find('i').removeClass('fa-lock').addClass('fa-unlock');
                             } else if ($(this).find('i').hasClass('fa-unlock')) {
@@ -228,20 +265,42 @@
                                 $(this).removeClass('text-warning').addClass('text-light');
                             }
                         });
-                    });
-                    $('.room-code, #danh-sach-phong .btn').each(function(){
-                        $(this).on('mouseenter mouseleave', function() {
+                        // Scoped to this table and .off() first: with three tables, a global
+                        // selector here would re-bind the other tables' rows on every redraw and
+                        // one hover would flip their icons several times.
+                        $table.find('td.room-code, .btn').off('mouseenter.roomIcon mouseleave.roomIcon').on('mouseenter.roomIcon mouseleave.roomIcon', function() {
                             if ($(this).find('i').hasClass('far')) {
                                 $(this).find('i').removeClass('far').addClass('fas');
                             } else if ($(this).find('i').hasClass('fas')) {
                                 $(this).find('i').removeClass('fas').addClass('far');
                             }
                         });
-                    });
-                }
+                    }
+                });
+            }
+
+            $('.room-table').each(function () {
+                tables.push(initRoomTable($(this)));
             });
+
+            // Cờ tướng / Cờ úp switch above each table.
+            $('.room-variant-switch').on('click', 'button[data-variant]', function () {
+                var $btn = $(this);
+                if ($btn.hasClass('active')) return;
+
+                var $switch = $btn.closest('.room-variant-switch');
+                $switch.find('button[data-variant]')
+                    .removeClass('btn-warning active').addClass('btn-outline-warning').attr('aria-pressed', 'false');
+                $btn.removeClass('btn-outline-warning').addClass('btn-warning active').attr('aria-pressed', 'true');
+
+                var $table = $($switch.attr('data-table'));
+                $table.attr('data-variant', $btn.attr('data-variant'));
+                // A different list: go back to page 1 but keep the sort order and search term.
+                $table.DataTable().ajax.reload();
+            });
+
             $(window).on('resize', function () {
-                table.columns.adjust();
+                tables.forEach(function (t) { t.columns.adjust(); });
             });
             if (typeof window.Echo !== 'undefined') {
                 window.Echo.channel('lobby')
