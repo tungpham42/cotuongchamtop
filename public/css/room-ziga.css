@@ -29,29 +29,14 @@
     position: relative;
     box-sizing: border-box;
     width: 100%;
-    max-width: 1180px;
+    max-width: 100%;
     margin: 0 auto;
     padding: 10px 14px 14px;
-    border: 2px solid var(--zg-rim);
+    border: none;
     border-radius: 6px;
     color: var(--zg-gold-soft);
-    background:
-        radial-gradient(
-            120% 90% at 50% 0%,
-            rgba(var(--xq-glow-rgb), 0.16),
-            transparent 60%
-        ),
-        linear-gradient(
-            rgba(var(--xq-surface-deep-rgb), 0.82),
-            rgba(var(--xq-shadow-rgb), 0.93)
-        ),
-        var(--xq-body-pattern, none) 0 0 /
-            var(--xq-body-pattern-size, 440px 440px) repeat,
-        var(--xq-surface-deep);
-    box-shadow:
-        0 0 0 1px rgba(var(--xq-highlight-rgb), 0.18) inset,
-        0 0 22px rgba(var(--xq-glow-rgb), 0.45),
-        0 14px 34px rgba(var(--zg-shade), 0.55);
+    background: transparent;
+    box-shadow: none;
     overflow: hidden;
 }
 .zg-room.is-fullscreen {

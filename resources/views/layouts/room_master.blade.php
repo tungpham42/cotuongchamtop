@@ -105,7 +105,7 @@
 @endsection
 
 @section('aboveBoard')
-<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=1') }}">
+<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=2') }}">
 
 @if ($canRematch)
     {{-- Shown when the game is over. Sits right under the scoreboard so it is the first thing seen. --}}
