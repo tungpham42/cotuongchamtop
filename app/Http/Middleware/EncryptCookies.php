@@ -12,6 +12,7 @@ class EncryptCookies extends Middleware
      * @var array
      */
     protected $except = [
-        //
+        // Chat nickname prefill; comments.blade.php reads it unencrypted.
+        'cotuong_name',
     ];
 }

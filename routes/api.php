@@ -84,9 +84,10 @@ Route::controller(MailController::class)->group(function () {
     Route::post('/competeMail', 'competeMail')->name('competeMail');
 });
 
-// Room chat. These routes skip SetLocale, so every request sends the room
+// Room chat. The nickname lives in the Laravel session, so these routes use the
+// "web" group (session, encrypted cookies, CSRF). Every request sends the room
 // page's locale as "lang" and ChatController translates with it.
-Route::controller(ChatController::class)->prefix('chat')->name('chat.')->group(function () {
+Route::middleware('web')->controller(ChatController::class)->prefix('chat')->name('chat.')->group(function () {
     Route::post('/post', 'postChat')->name('post');
     Route::post('/enter', 'enter')->name('enter');
     Route::post('/leave', 'leave')->name('leave');

@@ -1,5 +1,5 @@
 @php
-// Per-locale log folder / suffix / session name live in config('locales.chat')
+// Per-locale log folder / suffix / session key live in config('locales.chat')
 // (see App\Services\ChatLogService) so every supported language is handled
 // here without a hardcoded map.
 $chatLogs   = app(\App\Services\ChatLogService::class);
@@ -7,10 +7,8 @@ $chatLocale = app()->getLocale();
 
 abort_if($chatLogs->normalizeRoomCode($roomCode ?? null) === null, 404);
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_name($chatLogs->sessionName($roomCode, $chatLocale));
-    session_start();
-}
+$chatName    = session('chat_names.' . $chatLogs->sessionName($roomCode, $chatLocale));
+$defaultName = Auth::user()?->name ?? request()->cookie('cotuong_name', '');
 
 $room_path = $chatLogs->path($roomCode, $chatLocale);
 $log_path  = $chatLogs->url($roomCode, $chatLocale);
@@ -227,12 +225,12 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
 
 <div id="chat-wrapper" class="xqd-surface">
     <div id="menu" class="xqd-band">
-        @php if (!isset($_SESSION['name'])) { @endphp
+        @if ($chatName === null)
             <p class="welcome"><i class="fas fa-eye"></i></p>
-        @php } else { @endphp
-            <p class="welcome">{{ __('Chào bạn') }}, <b>@php echo $_SESSION['name']; @endphp</b></p>
+        @else
+            <p class="welcome">{{ __('Chào bạn') }}, <b>{{ $chatName }}</b></p>
             <a id="exit" class="btn btn-dark btn-sm" href="javascript:void(0);">{{ __("Thoát") }}</a>
-        @php } @endphp
+        @endif
     </div>
 
     <!-- Chatbox is always visible -->
@@ -240,25 +238,25 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
 
     <!-- The Action Footer swaps based on auth state -->
     <div id="footer-action">
-        @php if (!isset($_SESSION['name'])) { @endphp
+        @if ($chatName === null)
             <div id="guest-action">
                 <form id="login-form-inline" method="post" action="javascript:void(0)">
                     @csrf
-                    <input type="text" name="name" id="name" placeholder="{{ __('Danh xưng của ngài...') }}" value="{{ Auth::check() ? Auth::user()->name : (isset($_COOKIE['cotuong_name']) ? $_COOKIE['cotuong_name'] : '') }}" required />
+                    <input type="text" name="name" id="name" placeholder="{{ __('Danh xưng của ngài...') }}" value="{{ $defaultName }}" required />
                     <button type="submit" name="enter" id="enter" class="btn btn-danger pulse-gold" title="{{ __('Báo danh') }}">
                         <i class="fas fa-sign-in-alt"></i>
                     </button>
                 </form>
                 <div id="login-error" class="error" style="display:none;"></div>
             </div>
-        @php } else { @endphp
+        @else
             <form name="message" id="message-form">
                 <input name="usermsg" type="text" id="usermsg" placeholder="{{ __('Nhập tin nhắn...') }}" required="required" autocomplete="off" />
                 <button name="submitmsg" type="submit" id="submitmsg" class="btn btn-danger">
                     <i class="fas fa-paper-plane"></i>
                 </button>
             </form>
-        @php } @endphp
+        @endif
     </div>
 </div>
 
@@ -267,21 +265,19 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
     // jQuery may be deferred / loaded after this partial: wait for it.
     if (!window.jQuery) { return setTimeout(bootChat, 50); }
     window.jQuery(function ($) {
-    let currentUser = "{{ isset($_SESSION['name']) ? addslashes($_SESSION['name']) : '' }}";
+    let currentUser = @json($chatName ?? '');
     let lastScrollHeight = 0;
     let renderedMessageCount = 0;
     let chatInterval = null;
 
     function renderGuestState() {
-        let defaultName = "{{ Auth::check() ? Auth::user()->name : (isset($_COOKIE['cotuong_name']) ? $_COOKIE['cotuong_name'] : '') }}";
-
         $("#menu").html(`<p class="welcome"><i class="fas fa-eye"></i></p>`);
 
         $("#footer-action").html(`
             <div id="guest-action">
                 <form id="login-form-inline" method="post" action="javascript:void(0)">
                     <input type="hidden" name="_token" value="{{ csrf_token() }}">
-                    <input type="text" name="name" id="name" placeholder="{{ __('Danh xưng của ngài...') }}" value="${defaultName}" required />
+                    <input type="text" name="name" id="name" placeholder="{{ __('Danh xưng của ngài...') }}" required />
                     <button type="submit" name="enter" id="enter" class="btn btn-danger pulse-gold" title="{{ __('Báo danh') }}">
                         <i class="fas fa-sign-in-alt"></i>
                     </button>
@@ -289,6 +285,8 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
                 <div id="login-error" class="error" style="display:none;"></div>
             </div>
         `);
+
+        $("#name").val(@json($defaultName));
     }
 
     function renderUserState(name) {
@@ -344,6 +342,11 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
         });
 
         return formattedHtml;
+    }
+
+    // 419 = the Laravel session (and its CSRF token) expired; reload for a new one.
+    function reloadIfExpired(xhr) {
+        if (xhr.status === 419) window.location.reload();
     }
 
     function initializeChat() {
@@ -426,11 +429,13 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
                 lang: "{{ app()->getLocale() }}",
                 name: name
             },
-            success: function () {
+            success: function (response) {
+                currentUser = response.name;
                 initializeChat();
                 loadLog(true);
             },
-            error: function () {
+            error: function (xhr) {
+                reloadIfExpired(xhr);
                 currentUser = "";
                 renderGuestState();
                 $("#login-error").text("{{ __('Lỗi đăng nhập. Xin thử lại.') }}").show();
@@ -452,7 +457,7 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
             _token: "{{ csrf_token() }}"
         }, function() {
             loadLog(true);
-        });
+        }).fail(reloadIfExpired);
 
         $("#usermsg").val("");
         return false;
@@ -493,7 +498,8 @@ $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
                             renderGuestState();
                             initializeChat();
                             loadLog(true);
-                        }
+                        },
+                        error: reloadIfExpired
                     });
                 }
             }
