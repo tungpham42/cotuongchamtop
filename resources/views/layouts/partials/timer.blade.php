@@ -1,18 +1,22 @@
 {{--
-    Game clocks (10 min + 2 min per move), split in two parts around the board:
-      - the OPPONENT's clock sits ABOVE the board,
-      - YOUR clock sits BELOW it,
-    following the board orientation (red at the bottom => red clock at the bottom, and so on).
+    Game clocks (10 min + 2 min per move), Ziga style.
 
-    Included twice from room_master (sections `boardTop` / `boardBottom`, rendered by boardSlot):
-      @include('layouts.partials.timer', ['timerPart' => 'top'])     plaque + styles
-      @include('layouts.partials.timer', ['timerPart' => 'bottom'])  plaque + caption + script
-    The script comes last so both plaques already exist in the DOM when it runs.
-    Needs: $roomCode, $orientation ('red' | 'black' = the side shown at the bottom).
-    Layout: both parts sit inside .xq-stage (boardSlot), which sizes board + clocks to fit the viewport height.
+    Markup lives in timerPlaque.blade.php and is rendered inside each player seat
+    (room/seat.blade.php), under the player's name. This partial outputs, ONCE per page (@once):
+      - the clock styles (themed only through the --xq-* tokens from criticalCSS / themes.css:
+        board theme -> surfaces / wood / side colours, pieces theme -> accent), and
+      - the clock script (server-synced countdown, per-move bar, low-time states).
+
+    Turn switching needs no hook in the room page: the script watches the .is-turn ring that
+    room_master's updateTurnBanner() toggles on the seats. When the viewer's own seat loses the turn
+    the viewer has just moved, so switchTurn() is sent; when no seat has the turn any more the game is
+    over and the clocks freeze. window.switchTurn / window.freezeTimer stay available for other pages.
+
+    Needs: $roomCode; $role ('watch' = spectator: clocks are display-only).
+    Legacy: $timerPart = 'top' | 'bottom' still renders the old stand-alone plaque wrappers.
 --}}
 @php
-    $timerPart = $timerPart ?? 'bottom';
+    $timerPart = $timerPart ?? null;
     $timerBottomSide = ($orientation ?? 'red') === 'black' ? 'black' : 'red';
     $timerTopSide = $timerBottomSide === 'red' ? 'black' : 'red';
 @endphp
@@ -21,9 +25,7 @@
     <div class="royal-timer royal-timer-top" data-position="top">
         @include('layouts.partials.timerPlaque', ['timerSide' => $timerTopSide, 'timerMine' => false])
     </div>
-@else
-    {{-- The "waiting for opponent" caption is an overlay on the plaque (position:absolute), so it never
-         adds height to the stage and the board does not jump when the opponent joins. --}}
+@elseif ($timerPart === 'bottom')
     <div class="royal-timer royal-timer-bottom" data-position="bottom">
         @include('layouts.partials.timerPlaque', ['timerSide' => $timerBottomSide, 'timerMine' => true])
         <div id="timer-caption" class="timer-caption" role="status" aria-live="polite">
@@ -32,315 +34,222 @@
     </div>
 @endif
 
-@if ($timerPart === 'top')
+@once
 <style>
     /* ==========================================================================
-       ROYAL DUAL CLOCKS  ·  10 min + 2 min per move
-       Theme: Liquid Glass + Cung đình Huế (uses the :root royal tokens from index_new.css)
-       - each side is a glass "plaque" with its general's seal (帥 / 將)
-       - the side to move: gold light orbits the border, lantern dot pulses, plaque lifts
-       - per-move bar drains gold → amber → red, total time turns red when low
-
-       SIZING: plaques no longer have their own width/margins. They live in .xq-stage
-       (boardSlot.blade.php), which is exactly as wide as the board and sizes the whole
-       stack to the viewport height. Only --xq-timer-h (plaque height) is read from there;
-       the seal, clock and spacing all derive from it.
+       ZIGA CLOCK PLAQUE
+         [ seal ]( 14:56 )      round general's seal overlapping a dark wooden plank
+         ▬▬▬▬▬▬▬▬▬▬ 2:00        slim per-move bar
+       Colours come ONLY from the theme tokens, no colour is hard-coded:
+         plank / text   --xq-surface-*, --xq-accent*, --xq-highlight   (accent follows the pieces set)
+         seals          --xq-arrow-red-* / --xq-arrow-black-*, --xq-piece-filter  (per-theme side colours)
+         glow / danger  --xq-glow-rgb, --xq-ember, --xq-primary-light, --xq-crimson, --xq-shadow-rgb
+       so every data-board-theme x data-pieces-theme combination restyles the clock automatically.
        ========================================================================== */
-    @property --pt-angle {
-        syntax: "<angle>";
-        inherits: false;
-        initial-value: 0deg;
-    }
-
-    .royal-timer {
-        --pt-gold: var(--royal-gold, #ffd700);
-        --pt-gold-light: var(--royal-gold-light, #fff2cc);
-        position: relative;          /* anchors the waiting caption overlay */
-        flex: none;
-        width: 100%;
-        max-width: var(--xq-board-w, 380px);   /* standalone fallback; inside the stage it is 100% of it */
-        margin: 0 auto;
-        user-select: none;
-        -webkit-user-select: none;
-    }
-
-    /* ---------- Plaque ---------- */
     .ptimer {
-        --pt-h: var(--xq-timer-h, 64px);
-        --pt-seal: calc(var(--pt-h) - 16px);
+        --pt-seal: 34px;
+        --pt-plank-h: 27px;
+        --pt-overlap: 15px;
         position: relative;
         box-sizing: border-box;
-        width: 100%;
-        height: var(--pt-h);
-        display: flex;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "seal clock" "move move";
         align-items: center;
-        gap: clamp(6px, calc(var(--pt-h) * .16), 12px);
-        padding: 0 clamp(10px, calc(var(--pt-h) * .25), 16px) 0 6px;
-        border-radius: clamp(12px, calc(var(--pt-h) * .22), 16px);
-        color: var(--pt-gold-light);
-        border: 2px solid transparent;
-        overflow: hidden;
-        backdrop-filter: var(--glass-blur, blur(20px));
-        -webkit-backdrop-filter: var(--glass-blur, blur(20px));
-        /* Inset only: an outer shadow would fall onto the board next to the plaque. */
-        box-shadow: inset 0 1px 6px rgba(255, 255, 255, 0.12),
-                    inset 0 -3px 8px rgba(0, 0, 0, .35);
-        transition: transform .45s cubic-bezier(.175, .885, .32, 1.275),
-                    box-shadow .45s ease, opacity .3s ease, filter .3s ease;
-        /* the border is a second background layer so the orbiting light can animate it */
-        background:
-            linear-gradient(var(--pt-fill-a), var(--pt-fill-b)) padding-box,
-            linear-gradient(135deg, rgba(255, 215, 0, .55), rgba(255, 215, 0, .15), rgba(255, 215, 0, .55)) border-box;
-    }
-    .ptimer.red-glass {
-        --pt-fill-a: rgba(150, 24, 24, .88);
-        --pt-fill-b: rgba(58, 8, 8, .94);
-        --pt-accent: #ff6b6b;
-    }
-    .ptimer.black-glass {
-        --pt-fill-a: rgba(36, 38, 48, .92);
-        --pt-fill-b: rgba(9, 10, 14, .96);
-        --pt-accent: #ffd54f;
-    }
-    /* glossy top highlight */
-    .ptimer::before {
-        content: "";
-        position: absolute;
-        inset: 0 0 auto 0;
-        height: 46%;
-        border-radius: 14px 14px 0 0;
-        background: linear-gradient(to bottom, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0));
-        pointer-events: none;
-    }
-    /* liquid sheen sweep (runs on the active plaque) */
-    .ptimer::after {
-        content: "";
-        position: absolute;
-        top: 0; bottom: 0; left: -60%;
-        width: 40%;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent);
-        transform: skewX(-20deg);
-        opacity: 0;
-        pointer-events: none;
+        row-gap: 5px;
+        width: 100%;
+        max-width: 170px;
+        margin: 0 auto;
+        color: var(--xq-accent-hi);
+        user-select: none;
+        -webkit-user-select: none;
+        transition: opacity .3s ease, filter .3s ease;
     }
 
     /* ---------- Seal (帥 / 將) ---------- */
     .pt-seal {
+        grid-area: seal;
         position: relative;
-        flex: none;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
         width: var(--pt-seal);
         height: var(--pt-seal);
         border-radius: 50%;
-        display: grid;
-        place-items: center;
+        border: 2px solid var(--xq-accent);
         font-family: "Texturina", "Noto Sans SC", "Noto Sans JP", serif;
         font-size: calc(var(--pt-seal) * .52);
         font-weight: 900;
         line-height: 1;
-        z-index: 1;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, .6), inset 0 2px 4px rgba(255, 255, 255, .35),
-                    inset 0 -3px 6px rgba(0, 0, 0, .45);
-        transition: transform .45s cubic-bezier(.175, .885, .32, 1.275), box-shadow .45s ease;
-    }
-    .pt-seal::before { /* inner engraved ring */
-        content: "";
-        position: absolute;
-        inset: 3px;
-        border-radius: 50%;
-        border: 1.5px solid currentColor;
-        opacity: .55;
+        filter: var(--xq-piece-filter, none);
+        box-shadow: 0 0 0 1px rgba(var(--xq-shadow-rgb), .7),
+                    0 2px 5px rgba(var(--xq-shadow-rgb), .6);
+        transition: box-shadow .3s ease, transform .3s ease;
     }
     .red-glass .pt-seal {
-        background: radial-gradient(circle at 32% 28%, #fff7e0 0%, #f3dca6 55%, #d6b568 100%);
-        color: #b11d1d;
-        text-shadow: 0 1px 0 rgba(255, 255, 255, .6);
+        color: var(--xq-arrow-red-1);
+        text-shadow: 0 1px 2px var(--xq-arrow-red-edge);
+        background: radial-gradient(circle at 35% 30%, var(--xq-arrow-red-2), var(--xq-arrow-red-3) 70%, var(--xq-arrow-red-edge));
     }
     .black-glass .pt-seal {
-        background: radial-gradient(circle at 32% 28%, #f3dca6 0%, #e3c27c 55%, #b89020 100%);
-        color: #15161c;
-        text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+        color: var(--xq-arrow-black-1);
+        text-shadow: 0 1px 2px rgba(var(--xq-shadow-rgb), .85);
+        background: radial-gradient(circle at 35% 30%, var(--xq-arrow-black-2), var(--xq-arrow-black-3) 75%);
     }
 
-    /* ---------- Body ---------- */
-    .pt-body {
+    /* ---------- Plank with the time ---------- */
+    .ptimer .clock {
+        grid-area: clock;
         position: relative;
-        z-index: 1;
-        flex: 1 1 auto;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: clamp(3px, calc(var(--pt-h) * .09), 6px);
-    }
-    .pt-head {
         display: flex;
         align-items: center;
-        gap: 6px;
+        justify-content: center;
+        box-sizing: border-box;
+        height: var(--pt-plank-h);
+        min-width: 0;
+        margin-left: calc(var(--pt-overlap) * -1);
+        padding: 0 10px 0 calc(var(--pt-overlap) + 6px);
+        border: 1px solid var(--xq-accent);
+        border-radius: 4px;
+        overflow: hidden;
+        font-family: inherit;
+        font-variant-numeric: tabular-nums;
+        font-size: .95rem;
+        font-weight: 800;
         line-height: 1;
-    }
-    .ptimer .label {
-        font-family: "Texturina", serif;
-        font-size: clamp(.62rem, calc(var(--pt-h) * .012rem), .78rem);
-        font-weight: 800;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        color: var(--pt-gold);
-        text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
-    }
-    .pt-you {
-        padding: 2px 7px;
-        border-radius: 999px;
-        font-size: .62rem;
-        font-weight: 800;
         letter-spacing: .5px;
-        text-transform: uppercase;
-        color: #1a0a00;
-        background: linear-gradient(to bottom, #ffe680, #d4af37);
-        box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+        white-space: nowrap;
+        color: var(--xq-accent-hi);
+        text-shadow: 0 1px 2px rgba(var(--xq-shadow-rgb), .85);
+        background: linear-gradient(180deg, var(--xq-surface-hi), var(--xq-surface-deep));
+        box-shadow: 0 0 0 1px rgba(var(--xq-shadow-rgb), .6) inset,
+                    0 2px 4px rgba(var(--xq-shadow-rgb), .5);
+        transition: color .3s ease, border-color .3s ease, box-shadow .3s ease;
     }
-    /* lantern dot = "it is this side's move" */
-    .pt-turn {
-        margin-left: auto;
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, .18);
-        transition: background .3s ease, box-shadow .3s ease;
+    .ptimer .clock::before { /* glossy top edge */
+        content: "";
+        position: absolute;
+        inset: 0 0 50% 0;
+        background: linear-gradient(to bottom, rgba(var(--xq-highlight-rgb), .14), rgba(var(--xq-highlight-rgb), 0));
+        pointer-events: none;
     }
 
-    .ptimer .clock {
-        flex: none;
-        display: block;
-        margin-left: auto;
-        text-align: right;
-        min-width: 4.4ch;
-        font-family: "Noto Sans Mono", "JetBrains Mono", "Courier New", monospace;
-        font-variant-numeric: tabular-nums;
-        font-size: calc(var(--pt-h) * .5);
-        font-weight: 800;
-        line-height: 1.1;
-        letter-spacing: 1px;
-        color: #fff;
-        text-shadow: 0 2px 6px rgba(0, 0, 0, .7);
-        transition: color .3s ease, text-shadow .3s ease;
+    /* The label / "you" tag are redundant inside a seat (the side chip says it); the lantern dot is kept. */
+    .pt-body, .pt-head { display: contents; }
+    .ptimer .label, .ptimer .pt-you { display: none; }
+    .pt-turn {
+        position: absolute;
+        top: calc((var(--pt-seal) - var(--pt-plank-h)) / 2 - 3px);
+        right: -3px;
+        z-index: 3;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(var(--xq-highlight-rgb), .25);
+        box-shadow: 0 0 0 1px rgba(var(--xq-shadow-rgb), .6);
+        transition: background .3s ease, box-shadow .3s ease;
     }
 
     /* ---------- Per-move bar ---------- */
     .pt-move {
+        grid-area: move;
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
+        padding: 0 2px;
     }
     .pt-bar {
         flex: 1 1 auto;
-        height: 6px;
+        height: 5px;
         border-radius: 999px;
         overflow: hidden;
-        background: rgba(0, 0, 0, .55);
-        box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9);
+        background: rgba(var(--xq-shadow-rgb), .65);
+        box-shadow: inset 0 1px 2px rgba(var(--xq-shadow-deep-rgb, var(--xq-shadow-rgb)), .9);
     }
     .pt-bar > i {
         display: block;
-        height: 100%;
         width: 100%;
+        height: 100%;
         border-radius: inherit;
         transform-origin: left center;
-        background: linear-gradient(90deg, #b89020, var(--pt-gold));
-        box-shadow: 0 0 8px rgba(255, 215, 0, .55);
+        background: linear-gradient(90deg, var(--xq-accent-lo), var(--xq-accent-hi));
+        box-shadow: 0 0 6px rgba(var(--xq-glow-rgb), .5);
         transition: background .3s ease, box-shadow .3s ease;
     }
     .ptimer .move-clock {
         flex: none;
-        min-width: 3.1ch;
+        min-width: 3ch;
         text-align: right;
-        font-family: "Noto Sans Mono", "JetBrains Mono", monospace;
         font-variant-numeric: tabular-nums;
-        font-size: .72rem;
+        font-size: .68rem;
         font-weight: 700;
-        color: var(--pt-gold-light);
-        opacity: .85;
+        color: var(--xq-accent-hi);
+        opacity: .8;
     }
     .ptimer[data-level="warn"] .pt-bar > i {
-        background: linear-gradient(90deg, #e08a00, #ffb300);
-        box-shadow: 0 0 8px rgba(255, 179, 0, .7);
+        background: linear-gradient(90deg, var(--xq-accent-lo), var(--xq-ember, var(--xq-accent-hi)));
     }
     .ptimer[data-level="danger"] .pt-bar > i {
-        background: linear-gradient(90deg, #b71c1c, #ff5252);
-        box-shadow: 0 0 10px rgba(255, 82, 82, .9);
+        background: linear-gradient(90deg, var(--xq-crimson, var(--xq-primary)), var(--xq-primary-light, var(--xq-ember)));
+        box-shadow: 0 0 8px rgba(var(--xq-fx-capture-rgb, var(--xq-ember-rgb)), .8);
     }
 
-    /* ---------- Idle (not this side's move) ---------- */
+    /* ---------- Idle (match running, not this side's move) ---------- */
     .ptimer:not(.active):not(.paused-offline):not(.finished) {
-        opacity: .78;
-        filter: saturate(.8);
+        opacity: .82;
+        filter: saturate(.85);
     }
 
-    /* ---------- ACTIVE: orbiting gold light, lift, lantern ---------- */
-    /* Everything stays INSIDE the plaque's box: no scale, no z-index lift, no outer shadow or
-       glow, so nothing can overlap the board. The "lit" feel comes from the orbiting border,
-       and an inner gold glow. */
-    .ptimer.active {
-        box-shadow: inset 0 0 0 1px rgba(255, 215, 0, .25),
-                    inset 0 0 22px rgba(255, 215, 0, .22),
-                    inset 0 1px 8px rgba(255, 255, 255, .2);
-        background:
-            linear-gradient(var(--pt-fill-a), var(--pt-fill-b)) padding-box,
-            conic-gradient(from var(--pt-angle),
-                rgba(255, 215, 0, .15) 0deg,
-                #fff2cc 40deg,
-                var(--pt-gold) 70deg,
-                rgba(255, 215, 0, .15) 130deg,
-                rgba(255, 215, 0, .15) 360deg) border-box;
-        animation: ptOrbit 3.2s linear infinite;
+    /* ---------- Active: the plank and the seal light up ---------- */
+    .ptimer.active .clock {
+        color: var(--xq-highlight);
+        border-color: var(--xq-accent-hi);
+        box-shadow: 0 0 0 1px rgba(var(--xq-shadow-rgb), .6) inset,
+                    0 0 12px rgba(var(--xq-glow-rgb), .65);
+        animation: ptGlow 1.6s ease-in-out infinite;
     }
-    .ptimer.active::after { animation: ptSheen 3.6s ease-in-out infinite; }
     .ptimer.active .pt-seal {
-        transform: scale(1.04) rotate(-4deg);
-        box-shadow: 0 0 0 3px rgba(255, 215, 0, .55), 0 0 18px rgba(255, 215, 0, .65),
-                    0 4px 10px rgba(0, 0, 0, .6), inset 0 2px 4px rgba(255, 255, 255, .35);
+        border-color: var(--xq-accent-hi);
+        box-shadow: 0 0 0 1px rgba(var(--xq-shadow-rgb), .7),
+                    0 0 14px 2px rgba(var(--xq-glow-rgb), .7);
     }
     .ptimer.active .pt-turn {
-        background: var(--pt-gold);
-        box-shadow: 0 0 10px 2px rgba(255, 215, 0, .85);
+        background: var(--xq-accent-hi);
+        box-shadow: 0 0 8px 2px rgba(var(--xq-glow-rgb), .85);
         animation: ptPulse 1.2s ease-in-out infinite;
     }
-    .ptimer.active .clock {
-        color: var(--pt-gold-light);
-        text-shadow: 0 0 14px rgba(255, 215, 0, .55), 0 2px 6px rgba(0, 0, 0, .7);
+
+    /* ---------- Low time (<= 60 s in total) / critical (<= 10 s on the move or in total) ---------- */
+    .ptimer.low .clock { color: var(--xq-ember, var(--xq-accent-hi)); }
+    .ptimer.critical.active .clock {
+        color: var(--xq-primary-light, var(--xq-ember));
+        border-color: var(--xq-primary-light, var(--xq-ember));
+        box-shadow: 0 0 0 1px rgba(var(--xq-shadow-rgb), .6) inset,
+                    0 0 14px rgba(var(--xq-fx-capture-rgb, var(--xq-ember-rgb)), .8);
+        animation: ptThrob .6s ease-in-out infinite alternate;
     }
 
-    /* ---------- LOW TIME (≤ 60 s total) ---------- */
-    .ptimer.low .clock { color: #ff8a80; }
-    .ptimer.low.active .clock {
-        color: #ff5252;
-        text-shadow: 0 0 16px rgba(255, 82, 82, .85), 0 2px 6px rgba(0, 0, 0, .7);
-        animation: ptThrob 1s ease-in-out infinite;
-    }
-    /* ---------- CRITICAL (≤ 10 s on this move or in total) ---------- */
-    .ptimer.critical.active {
-        box-shadow: inset 0 0 0 1px rgba(255, 82, 82, .55),
-                    inset 0 0 26px rgba(255, 82, 82, .45);
-        animation: ptOrbit 1.4s linear infinite, ptAlarm .6s ease-in-out infinite alternate;
-    }
-    .ptimer.critical.active .clock { animation: ptThrob .5s ease-in-out infinite; }
-
-    /* ---------- Waiting / finished ---------- */
+    /* ---------- Waiting for the opponent / finished ---------- */
     .ptimer.paused-offline {
-        opacity: .5;
-        filter: grayscale(.7);
-        transform: none;
-        box-shadow: none;
+        opacity: .55;
+        filter: grayscale(.6);
         pointer-events: none;
     }
     .ptimer.finished { opacity: .9; filter: saturate(.9); }
-    .ptimer.expired {
-        box-shadow: inset 0 0 0 1px rgba(255, 82, 82, .6), inset 0 0 24px rgba(255, 82, 82, .5);
+    .ptimer.expired .clock {
+        color: var(--xq-primary-light, var(--xq-ember));
+        border-color: var(--xq-primary-light, var(--xq-ember));
     }
-    .ptimer.expired .clock { color: #ff5252; }
 
-    /* ---------- Caption (waiting for opponent) ----------
-       An overlay on the bottom plaque instead of a block under it: it adds no height, so the
-       board + clocks keep fitting the screen and nothing shifts when the opponent arrives. */
+    /* ---------- Legacy stand-alone wrappers (timerPart top / bottom) ---------- */
+    .royal-timer {
+        position: relative;
+        flex: none;
+        width: 100%;
+        max-width: var(--xq-board-w, 380px);
+        margin: 0 auto;
+    }
     .timer-caption {
         position: absolute;
         inset: 0;
@@ -350,59 +259,85 @@
         justify-content: center;
         gap: 8px;
         padding: 0 10px;
-        border-radius: clamp(12px, calc(var(--xq-timer-h, 64px) * .22), 16px);
-        background: rgba(10, 10, 14, .72);
-        -webkit-backdrop-filter: blur(3px);
-        backdrop-filter: blur(3px);
+        border-radius: 6px;
+        background: rgba(var(--xq-shadow-rgb), .78);
         text-align: center;
-        font-size: clamp(.62rem, calc(var(--xq-timer-h, 64px) * .0125rem), .8rem);
+        font-size: .75rem;
         font-weight: 700;
         letter-spacing: 1px;
-        line-height: 1.2;
         text-transform: uppercase;
-        color: var(--royal-gold-light, #fff2cc);
+        color: var(--xq-highlight);
     }
     .timer-caption.show { display: flex; }
 
-    /* ---------- Keyframes ---------- */
-    @keyframes ptOrbit  { to { --pt-angle: 360deg; } }
-    @keyframes ptSheen  { 0%, 55% { left: -60%; opacity: 0; } 62% { opacity: 1; } 100% { left: 160%; opacity: 0; } }
-    @keyframes ptPulse  { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .6; } }
-    @keyframes ptThrob  { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-    @keyframes ptAlarm  { from { filter: brightness(1); } to { filter: brightness(1.25) saturate(1.25); } }
+    @keyframes ptGlow  { 50% { box-shadow: 0 0 0 1px rgba(var(--xq-shadow-rgb), .6) inset, 0 0 20px 3px rgba(var(--xq-glow-rgb), .45); } }
+    @keyframes ptPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .6; } }
+    @keyframes ptThrob { from { transform: scale(1); } to { transform: scale(1.05); } }
 
-    /* ---------- Small screens (size follows --xq-timer-h; only text/spacing is trimmed) ---------- */
-    @media (max-width: 575.98px) {
-        .ptimer { gap: 8px; padding-right: 10px; }
-        .ptimer .clock { font-size: calc(var(--pt-h) * .44); letter-spacing: 0; }
-        .pt-you { font-size: .55rem; padding: 1px 5px; }
+    /* ---------- Mobile: seats are 54px bars. Seal + plank in the timer column, with the
+       2-minute move countdown (bar + m:ss) tucked right under the plank, so it stays visible ---------- */
+    @media (max-width: 767.98px) {
+        .zg-seat {
+            grid-template-columns: auto minmax(0, 1fr) auto auto;
+            grid-template-areas: "avatar meta timer actions";
+        }
+        .zg-seat .ptimer {
+            --pt-seal: 30px;
+            --pt-plank-h: 22px;
+            --pt-overlap: 12px;
+            grid-area: timer;
+            grid-template-areas: "seal clock" "seal move";
+            row-gap: 2px;
+            width: auto;
+            min-width: 92px;
+            max-width: none;
+        }
+        .zg-seat .ptimer .clock { font-size: .8rem; padding-right: 7px; }
+        .zg-seat .pt-move { gap: 4px; padding: 0 0 0 4px; }
+        .zg-seat .pt-bar { height: 4px; min-width: 18px; }
+        .zg-seat .ptimer .move-clock { font-size: .6rem; min-width: 2.6ch; }
+        .zg-seat .pt-turn { top: -3px; }
     }
-    @media (max-width: 359.98px) {
-        .pt-seal { display: none; }
+    /* Very narrow phones: drop the seal's border/size a little, keep clock + move countdown */
+    @media (max-width: 400px) {
+        .zg-seat .ptimer { --pt-seal: 26px; --pt-overlap: 10px; min-width: 84px; }
+        .zg-seat .ptimer .clock { letter-spacing: 0; padding-right: 5px; font-size: .75rem; }
     }
-    /* Very short screens: drop the per-move text, keep the bar */
-    @media (max-height: 560px) {
-        .ptimer .move-clock { display: none; }
-        .pt-you { display: none; }
+    /* Very short screens (landscape phones): keep the countdown, tighten the plank */
+    @media (max-height: 480px) and (orientation: landscape) {
+        .ptimer { --pt-seal: 28px; --pt-plank-h: 22px; row-gap: 2px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
         .ptimer, .ptimer * { animation: none !important; transition: none !important; }
     }
 </style>
-@else
+@endonce
+
+@once
 <script>
-    const roomCode = "{{ $roomCode }}";
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+(function () {
+    'use strict';
 
-    // Đã đổi url('/') thành url('/api') để trỏ đúng vào group API của bạn
-    const apiBase = "{{ url('/api') }}";
+    const ROOM_CODE = @json($roomCode ?? '');
+    const SPECTATOR = @json(($role ?? '') === 'watch');   // spectators only watch the clocks
+    const API_BASE  = @json(url('/api'));
+    const CSRF      = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-    // Refactored apiReq to support explicit HTTP methods (e.g., POST with no body)
+    const MOVE_TIME_LIMIT = 120;
+    const LOW_TIME = 60;        // total time: clock turns warning colour
+    const CRITICAL_TIME = 10;   // total or move time: alarm + tenths of a second
+
+    const ui = { red: {}, black: {} };
+    let timerCaption = null;
+    let time = { red: 600, black: 600 };
+    let serverMoveElapsed = 0, activePlayer = null, isGameOver = false;
+    let tickInterval = null, localLastUpdate = Date.now();
+    let playersOnline = 0;
+    window.hasMatchStarted = false;
+
     const apiReq = async (endpoint, methodOrBody = 'GET', bodyData = null) => {
-        let method = 'GET';
-        let body = null;
-
+        let method = 'GET', body = null;
         if (typeof methodOrBody === 'string') {
             method = methodOrBody.toUpperCase();
             body = bodyData;
@@ -410,23 +345,18 @@
             method = 'POST';
             body = methodOrBody;
         }
-
         try {
             const options = {
-                method: method,
+                method,
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
+                    'X-CSRF-TOKEN': CSRF,
                     'X-Requested-With': 'XMLHttpRequest'
                 },
                 credentials: 'same-origin'
             };
-
-            if (body && method !== 'GET') {
-                options.body = JSON.stringify(body);
-            }
-
-            const res = await fetch(`${apiBase}/${endpoint}`, options);
+            if (body && method !== 'GET') options.body = JSON.stringify(body);
+            const res = await fetch(`${API_BASE}/${endpoint}`, options);
             if (!res.ok) throw new Error(`API Error: ${res.status}`);
             return await res.json();
         } catch (err) {
@@ -434,25 +364,9 @@
         }
     };
 
-    const ui = {
-        red:   { box: document.getElementById("red-box"),   clock: document.getElementById("red-clock"),   moveClock: document.getElementById("red-move-clock"),   moveBar: document.getElementById("red-move-bar") },
-        black: { box: document.getElementById("black-box"), clock: document.getElementById("black-clock"), moveClock: document.getElementById("black-move-clock"), moveBar: document.getElementById("black-move-bar") }
-    };
-    const timerCaption = document.getElementById("timer-caption");
-
-    const MOVE_TIME_LIMIT = 120;
-    const LOW_TIME = 60;        // total time: plaque turns red
-    const CRITICAL_TIME = 10;   // total or move time: alarm + tenths of a second
-    let time = { red: 600, black: 600 };
-    let serverMoveElapsed = 0, activePlayer = null, isGameOver = false;
-    let tickInterval = null, localLastUpdate = Date.now();
-
-    let playersOnline = 0;
-    window.hasMatchStarted = false;
-
     const pad2 = (n) => n.toString().padStart(2, '0');
     const formatTime = (s) => `${Math.floor(s / 60)}:${pad2(Math.floor(s) % 60)}`;
-    // Under 10 s the main clock shows tenths (0:09.4) so the last seconds feel tense and precise.
+    // Under 10 s the active clock shows tenths (0:09.4).
     const formatClock = (s, withTenths) => {
         if (withTenths && s < CRITICAL_TIME) {
             const t = Math.max(0, Math.floor(s * 10) / 10);
@@ -463,13 +377,12 @@
     const stopAll = () => clearInterval(tickInterval);
     const startAll = () => { stopAll(); localLastUpdate = Date.now(); tickInterval = setInterval(updateUI, 100); };
 
-    // Show / hide the "waiting for opponent" state.
     const setWaiting = (waiting) => {
         ['red', 'black'].forEach(side => ui[side].box.classList.toggle('paused-offline', waiting));
         if (timerCaption) timerCaption.classList.toggle('show', waiting);
     };
 
-    const updateUI = () => {
+    function updateUI() {
         if (isGameOver) return;
 
         const elapsed = activePlayer ? (Date.now() - localLastUpdate) / 1000 : 0;
@@ -487,8 +400,8 @@
             const box = ui[side].box;
             const movePct = Math.max(0, Math.min(1, moveTime[side] / MOVE_TIME_LIMIT));
 
-            ui[side].clock.innerText = formatClock(current[side], isActive);
-            ui[side].moveClock.innerText = formatTime(Math.ceil(moveTime[side]));
+            ui[side].clock.textContent = formatClock(current[side], isActive);
+            ui[side].moveClock.textContent = formatTime(Math.ceil(moveTime[side]));
             ui[side].moveBar.style.transform = `scaleX(${movePct})`;
 
             box.classList.toggle('active', isActive);
@@ -510,17 +423,16 @@
                 b.classList.toggle('expired', current[side] <= 0);
             });
 
-            if (typeof updateResult === 'function') {
+            if (!SPECTATOR && typeof updateResult === 'function') {
                 const result = current.red <= 0 && current.black <= 0 ? '0' : (current.red <= 0 ? '-1' : '1');
-                updateResult(roomCode, result);
+                updateResult(ROOM_CODE, result);
             }
         }
-    };
+    }
 
-    // Called by the room page when the game ends for any other reason (checkmate, draw, resign):
-    // stop the clocks where they are instead of letting the active side run out afterwards.
+    // Game ended for any other reason (checkmate, draw, resign): stop the clocks where they are.
     window.freezeTimer = () => {
-        if (isGameOver) return;
+        if (isGameOver || !ui.red.box) return;
         updateUI();
         isGameOver = true;
         stopAll();
@@ -565,44 +477,37 @@
     };
 
     const handlePresenceChange = () => {
+        if (SPECTATOR) return;
         if (!window.hasMatchStarted && playersOnline >= 2) {
             window.hasMatchStarted = true;
             setWaiting(false);
-
-            // Explicitly pass 'POST' method for startMatch
-            apiReq(`startMatch/${roomCode}`, 'POST').then(() => {
-                apiReq(`getTime/${roomCode}`).then(syncTimerState);
+            apiReq(`startMatch/${ROOM_CODE}`, 'POST').then(() => {
+                apiReq(`getTime/${ROOM_CODE}`).then(syncTimerState);
             });
         }
-
-        if (!window.hasMatchStarted && playersOnline < 2) {
-            setWaiting(true);
-        }
+        if (!window.hasMatchStarted && playersOnline < 2) setWaiting(true);
     };
 
     const checkRoomReadiness = async () => {
-        if (window.hasMatchStarted) return;
-
+        if (SPECTATOR || window.hasMatchStarted) return;
         try {
-            const res = await apiReq('getRoomIds', { 'ma-phong': roomCode });
-
+            const res = await apiReq('getRoomIds', { 'ma-phong': ROOM_CODE });
             const hasHost = res && (res.host_id || res.host_session);
             const hasGuest = res && (res.guest_id || res.guest_session);
-
             if (hasHost && hasGuest) {
                 window.hasMatchStarted = true;
                 setWaiting(false);
-
-                // Explicitly pass 'POST' method for startMatch
-                await apiReq(`startMatch/${roomCode}`, 'POST');
-                apiReq(`getTime/${roomCode}`).then(syncTimerState);
+                await apiReq(`startMatch/${ROOM_CODE}`, 'POST');
+                apiReq(`getTime/${ROOM_CODE}`).then(syncTimerState);
             }
         } catch (e) {
-            console.warn("Error checking room readiness:", e);
+            console.warn('Error checking room readiness:', e);
         }
     };
 
+    // Called when the viewer has just moved (currentPlayer = the side that moved).
     window.switchTurn = async (rc, currentPlayer) => {
+        if (SPECTATOR || isGameOver) return;
         const elapsed = (Date.now() - localLastUpdate) / 1000;
 
         if (time[currentPlayer]) {
@@ -622,56 +527,89 @@
         });
     };
 
-    document.addEventListener('DOMContentLoaded', () => {
-        // Until we know a match is running, show the "waiting for opponent" state.
+    // The room page toggles .is-turn on the seats after every position change (updateTurnBanner):
+    //   viewer's seat -> opponent's seat : the viewer just moved   => switchTurn
+    //   any seat      -> nobody          : game over (mate/draw/resign) => freeze the clocks
+    function trackTurns() {
+        const seats = document.querySelectorAll('.zg-seat[data-seat]');
+        if (!seats.length) return;
+        const mine = document.querySelector('.zg-seat[data-me="1"]');
+        const mySide = mine ? mine.getAttribute('data-seat') : null;
+        const sideToMove = () => {
+            const s = document.querySelector('.zg-seat.is-turn');
+            return s ? s.getAttribute('data-seat') : null;
+        };
+        let last = sideToMove();
+        const observer = new MutationObserver(() => {
+            const now = sideToMove();
+            if (now === last) return;
+            const prev = last;
+            last = now;
+            if (isGameOver) return;
+            if (!now) { if (prev) window.freezeTimer(); return; }
+            if (prev && prev === mySide && now !== mySide) window.switchTurn(ROOM_CODE, prev);
+        });
+        seats.forEach(s => observer.observe(s, { attributes: true, attributeFilter: ['class'] }));
+    }
+
+    function init() {
+        ['red', 'black'].forEach(side => {
+            ui[side] = {
+                box: document.getElementById(`${side}-box`),
+                clock: document.getElementById(`${side}-clock`),
+                moveClock: document.getElementById(`${side}-move-clock`),
+                moveBar: document.getElementById(`${side}-move-bar`)
+            };
+        });
+        if (!ui.red.box || !ui.black.box || !ROOM_CODE) return;
+        timerCaption = document.getElementById('timer-caption');
+
         if (!window.hasMatchStarted) setWaiting(true);
+        trackTurns();
 
         if (typeof window.Echo === 'undefined' && typeof Echo !== 'undefined') {
             window.Echo = new Echo({
                 broadcaster: 'pusher',
-                key: '{{ config("broadcasting.connections.pusher.key") }}',
-                cluster: '{{ config("broadcasting.connections.pusher.options.cluster", "ap1") }}',
+                key: @json(config('broadcasting.connections.pusher.key')),
+                cluster: @json(config('broadcasting.connections.pusher.options.cluster', 'ap1')),
                 forceTLS: true,
                 authEndpoint: '/custom/broadcasting/auth',
-                auth: {
-                    headers: {
-                        'X-CSRF-Token': '{{ csrf_token() }}'
-                    }
-                }
+                auth: { headers: { 'X-CSRF-Token': @json(csrf_token()) } }
             });
         }
 
         if (window.Echo) {
-            window.Echo.join(`room.${roomCode}`)
-                .here(users => { playersOnline = users.length; handlePresenceChange(); })
-                .joining(() => { playersOnline++; handlePresenceChange(); })
-                .leaving(() => { playersOnline = Math.max(0, playersOnline - 1); handlePresenceChange(); });
+            // Players are counted through presence; spectators must not be (they would fake an opponent).
+            if (!SPECTATOR) {
+                window.Echo.join(`room.${ROOM_CODE}`)
+                    .here(users => { playersOnline = users.length; handlePresenceChange(); })
+                    .joining(() => { playersOnline++; handlePresenceChange(); })
+                    .leaving(() => { playersOnline = Math.max(0, playersOnline - 1); handlePresenceChange(); });
+            }
 
             let syncTimeout = null;
-
-            window.Echo.channel(`room.${roomCode}`)
+            window.Echo.channel(`room.${ROOM_CODE}`)
                 .listen('.room.updated', (e) => {
-                    if (e.room) {
-                        checkRoomReadiness();
-                        clearTimeout(syncTimeout);
-                        syncTimeout = setTimeout(() => {
-                            apiReq(`getTime/${roomCode}`).then(syncTimerState);
-                        }, 200);
-                    }
+                    if (!e.room) return;
+                    checkRoomReadiness();
+                    clearTimeout(syncTimeout);
+                    syncTimeout = setTimeout(() => {
+                        apiReq(`getTime/${ROOM_CODE}`).then(syncTimerState);
+                    }, 200);
                 });
         }
 
-        apiReq(`getTime/${roomCode}`).then(syncTimerState);
+        apiReq(`getTime/${ROOM_CODE}`).then(syncTimerState);
 
-        const startMatchFallbackInterval = setInterval(() => {
-            if (window.hasMatchStarted) {
-                clearInterval(startMatchFallbackInterval);
-            } else {
-                checkRoomReadiness();
-            }
+        const fallback = setInterval(() => {
+            if (window.hasMatchStarted || SPECTATOR) clearInterval(fallback);
+            else checkRoomReadiness();
         }, 3000);
-
         checkRoomReadiness();
-    });
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
 </script>
-@endif
+@endonce

@@ -11,6 +11,9 @@
       [data-seat="red|black"]          .is-turn is toggled by updateTurnBanner()
       [data-seat-player="red|black"]   avatar + name HTML, refreshed by updatePlayersTitle()
       #resign                          resign button (only rendered on the viewer's own seat)
+
+    Clock: the Ziga-style plaque sits under the name (timerPlaque). The clock styles + script are
+    rendered once per page by layouts.partials.timer (@once) and follow .is-turn on these seats.
 --}}
 @php
     $seatSide    = ($seatSide ?? 'red') === 'black' ? 'black' : 'red';
@@ -45,6 +48,8 @@
         </div>
     </div>
 
+    @include('layouts.partials.timerPlaque', ['timerSide' => $seatSide, 'timerMine' => $seatMe])
+
     <div class="zg-meta">
         <span class="zg-side-chip" title="{{ $seatLabel }}"><span class="zg-seal" aria-hidden="true">{{ $seatSeal }}</span> {{ $seatLabel }}</span>
         @if ($seatElo)
@@ -62,3 +67,6 @@
         </div>
     @endif
 </section>
+
+{{-- Clock styles + script: output once, however many seats include this partial. --}}
+@include('layouts.partials.timer')
