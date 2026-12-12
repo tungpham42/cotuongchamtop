@@ -10,7 +10,7 @@
                 @include('layouts.partials.findMatch')
             </div>
             <div class="xq-hero">
-                <h2 class="h1-responsivefooter"><i class="fad fa-chess-board"></i>{{ __('Tất cả thế cờ') }}</h2>
+                <h2 class="h1-responsivefooter"><i class="fad fa-puzzle-piece"></i>{{ __('Tất cả thế cờ') }}</h2>
                 <div class="dropdown xq-cta mx-auto text-center">
                 <a data-step="1" data-intro="{{ __('Ấn vào đây để xếp thế cờ mới') }}" id="setup" class="btn btn-danger btn-lg" href="{{ url('/') }}/co-the"><i class="fad fa-plus-hexagon"></i> {{ __('Xếp ván mới') }}</a>
                 @include('common.tourBtn')
