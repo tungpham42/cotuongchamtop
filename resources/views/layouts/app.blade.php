@@ -23,7 +23,6 @@
     <div class="xq-progress" aria-hidden="true"></div>
 
     <div id="app">
-        @include('common.adsenseTop')
         @include('layouts.partials.header')
         <input type="hidden" name="piecesUrl" id="piecesUrl" value="{{ url('/') }}">
         @include('common.themes')
