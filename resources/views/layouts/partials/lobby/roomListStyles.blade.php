@@ -152,12 +152,6 @@
     .xq-lobby .dataTables_wrapper select option { background: rgb(var(--lb-deep-rgb)); }
     .xq-lobby .dataTables_wrapper input:focus,
     .xq-lobby .dataTables_wrapper select:focus { border-color: var(--lb-accent) !important; box-shadow: 0 0 0 .2rem rgba(var(--lb-accent-rgb), .25) !important; }
-    .xq-lobby .page-item .page-link {
-        margin: 0 2px; border-radius: 999px !important; color: var(--lb-cream) !important;
-        background: rgba(0, 0, 0, .3) !important; border: 1px solid rgba(var(--lb-accent-rgb), .3) !important;
-    }
-    .xq-lobby .page-item.active .page-link { background: var(--lb-accent) !important; color: rgb(var(--lb-deep-rgb)) !important; font-weight: 800; }
-    .xq-lobby .page-item.disabled .page-link { opacity: .4; }
 
     /* ---------- rows ---------- */
     .xq-lobby table.room-table { border-collapse: separate !important; border-spacing: 0 7px !important; color: var(--lb-cream); }
