@@ -615,7 +615,7 @@
         const T_DECLINE = @json(__("Từ chối"));
         const T_CANCEL_INVITE = @json(__("Hủy lời mời"));
         const T_LEAVE = @json(__("Về trang chính"));
-        const REMATCH_HOME_URL = '{{ localized_url('app.dashboard') }}';
+        const REMATCH_HOME_URL = '{{ localized_url('home') }}';
 
         let rematchState = 'idle'; // idle | waiting | incoming | declined | closed | error | redirecting
         let rematchPanelVisible = false;
