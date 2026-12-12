@@ -30,6 +30,14 @@ if (!function_exists('room_page_key')) {
     }
 }
 
+if (!function_exists('hidden_pieces_tab')) {
+    /** Whether the Cờ úp tab (?variant=coup) of a room list is open. */
+    function hidden_pieces_tab(): bool
+    {
+        return request()->query('variant') === 'coup';
+    }
+}
+
 if (!function_exists('room_url')) {
     /** @param mixed $room Room model or array holding code and is_hidden_pieces. */
     function room_url(string $page, $room, ?string $locale = null): string

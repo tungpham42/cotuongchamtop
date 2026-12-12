@@ -53,6 +53,7 @@
                         </h2>
                     </div>
 
+                    @include('layouts.partials.app.variantTabs')
                     <!-- Playing Rooms Table -->
                     <div class="table-responsive">
                         <table class="table table-hover table-sm mb-0" id="results-table">

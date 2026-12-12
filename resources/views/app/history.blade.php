@@ -18,6 +18,7 @@
                             <i class="fas fa-archive"></i> {{ __("Lịch sử thi đấu") }} <small class="text-muted">({{ $playedRooms->total() }} {{ __("trận") }}, {!! $userPresenter->renderOnlinePlayersCount() !!})</small>
                         </h2>
                     </div>
+                    @include('layouts.partials.app.variantTabs')
                     <div class="table-responsive">
                         <table class="table table-hover table-sm mb-0" id="results-table">
                             <thead>

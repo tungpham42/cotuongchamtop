@@ -52,33 +52,38 @@ class GetRoomQueriesAction
     /**
      * Get currently active/playing rooms (no result yet, recent activity).
      */
-    public function getPlayingRooms()
+    public function getPlayingRooms(bool $hiddenPieces = false)
     {
         return Room::live()
+            ->hiddenPieces($hiddenPieces)
             ->orderBy('modified_at', 'desc')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
     }
 
     /**
      * Get finished rooms (have a result).
      */
-    public function getPlayedRooms()
+    public function getPlayedRooms(bool $hiddenPieces = false)
     {
         return Room::whereNotNull('host_id')
             ->whereNotNull('result')
+            ->hiddenPieces($hiddenPieces)
             ->orderBy('modified_at', 'desc')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
     }
 
     /**
      * Get all rooms for a specific player (host or guest).
      */
-    public function getPlayerRooms(int $id)
+    public function getPlayerRooms(int $id, bool $hiddenPieces = false)
     {
-        return Room::where('host_id', $id)
-            ->orWhere('guest_id', $id)
+        return Room::forPlayer($id)
+            ->hiddenPieces($hiddenPieces)
             ->orderBy('modified_at', 'desc')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
     }
 
     /**

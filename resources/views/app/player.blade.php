@@ -363,13 +363,15 @@
             @endif
 
             <!-- Match history: same Royal Glassmorphism card as ranking.blade.php -->
-            @if ($playerRooms->total() > 0)
+            {{-- Keep the card (and its tabs) when only the other tab has matches --}}
+            @if ($playerRooms->total() > 0 || \App\Models\Room::forPlayer($player->id)->exists())
             <div data-step="1" data-intro="{{ __("Danh sách các trận đấu của kỳ thủ") }} '{{ $player->name }}'" class="card shadow-lg mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h4 class="mb-0"><i class="fas fa-list-ul text-gold"></i> {{ __("Kết quả thi đấu") }}</h4>
                     <span class="badge badge-status" style="background: linear-gradient(to bottom, #d4af37, #b89020); color: #0b0c10; box-shadow: 0 0 5px rgba(212, 175, 55, 0.6);"><i class="fas fa-chess-board"></i> {{ $playerRooms->total() }}</span>
                 </div>
                 <div class="card-body p-0">
+                    @include('layouts.partials.app.variantTabs')
                     <div class="table-responsive">
                         <table class="table table-hover table-sm mb-0" id="results-table">
                             <thead>

@@ -68,6 +68,20 @@ class Room extends Model
 
     // --- Scopes (For clean queries) ---
 
+    /** Cờ úp rooms when $hidden is true, normal rooms otherwise. */
+    public function scopeHiddenPieces($query, bool $hidden)
+    {
+        return $hidden
+            ? $query->where('is_hidden_pieces', true)
+            : $query->where(fn($q) => $q->where('is_hidden_pieces', false)->orWhereNull('is_hidden_pieces'));
+    }
+
+    /** Rooms the user takes part in, as host or guest. */
+    public function scopeForPlayer($query, int $id)
+    {
+        return $query->where(fn($q) => $q->where('host_id', $id)->orWhere('guest_id', $id));
+    }
+
     /**
      * Rooms that are genuinely live: they have a host, no result yet, and saw
      * activity inside the freshness window (config xiangqi.live_window_hours).

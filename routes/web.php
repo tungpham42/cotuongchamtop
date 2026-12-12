@@ -766,8 +766,8 @@ $localizedAppPages = [
             'bodyClass' => 'dashboard',
             'matchUsers' => app(GetUserQueriesAction::class)->getMatchUsers(),
             'matchRooms' => app(GetRoomQueriesAction::class)->getMatchRooms(),
-            'playingRooms' => app(GetRoomQueriesAction::class)->getPlayingRooms(),
-            'playedRooms' => app(GetRoomQueriesAction::class)->getPlayedRooms(),
+            'playingRooms' => app(GetRoomQueriesAction::class)->getPlayingRooms(hidden_pieces_tab()),
+            'playedRooms' => app(GetRoomQueriesAction::class)->getPlayedRooms(hidden_pieces_tab()),
             'rankUsers' => app(GetUserQueriesAction::class)->getRankUsers(),
             'onlinePlayers' => app(GetUserStatsAction::class)->getOnlinePlayersCount()
         ]
@@ -780,8 +780,8 @@ $localizedAppPages = [
             'bodyClass' => 'dashboard',
             'matchUsers' => app(GetUserQueriesAction::class)->getMatchUsers(),
             'matchRooms' => app(GetRoomQueriesAction::class)->getMatchRooms(),
-            'playingRooms' => app(GetRoomQueriesAction::class)->getPlayingRooms(),
-            'playedRooms' => app(GetRoomQueriesAction::class)->getPlayedRooms(),
+            'playingRooms' => app(GetRoomQueriesAction::class)->getPlayingRooms(hidden_pieces_tab()),
+            'playedRooms' => app(GetRoomQueriesAction::class)->getPlayedRooms(hidden_pieces_tab()),
             'rankUsers' => app(GetUserQueriesAction::class)->getRankUsers()
         ]
     ],
@@ -806,7 +806,7 @@ $localizedAppPages = [
             'users' => app(GetUserQueriesAction::class)->getUsers(),
             'matchRooms' => app(GetRoomQueriesAction::class)->getMatchRooms(),
             'rankUsers' => app(GetUserQueriesAction::class)->getRankUsers(),
-            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms(Auth::user()->id)
+            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms(Auth::user()->id, hidden_pieces_tab())
         ]
     ],
     'app.name' => [
@@ -819,7 +819,7 @@ $localizedAppPages = [
             'users' => app(GetUserQueriesAction::class)->getUsers(),
             'matchRooms' => app(GetRoomQueriesAction::class)->getMatchRooms(),
             'rankUsers' => app(GetUserQueriesAction::class)->getRankUsers(),
-            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms(Auth::user()->id)
+            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms(Auth::user()->id, hidden_pieces_tab())
         ]
     ],
     'app.ui' => [
@@ -832,7 +832,7 @@ $localizedAppPages = [
             'users' => app(GetUserQueriesAction::class)->getUsers(),
             'matchRooms' => app(GetRoomQueriesAction::class)->getMatchRooms(),
             'rankUsers' => app(GetUserQueriesAction::class)->getRankUsers(),
-            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms(Auth::user()->id)
+            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms(Auth::user()->id, hidden_pieces_tab())
         ]
     ],
     'app.vip' => [
@@ -866,7 +866,7 @@ $localizedAppPages = [
             'users' => app(GetUserQueriesAction::class)->getUsers(),
             'matchRooms' => app(GetRoomQueriesAction::class)->getMatchRooms(),
             'rankUsers' => app(GetUserQueriesAction::class)->getRankUsers(),
-            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms(Auth::user()->id)
+            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms(Auth::user()->id, hidden_pieces_tab())
         ]
     ],
     'search' => [
@@ -973,7 +973,7 @@ foreach (config('locales.supported', []) as $locale) {
             'users' => app(GetUserQueriesAction::class)->getUsers(),
             'matchRooms' => app(GetRoomQueriesAction::class)->getMatchRooms(),
             'rankUsers' => app(GetUserQueriesAction::class)->getRankUsers(),
-            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms($id)
+            'playerRooms' => app(GetRoomQueriesAction::class)->getPlayerRooms($id, hidden_pieces_tab())
         ];
 
         return view($pageSettings['view'], localized_page_data('app.player', $locale, $data, ['id' => $id]));
