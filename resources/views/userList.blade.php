@@ -3,13 +3,16 @@
 @section('og_image', asset('img/og/usersList.jpg'))
 
 @section('aboveContent')
-    <div class="container-fluid game px-0">
+    @include('common.listRedesign')
+    <div class="container-fluid game px-0 xq-list">
         <div class="container p-3">
             <div class="row">
                 @include('layouts.partials.findMatch')
             </div>
-            <h2 class="h1-responsivefooter text-center my-4">{{ __('Thành viên') }}</h2>
-            <div class="card shadow-lg mb-4">
+            <div class="xq-hero">
+                <h2 class="h1-responsivefooter"><i class="fad fa-users-crown"></i>{{ __('Thành viên') }}</h2>
+            </div>
+            <div class="card xq-card shadow-lg mb-4">
                 <div class="card-body p-0">
                     <table id="danh-sach-ky-thu" class="table table-hover table-sm mb-0 dt-responsive nowrap w-100">
                         <thead>

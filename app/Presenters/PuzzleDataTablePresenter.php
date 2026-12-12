@@ -33,17 +33,20 @@ class PuzzleDataTablePresenter
 
     public function formatRank($row)
     {
-        return $this->getPuzzleRankAction->execute($row->id);
+        $rank = (int) $this->getPuzzleRankAction->execute($row->id);
+        $tier = $rank >= 1 && $rank <= 3 ? ' xq-rank-' . $rank : '';
+        $icon = $tier ? '<i class="fas fa-crown"></i> ' : '';
+        return '<span class="xq-rank' . $tier . '">' . $icon . $rank . '</span>';
     }
 
     public function formatName($row): string
     {
-        return '<a class="text-danger animate showPromotion" style="cursor: pointer !important; text-decoration: none !important;" data-fen="'.$row->fen.'" data-slug="'.$row->slug.'" href="'.url('/').__("/the-co/").$row->slug.'">'.$row->name.'</a>';
+        return '<a class="text-danger animate showPromotion xq-puzzle-name" style="cursor: pointer !important; text-decoration: none !important;" data-fen="'.$row->fen.'" data-slug="'.$row->slug.'" href="'.url('/').__("/the-co/").$row->slug.'">'.$row->name.'</a>';
     }
 
-    public function formatRating($row): int
+    public function formatRating($row): string
     {
-        return (int) $row->likes_count;
+        return '<span class="xq-pill"><i class="fas fa-heart"></i> ' . (int) $row->likes_count . '</span>';
     }
 
     public function formatAction($row): string

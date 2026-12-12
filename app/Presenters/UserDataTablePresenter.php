@@ -33,7 +33,10 @@ class UserDataTablePresenter
 
     public function formatRank($row): string
     {
-        return '<span class="badge badge-status"><i class="fas fa-medal"></i> ' . $this->userPresenter->renderUserRank($row->id) . '</span>';
+        $rank = (int) $this->userPresenter->renderUserRank($row->id);
+        $tier = $rank >= 1 && $rank <= 3 ? ' xq-rank-' . $rank : '';
+        $icon = $tier ? '<i class="fas fa-crown"></i> ' : '';
+        return '<span class="xq-rank' . $tier . '">' . $icon . $rank . '</span>';
     }
 
     public function formatName($row): string
@@ -43,7 +46,7 @@ class UserDataTablePresenter
 
     public function formatElo($row): string
     {
-        return '<strong style="color: var(--royal-gold);">' . $this->userPresenter->renderElo($row->id) . '</strong>';
+        return '<span class="xq-pill"><i class="fas fa-bolt"></i> ' . $this->userPresenter->renderElo($row->id) . '</span>';
     }
 
     public function formatWinRate($row): string
@@ -57,8 +60,9 @@ class UserDataTablePresenter
 
         $rate = round($wins / $total * 100, 1);
 
-        return '<strong>' . rtrim(rtrim(number_format($rate, 1, '.', ''), '0'), '.') . '%</strong>'
-            . ' <small class="text-muted">(' . $wins . '/' . $total . ')</small>';
+        return '<div class="xq-win"><b>' . rtrim(rtrim(number_format($rate, 1, '.', ''), '0'), '.') . '%</b>'
+            . '<small>(' . $wins . '/' . $total . ')</small>'
+            . '<div class="xq-bar"><i style="width:' . min(100, max(0, $rate)) . '%"></i></div></div>';
     }
 
     public function formatTime($row): string

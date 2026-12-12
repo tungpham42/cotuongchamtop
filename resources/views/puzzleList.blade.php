@@ -3,17 +3,20 @@
 @section('og_image', asset('img/og/the-co.jpg'))
 
 @section('aboveContent')
-    <div class="container-fluid game px-0">
+    @include('common.listRedesign')
+    <div class="container-fluid game px-0 xq-list">
         <div class="container p-3">
             <div class="row">
                 @include('layouts.partials.findMatch')
             </div>
-            <h2 class="h1-responsivefooter text-center my-4">{{ __('Tất cả thế cờ') }}</h2>
-            <div class="dropdown mx-auto text-center mb-3">
+            <div class="xq-hero">
+                <h2 class="h1-responsivefooter"><i class="fad fa-chess-board"></i>{{ __('Tất cả thế cờ') }}</h2>
+                <div class="dropdown xq-cta mx-auto text-center">
                 <a data-step="1" data-intro="{{ __('Ấn vào đây để xếp thế cờ mới') }}" id="setup" class="btn btn-danger btn-lg" href="{{ url('/') }}/co-the"><i class="fad fa-plus-hexagon"></i> {{ __('Xếp ván mới') }}</a>
                 @include('common.tourBtn')
+                </div>
             </div>
-            <div data-step="2" data-intro="{{ __('Danh sách tất cả các thế cờ') }}" class="card shadow-lg mb-4">
+            <div data-step="2" data-intro="{{ __('Danh sách tất cả các thế cờ') }}" class="card xq-card shadow-lg mb-4">
                 <div class="card-body p-0">
                     <table id="danh-sach-the-co" class="table table-hover table-sm mb-0 dt-responsive nowrap w-100">
                         <thead>
