@@ -84,10 +84,12 @@ Route::controller(MailController::class)->group(function () {
     Route::post('/competeMail', 'competeMail')->name('competeMail');
 });
 
-Route::controller(ChatController::class)->group(function () {
-    Route::post('/chat/post', 'postChat')->name('chat.post');
-    Route::post('/chat/enter', 'enter')->name('chat.enter');
-    Route::post('/chat/leave', 'leave')->name('chat.leave');
+// Room chat. These routes skip SetLocale, so every request sends the room
+// page's locale as "lang" and ChatController translates with it.
+Route::controller(ChatController::class)->prefix('chat')->name('chat.')->group(function () {
+    Route::post('/post', 'postChat')->name('post');
+    Route::post('/enter', 'enter')->name('enter');
+    Route::post('/leave', 'leave')->name('leave');
 });
 
 Route::controller(PuzzleController::class)->group(function () {

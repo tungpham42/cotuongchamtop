@@ -17,24 +17,6 @@ $log_path  = $chatLogs->url($roomCode, $chatLocale);
 
 $chatLogs->ensureExists($roomCode, __('Phòng được tạo'), $chatLocale);
 
-if (isset($_GET['logout'])) {
-    if (isset($_SESSION['name'])) {
-        $logout_message = "<div class='msgln system-msg'><span class='chat-time'>".date("H:i")."</span> <span class='left-info'>".__('Người dùng')." <b>". $_SESSION['name'] ."</b> ".__('đã rời phòng chat.')."</span></div>\n";
-        $chatLogs->append($roomCode, $logout_message, $chatLocale);
-        $_SESSION = [];
-        setcookie('cotuong_name', '', time() - 3600, "/");
-    }
-}
-
-if (isset($_POST['enter'])) {
-    if ($_POST['name'] != "") {
-        $_SESSION['name'] = stripslashes(htmlspecialchars($_POST['name']));
-        setcookie('cotuong_name', $_SESSION['name'], time() + (86400 * 30), "/");
-        $login_message = "<div class='msgln system-msg'><span class='chat-time'>".date("H:i")."</span> <span class='enter-info'>".__('Người dùng')." <b>". $_SESSION['name'] ."</b> ".__('đã vào phòng chat.')."</span></div>\n";
-        $chatLogs->append($roomCode, $login_message, $chatLocale);
-    }
-}
-
 $initialLog = is_file($room_path) ? file_get_contents($room_path) : '';
 @endphp
 

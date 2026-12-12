@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Services\ChatLogService;
+use App\Services\LocalizedUrlService;
 use Asika\Autolink\AutolinkStatic;
 use Illuminate\Http\Request;
 
 class ChatController extends Controller
 {
-    public function __construct(private ChatLogService $chatLogs)
-    {
+    public function __construct(
+        private ChatLogService $chatLogs,
+        private LocalizedUrlService $localizedUrls
+    ) {
     }
 
     /**
@@ -20,7 +23,7 @@ class ChatController extends Controller
      */
     public function postChat(Request $request)
     {
-        $locale   = strtolower((string) $request->input('lang', app()->getLocale()));
+        $locale   = $this->roomLocale($request);
         $roomCode = $this->chatLogs->normalizeRoomCode($request->input('roomCode'));
         $text     = (string) $request->input('text');
 
@@ -28,8 +31,7 @@ class ChatController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Invalid room code'], 422);
         }
 
-        session_name($this->chatLogs->sessionName($roomCode, $locale));
-        session_start();
+        $this->startChatSession($roomCode, $locale);
 
         if (isset($_SESSION['name'])) {
             $text = AutolinkStatic::convertEmail(AutolinkStatic::convert(htmlspecialchars($text)));
@@ -48,7 +50,7 @@ class ChatController extends Controller
      */
     public function enter(Request $request)
     {
-        $locale   = strtolower((string) $request->input('lang', app()->getLocale()));
+        $locale   = $this->roomLocale($request);
         $roomCode = $this->chatLogs->normalizeRoomCode($request->input('roomCode'));
         $name     = trim((string) $request->input('name'));
 
@@ -56,14 +58,12 @@ class ChatController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Invalid input'], 422);
         }
 
-        session_name($this->chatLogs->sessionName($roomCode, $locale));
-        session_start();
+        $this->startChatSession($roomCode, $locale);
 
         $_SESSION['name'] = stripslashes(htmlspecialchars($name));
         setcookie('cotuong_name', $_SESSION['name'], time() + (86400 * 30), '/');
 
-        $msg = "<div class='msgln system-msg'><span class='chat-time'>".date('H:i')."</span> <span class='enter-info'>".__('Người dùng')." <b>{$_SESSION['name']}</b> ".__('đã vào phòng chat.')."</span></div>\n";
-        $this->chatLogs->append($roomCode, $msg, $locale);
+        $this->appendPresence($roomCode, $locale, 'enter-info', 'đã vào phòng chat.');
 
         return response()->json(['status' => 'success', 'name' => $_SESSION['name']]);
     }
@@ -73,23 +73,54 @@ class ChatController extends Controller
      */
     public function leave(Request $request)
     {
-        $locale   = strtolower((string) $request->input('lang', app()->getLocale()));
+        $locale   = $this->roomLocale($request);
         $roomCode = $this->chatLogs->normalizeRoomCode($request->input('roomCode'));
 
         if ($roomCode === null) {
             return response()->json(['status' => 'error', 'message' => 'Invalid room code'], 422);
         }
 
-        session_name($this->chatLogs->sessionName($roomCode, $locale));
-        session_start();
+        $this->startChatSession($roomCode, $locale);
 
         if (isset($_SESSION['name'])) {
-            $msg = "<div class='msgln system-msg'><span class='chat-time'>".date('H:i')."</span> <span class='left-info'>".__('Người dùng')." <b>{$_SESSION['name']}</b> ".__('đã rời phòng chat.')."</span></div>\n";
-            $this->chatLogs->append($roomCode, $msg, $locale);
+            $this->appendPresence($roomCode, $locale, 'left-info', 'đã rời phòng chat.');
             $_SESSION = [];
             setcookie('cotuong_name', '', time() - 3600, '/');
         }
 
         return response()->json(['status' => 'success']);
+    }
+
+    /**
+     * Locale of the room page that sent the request (its "lang" field).
+     *
+     * API routes do not run SetLocale, so app()->getLocale() here is only the
+     * configured default, used when "lang" is missing or unsupported.
+     */
+    private function roomLocale(Request $request): string
+    {
+        $lang = $request->input('lang');
+        $lang = is_string($lang) ? strtolower($lang) : '';
+
+        return $this->localizedUrls->isSupported($lang) ? $lang : app()->getLocale();
+    }
+
+    private function startChatSession(string $roomCode, string $locale): void
+    {
+        session_name($this->chatLogs->sessionName($roomCode, $locale));
+        session_start();
+    }
+
+    /** Log a "joined" / "left" system line, translated into the room's locale. */
+    private function appendPresence(string $roomCode, string $locale, string $class, string $action): void
+    {
+        $time = date('H:i');
+        $user = __('Người dùng', [], $locale);
+        $action = __($action, [], $locale);
+
+        $line = "<div class='msgln system-msg'><span class='chat-time'>{$time}</span> "
+              . "<span class='{$class}'>{$user} <b>{$_SESSION['name']}</b> {$action}</span></div>\n";
+
+        $this->chatLogs->append($roomCode, $line, $locale);
     }
 }
