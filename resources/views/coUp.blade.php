@@ -54,7 +54,7 @@
                 <i class="fad fa-desktop"></i> {{ __('Đấu với máy') }}
             </button>
             <button type="button" class="coup-mode" id="coup-mode-pvp" data-mode="pvp">
-                <i class="fad fa-user-friends"></i> {{ __('Hai người') }}
+                <i class="fad fa-user-friends"></i> {{ __('Chơi một mình') }}
             </button>
         </div>
 
