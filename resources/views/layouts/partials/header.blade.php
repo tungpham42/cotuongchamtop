@@ -148,6 +148,24 @@
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WM9GZXN"
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
+{{-- Brand logo = the red General of the current piece set, with the same shadow as the board pieces
+     (--xq-piece-filter, common/criticalCSS). Sizes and hover/loading motion still come from criticalCSS. --}}
+@php
+    $defaultPieces = config('xq_themes.bundles.' . config('xq_themes.default', 'default') . '.pieces', 'cozy');
+@endphp
+<style>
+    header.site-header.cz-header .cz-brand img.xiangqi-logo {
+        padding: 0;
+        background: var(--cz-logo-piece, url("{{ asset("img/xiangqipieces/$defaultPieces/rK.svg") }}")) center / contain no-repeat;
+        box-shadow: none;
+        filter: var(--xq-piece-filter);
+        animation: none;
+    }
+@foreach (collect(config('xq_themes.bundles', []))->pluck('pieces')->unique() as $set)
+    html[data-pieces-theme="{{ $set }}"] #siteHeader { --cz-logo-piece: url("{{ asset("img/xiangqipieces/$set/rK.svg") }}"); }
+@endforeach
+</style>
+
 <header class="site-header cz-header sticky-top" id="siteHeader">
     <div class="cz-bar">
 
@@ -159,7 +177,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
         {{-- Brand: lantern-lit logo coin + name + tagline --}}
         <a class="cz-brand showPromotion" href="{{ $homeUrl }}">
-            <img src="{{ asset('img/app-icons/logo.png') }}" class="xiangqi-logo" alt="xiangqi logo" width="46" height="46">
+            {{-- Transparent pixel: the visible art is the current piece set's General, painted by the CSS above. --}}
+            <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="xiangqi-logo" alt="xiangqi logo" width="46" height="46">
             <div class="cz-brand-text">
                 <strong class="cz-brand-name">{{ __("Cờ tướng") }}</strong>
                 <em class="cz-brand-tag">{{ __('Chơi · Học · Kết bạn') }}</em>
