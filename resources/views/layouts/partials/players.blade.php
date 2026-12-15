@@ -5,39 +5,43 @@
 @endphp
 
 @if($shouldDisplay)
+@include('layouts.partials.xqCards')
 <span style="background-color: transparent; margin-top: -15px;" class="d-block w-100 pb-5 mb-5" id="ky-thu"></span>
 <div style="background-color: transparent" class="container-fluid puzzles px-0">
     <div class="container mx-auto px-3 pt-0">
         <div class="row my-0">
-            <h2 class="d-block w-100 ml-3 mb-4 text-light">
-                <i class="fas fa-users" style="color: var(--royal-gold); text-shadow: 0 0 10px var(--royal-gold);"></i> {{ $playerCollection->total() }} {{ __("kỳ thủ đang hoạt động, mời bạn") }} <a class="animate showPromotion text-light" href="{{ localized_url('register') }}">{{ __("tham gia") }}</a>
+            <h2 class="xq-section-title">
+                <span class="xq-section-title__icon"><i class="fas fa-users"></i></span>
+                <span class="xq-section-title__count">{{ $playerCollection->total() }}</span>
+                <span>{{ __("kỳ thủ đang hoạt động, mời bạn") }} <a class="animate showPromotion" href="{{ localized_url('register') }}">{{ __("tham gia") }}</a></span>
             </h2>
             {{ $playerCollection->links('vendor.pagination.playerVi') }}
 
             @foreach($playerCollection as $player)
             <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12 mb-4">
-                <div class="royal-grid-card h-100 d-flex flex-column text-center p-4">
-                    <div class="mb-3">
-                        <i class="fas fa-user fa-3x" style="color: var(--royal-gold); filter: drop-shadow(0 0 10px rgba(212,175,55,0.5));"></i>
-                    </div>
+                <div class="xq-card xq-rise" style="--xq-i: {{ $loop->index }};">
+                    <div class="xq-card__body xq-player-card__body">
+                        <div class="xq-avatar"><span class="xq-avatar__inner"><i class="fas fa-user"></i></span></div>
 
-                    <h4 class="royal-card-title mb-1">{!! $userPresenter->renderPlayerName($player->id, false, true) !!}</h4>
-                    <p class="mb-4" style="color: var(--royal-gold-light); font-size: 1.1rem;">
-                        Elo: <span class="font-weight-bold" style="color: var(--royal-gold);">{!! $userPresenter->renderElo($player->id) !!}</span>
-                    </p>
+                        <h4 class="xq-player-card__name">{!! $userPresenter->renderPlayerName($player->id, false, true) !!}</h4>
+                        <div class="xq-elo">
+                            <span class="xq-elo__label">Elo</span>
+                            <span class="xq-elo__value">{!! $userPresenter->renderElo($player->id) !!}</span>
+                        </div>
 
-                    <div class="mt-auto">
-                        @if (auth()->check())
-                            @if (auth()->id() != $player->id)
-                                <a class="btn btn-danger w-100 py-2 pulse-red" href="javascript:compete({{ $player->id }});" style="font-weight: 800;">
-                                    <i class="fas fa-swords"></i> {{ __("Thách đấu") }}
+                        <div class="xq-player-card__cta">
+                            @if (auth()->check())
+                                @if (auth()->id() != $player->id)
+                                    <a class="xq-btn" href="javascript:compete({{ $player->id }});">
+                                        <i class="fas fa-swords"></i> {{ __("Thách đấu") }}
+                                    </a>
+                                @endif
+                            @else
+                                <a class="xq-btn" href="{{ localized_url('login') }}">
+                                    <i class="fas fa-sign-in-alt"></i> {{ __("Thách đấu") }}
                                 </a>
                             @endif
-                        @else
-                            <a class="btn btn-danger w-100 py-2 pulse-red" href="{{ localized_url('login') }}" style="font-weight: 800;">
-                                <i class="fas fa-sign-in-alt"></i> {{ __("Thách đấu") }}
-                            </a>
-                        @endif
+                        </div>
                     </div>
                 </div>
             </div>
