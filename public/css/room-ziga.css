@@ -633,12 +633,12 @@
     .zg-chatdock #chat-wrapper {
         height: 260px;
     }
-}
-
-@media (max-width: 400px) {
     .zg-meta .zg-elo {
         display: none;
     }
+}
+
+@media (max-width: 400px) {
     .zg-btn span {
         display: none;
     }
