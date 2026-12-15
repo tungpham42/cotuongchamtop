@@ -1,25 +1,102 @@
 <script>
     /**
-     * XiangqiSound — Advanced AudioContext-based sound engine.
+     * XiangqiSound — Physically-inspired Web Audio sound engine.
      *
-     * Synthesizes high-quality, organic-sounding game cues (wooden impacts,
-     * gongs, and bells) via the Web Audio API without relying on external assets.
+     * Everything is synthesized at runtime (no audio assets):
+     *  - Wood: noise "click" transient + modal partials + board thump, with
+     *    per-hit randomization so no two moves sound identical.
+     *  - Bell / gong: inharmonic modal synthesis with slow "bloom" partials.
+     *  - Taiko: pitch-dropping membrane + stick attack.
+     *  - Guzheng-style pluck: filtered, bright-to-dark string voice (D major pentatonic).
+     *  - Shared master bus: compressor + generated wooden-room reverb.
      */
     (function () {
         'use strict';
 
-        let audioCtx = null;
+        // ---------------------------------------------------------------------
+        // Core state
+        // ---------------------------------------------------------------------
+        const MASTER_GAIN = 0.9;
+
+        let ctx = null;
+        let bus = null;        // { master, dry, send }
+        let noiseBuf = null;
+        let volume = 1;
+
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const jit = (v, pct) => v * (1 + rnd(-pct, pct));
+
+        // D major pentatonic — warm, "Chinese instrument" colour.
+        const N = {
+            D2: 73.42, A2: 110.0, D3: 146.83, A3: 220.0, D4: 293.66,
+            E4: 329.63, Fs4: 369.99, A4: 440.0, B4: 493.88,
+            D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880.0, B5: 987.77,
+            D6: 1174.66, E6: 1318.51, Fs6: 1479.98, D7: 2349.32
+        };
+
+        // ---------------------------------------------------------------------
+        // Context + master bus
+        // ---------------------------------------------------------------------
+        function makeImpulse(c, seconds, power) {
+            const len = Math.floor(c.sampleRate * seconds);
+            const buf = c.createBuffer(2, len, c.sampleRate);
+            for (let ch = 0; ch < 2; ch++) {
+                const d = buf.getChannelData(ch);
+                let lp = 0;
+                for (let i = 0; i < len; i++) {
+                    lp += ((Math.random() * 2 - 1) - lp) * 0.35; // darker, wood-room tone
+                    d[i] = lp * Math.pow(1 - i / len, power);
+                }
+            }
+            return buf;
+        }
+
+        function buildBus(c) {
+            const master = c.createGain();
+            master.gain.value = MASTER_GAIN * volume;
+
+            const comp = c.createDynamicsCompressor();
+            comp.threshold.value = -14;
+            comp.knee.value = 12;
+            comp.ratio.value = 4;
+            comp.attack.value = 0.003;
+            comp.release.value = 0.2;
+
+            const dry = c.createGain();
+            const send = c.createGain();
+            const conv = c.createConvolver();
+            conv.buffer = makeImpulse(c, 1.8, 3.2);
+            const wetOut = c.createGain();
+            wetOut.gain.value = 0.8;
+
+            dry.connect(master);
+            send.connect(conv);
+            conv.connect(wetOut);
+            wetOut.connect(master);
+            master.connect(comp);
+            comp.connect(c.destination);
+
+            bus = { master, dry, send };
+
+            // 2s of white noise, reused by every noise voice
+            noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+            const nd = noiseBuf.getChannelData(0);
+            for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        }
 
         function getContext() {
-            if (!audioCtx) {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextClass) return null;
-                audioCtx = new AudioContextClass();
+            if (!ctx) {
+                const Ctor = window.AudioContext || window.webkitAudioContext;
+                if (!Ctor) return null;
+                try {
+                    ctx = new Ctor({ latencyHint: 'interactive' });
+                } catch (e) {
+                    ctx = new Ctor();
+                }
+                buildBus(ctx);
             }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
-            return audioCtx;
+            if (ctx.state === 'suspended') ctx.resume();
+            return ctx;
         }
 
         function isMuted() {
@@ -27,174 +104,398 @@
             return !!(el && el.muted);
         }
 
-        // Enhanced tone generator with exponential release for natural fading
-        function tone(ctx, opts) {
-            const {
-                freq,
-                start,
-                duration,
-                type = 'sine',
-                gain = 0.25,
-                freqEnd = null,
-                attack = 0.01,
-                release = 0.1
-            } = opts;
+        // Browsers block audio until a gesture: unlock on the first interaction
+        // so the very first move is never silent.
+        (function armUnlock() {
+            const events = ['pointerdown', 'keydown', 'touchstart'];
+            const unlock = function () {
+                getContext();
+                events.forEach(function (e) { window.removeEventListener(e, unlock, true); });
+            };
+            events.forEach(function (e) {
+                window.addEventListener(e, unlock, { capture: true, passive: true });
+            });
+        })();
+
+        // ---------------------------------------------------------------------
+        // Routing + envelopes
+        // ---------------------------------------------------------------------
+        function route(node, o) {
+            let last = node;
+            if (o.pan && ctx.createStereoPanner) {
+                const p = ctx.createStereoPanner();
+                p.pan.value = Math.max(-1, Math.min(1, o.pan));
+                node.connect(p);
+                last = p;
+            }
+            last.connect(bus.dry);
+            if (o.wet > 0) {
+                const s = ctx.createGain();
+                s.gain.value = o.wet;
+                last.connect(s);
+                s.connect(bus.send);
+            }
+        }
+
+        function adsr(param, t, peak, attack, decay) {
+            param.setValueAtTime(0.0001, t);
+            param.linearRampToValueAtTime(peak, t + attack);
+            param.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+        }
+
+        // ---------------------------------------------------------------------
+        // Primitive voices
+        // ---------------------------------------------------------------------
+        /** Oscillator voice with optional pitch glide and filter sweep. */
+        function voice(t, o) {
+            const attack = o.attack !== undefined ? o.attack : 0.002;
+            const decay = o.decay !== undefined ? o.decay : 0.2;
 
             const osc = ctx.createOscillator();
-            const gainNode = ctx.createGain();
-
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, start);
-            if (freqEnd !== null) {
-                // Exponential ramp sounds more natural to the human ear for pitch drops
-                osc.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 1), start + duration);
+            osc.type = o.type || 'sine';
+            osc.frequency.setValueAtTime(o.freq, t);
+            if (o.freqEnd) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(o.freqEnd, 1), t + (o.glide || decay));
             }
+            if (o.detune) osc.detune.value = o.detune;
 
-            // ADSR Envelope
-            gainNode.gain.setValueAtTime(0, start);
-            gainNode.gain.linearRampToValueAtTime(gain, start + attack);
-            // Smooth exponential decay rather than linear for organic instrument feel
-            gainNode.gain.exponentialRampToValueAtTime(0.001, start + duration + release);
+            const g = ctx.createGain();
+            adsr(g.gain, t, o.gain !== undefined ? o.gain : 0.2, attack, decay);
 
-            osc.connect(gainNode);
-            gainNode.connect(ctx.destination);
+            let head = osc;
+            if (o.filter) {
+                const f = ctx.createBiquadFilter();
+                f.type = o.filter.type || 'lowpass';
+                f.Q.value = o.filter.q || 0.7;
+                f.frequency.setValueAtTime(o.filter.freq, t);
+                if (o.filter.freqEnd) {
+                    f.frequency.exponentialRampToValueAtTime(o.filter.freqEnd, t + (o.filter.time || decay));
+                }
+                head.connect(f);
+                head = f;
+            }
+            head.connect(g);
+            route(g, o);
 
-            osc.start(start);
-            osc.stop(start + duration + release + 0.1);
+            osc.start(t);
+            osc.stop(t + attack + decay + 0.05);
+            osc.onended = function () {
+                try { osc.disconnect(); g.disconnect(); } catch (e) { /* already gone */ }
+            };
         }
 
-        // Noise generator for impacts and percussive "clacks"
-        function noiseBurst(ctx, opts) {
-            const { start, duration, gain = 0.25, filterFreq = 1500, type = 'lowpass' } = opts;
-
-            const bufferSize = Math.max(1, Math.ceil(ctx.sampleRate * duration));
-            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) {
-                data[i] = (Math.random() * 2 - 1);
-            }
+        /** Filtered noise voice for clicks, scrapes, whooshes and cymbal swells. */
+        function noise(t, o) {
+            const attack = o.attack !== undefined ? o.attack : 0.001;
+            const decay = o.decay !== undefined ? o.decay : 0.05;
 
             const src = ctx.createBufferSource();
-            src.buffer = buffer;
+            src.buffer = noiseBuf;
+            src.loop = true;
 
-            const filter = ctx.createBiquadFilter();
-            filter.type = type;
-            filter.frequency.value = filterFreq;
+            const f = ctx.createBiquadFilter();
+            f.type = o.type || 'bandpass';
+            f.Q.value = o.q || 1;
+            f.frequency.setValueAtTime(o.freq || 2000, t);
+            if (o.freqEnd) f.frequency.exponentialRampToValueAtTime(o.freqEnd, t + attack + decay);
 
-            const gainNode = ctx.createGain();
-            gainNode.gain.setValueAtTime(gain, start);
-            // Snappy decay for percussive hits
-            gainNode.gain.exponentialRampToValueAtTime(0.001, start + duration);
+            const g = ctx.createGain();
+            adsr(g.gain, t, o.gain !== undefined ? o.gain : 0.2, attack, decay);
 
-            src.connect(filter);
-            filter.connect(gainNode);
-            gainNode.connect(ctx.destination);
+            src.connect(f);
+            f.connect(g);
+            route(g, o);
 
-            src.start(start);
-            src.stop(start + duration + 0.1);
+            src.start(t, rnd(0, 1.9));
+            src.stop(t + attack + decay + 0.05);
+            src.onended = function () {
+                try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) { /* already gone */ }
+            };
         }
 
+        // ---------------------------------------------------------------------
+        // Instruments
+        // ---------------------------------------------------------------------
+
+        /**
+         * Wooden piece striking a wooden board.
+         * @param {number} t     start time
+         * @param {object} o     pitch (Hz), vel (0-1), bright, size (ring length), pan, wet
+         */
+        function woodHit(t, o) {
+            const pitch = jit(o.pitch || 210, 0.05);
+            const vel = o.vel !== undefined ? o.vel : 0.8;
+            const bright = o.bright || 1;
+            const size = o.size || 1;
+            const pan = o.pan || 0;
+            const wet = o.wet !== undefined ? o.wet : 0.12;
+
+            // 1. Contact click (the sharp "tak")
+            noise(t, { type: 'bandpass', freq: 3200 * bright, freqEnd: 1400, q: 0.9, gain: 0.5 * vel, decay: 0.012, pan: pan, wet: 0.05 });
+            noise(t, { type: 'highpass', freq: 5200, gain: 0.1 * vel, decay: 0.006, pan: pan, wet: 0 });
+
+            // 2. Wooden body — inharmonic partials with quick decays
+            const partials = [[1, 1, 0.07], [2.32, 0.55, 0.05], [3.76, 0.32, 0.035], [5.4, 0.16, 0.022]];
+            partials.forEach(function (p) {
+                const f = pitch * p[0] * jit(1, 0.01);
+                voice(t, { freq: f, freqEnd: f * 0.97, glide: p[2], gain: 0.4 * vel * p[1], decay: p[2] * size, pan: pan, wet: wet });
+            });
+
+            // 3. Board thump (the hollow "thock" underneath)
+            voice(t, { freq: jit(115, 0.06), freqEnd: 62, glide: 0.06, gain: 0.5 * vel, decay: 0.09 * size, pan: pan, wet: 0.2 });
+        }
+
+        /** Inharmonic bell: bright strike that rings and fades. */
+        function bell(t, freq, o) {
+            o = o || {};
+            const gain = o.gain !== undefined ? o.gain : 0.2;
+            const decay = o.decay || 1.6;
+            const pan = o.pan || 0;
+            const wet = o.wet !== undefined ? o.wet : 0.35;
+
+            // [ratio, amplitude, decay multiplier]
+            const partials = [[1, 1, 1], [2, 0.6, 0.7], [2.76, 0.45, 0.5], [4.07, 0.25, 0.35], [5.4, 0.18, 0.25], [6.8, 0.1, 0.15]];
+            partials.forEach(function (p, i) {
+                voice(t, {
+                    freq: freq * p[0], gain: gain * p[1], decay: decay * p[2],
+                    attack: 0.001, pan: pan, wet: wet, detune: i ? rnd(-4, 4) : 0
+                });
+            });
+            noise(t, { type: 'bandpass', freq: freq * 4, q: 2, gain: gain * 0.5, decay: 0.02, pan: pan, wet: wet });
+        }
+
+        /** Tam-tam style gong: beating partials that bloom after the strike. */
+        function gong(t, base, o) {
+            o = o || {};
+            const gain = o.gain !== undefined ? o.gain : 0.3;
+            const decay = o.decay || 3.5;
+            const wet = o.wet !== undefined ? o.wet : 0.5;
+            const pan = o.pan || 0;
+
+            const partials = [[1, 1, 1], [1.19, 0.7, 0.9], [1.52, 0.6, 0.8], [2.04, 0.5, 0.7], [2.76, 0.4, 0.55], [3.53, 0.3, 0.4], [4.7, 0.2, 0.3]];
+            partials.forEach(function (p, i) {
+                const f = base * p[0];
+                voice(t, {
+                    freq: f * 1.004, freqEnd: f * (i === 0 ? 0.985 : 1),
+                    glide: decay * 0.6,
+                    gain: gain * p[1], decay: decay * p[2],
+                    attack: 0.01 + i * 0.03,               // upper partials bloom in
+                    detune: rnd(-6, 6), pan: pan, wet: wet
+                });
+            });
+            noise(t, { type: 'lowpass', freq: 900, q: 0.7, gain: gain * 0.9, decay: 0.12, pan: pan, wet: wet });
+            // Shimmering metallic wash
+            noise(t, { type: 'highpass', freq: 3500, q: 0.5, gain: gain * 0.2, attack: 0.25, decay: decay * 0.45, pan: pan, wet: wet });
+        }
+
+        /** Taiko drum: stick attack, membrane thump with pitch drop, body noise. */
+        function taiko(t, o) {
+            o = o || {};
+            const gain = o.gain !== undefined ? o.gain : 0.8;
+            const pitch = o.pitch || 95;
+            const wet = o.wet !== undefined ? o.wet : 0.3;
+            const pan = o.pan || 0;
+
+            voice(t, { freq: pitch * 2.2, freqEnd: pitch * 0.55, glide: 0.12, gain: gain * 0.9, decay: 0.38, pan: pan, wet: wet });
+            voice(t, { type: 'triangle', freq: pitch * 3.3, freqEnd: pitch * 1.2, glide: 0.05, gain: gain * 0.25, decay: 0.12, pan: pan, wet: wet });
+            noise(t, { type: 'bandpass', freq: 350, q: 0.7, gain: gain * 0.5, decay: 0.1, pan: pan, wet: wet });
+            noise(t, { type: 'highpass', freq: 3000, gain: gain * 0.25, decay: 0.012, pan: pan, wet: 0 });
+        }
+
+        /** Guzheng-style plucked string: bright attack settling into a warm tone. */
+        function pluck(t, freq, o) {
+            o = o || {};
+            const gain = o.gain !== undefined ? o.gain : 0.18;
+            const decay = o.decay || 1.1;
+            const bright = o.bright || 1;
+            const pan = o.pan || 0;
+            const wet = o.wet !== undefined ? o.wet : 0.3;
+            const filter = { type: 'lowpass', freq: Math.min(freq * 7 * bright, 12000), freqEnd: freq * 1.8, time: 0.35, q: 1.2 };
+
+            voice(t, { type: 'triangle', freq: freq * 1.015, freqEnd: freq, glide: 0.04, gain: gain, decay: decay, filter: filter, pan: pan, wet: wet });
+            voice(t, { type: 'sawtooth', freq: freq * 1.015, freqEnd: freq, glide: 0.04, gain: gain * 0.35, decay: decay * 0.8, detune: 5, filter: filter, pan: pan, wet: wet });
+            voice(t, { type: 'sine', freq: freq * 2, gain: gain * 0.25, decay: decay * 0.6, pan: pan, wet: wet });
+            noise(t, { type: 'bandpass', freq: Math.min(freq * 5, 9000), q: 1.5, gain: gain * 0.3, decay: 0.008, pan: pan, wet: 0 });
+        }
+
+        // ---------------------------------------------------------------------
+        // Scheduler wrapper
+        // ---------------------------------------------------------------------
+        function play(fn) {
+            if (isMuted()) return;
+            const c = getContext();
+            if (!c) return;
+            try {
+                fn(c.currentTime + 0.005);
+            } catch (e) {
+                if (window.console) console.warn('XiangqiSound error:', e);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // Public sound cues
+        // ---------------------------------------------------------------------
         const XiangqiSound = {
-            /** Standard move: A heavy, resonant wooden "thock". */
+            /** Standard move: piece set down firmly, with a tiny settling contact. */
             playMove() {
-                if (isMuted()) return;
-                const ctx = getContext();
-                if (!ctx) return;
-                const now = ctx.currentTime;
-
-                // High-frequency "clack" of the piece
-                noiseBurst(ctx, { start: now, duration: 0.03, gain: 0.3, filterFreq: 3000 });
-                // Low-frequency resonance of the wooden board
-                tone(ctx, { freq: 160, freqEnd: 80, start: now, duration: 0.08, type: 'sine', gain: 0.4, release: 0.05 });
+                play(function (t) {
+                    woodHit(t, { pitch: rnd(190, 235), vel: rnd(0.75, 0.95), pan: rnd(-0.12, 0.12) });
+                    woodHit(t + 0.028, { pitch: rnd(330, 400), vel: 0.22, size: 0.5, bright: 1.2 });
+                });
             },
 
-            /** Capture move: Two distinct pieces colliding (sharper clack). */
+            /** Capture: a hard slam, a clash with the captured piece, then it rattles away. */
             playCapture() {
-                if (isMuted()) return;
-                const ctx = getContext();
-                if (!ctx) return;
-                const now = ctx.currentTime;
-
-                // Sharper, higher frequency impact
-                noiseBurst(ctx, { start: now, duration: 0.04, gain: 0.4, filterFreq: 4500 });
-                tone(ctx, { freq: 400, freqEnd: 150, start: now, duration: 0.06, type: 'triangle', gain: 0.3, release: 0.05 });
-                // Secondary bounce to simulate pieces hitting
-                noiseBurst(ctx, { start: now + 0.015, duration: 0.02, gain: 0.2, filterFreq: 2000 });
+                play(function (t) {
+                    woodHit(t, { pitch: rnd(165, 185), vel: 1, bright: 1.3, size: 1.25 });
+                    woodHit(t + 0.022, { pitch: rnd(300, 330), vel: 0.6, bright: 1.4, size: 0.8 });
+                    noise(t + 0.01, { type: 'bandpass', freq: 1800, freqEnd: 700, q: 0.8, gain: 0.12, decay: 0.06, wet: 0.1 });
+                    for (let i = 0; i < 4; i++) {
+                        const dt = 0.07 + i * rnd(0.035, 0.06) * (1 + i * 0.5);
+                        woodHit(t + dt, { pitch: rnd(380, 520), vel: 0.3 / (i + 1), size: 0.6, pan: rnd(-0.3, 0.3) });
+                    }
+                });
             },
 
-            /** Game Start: A bright, harmonious ascending chord. */
+            /** Soft tick when a piece is picked up / selected. */
+            playSelect() {
+                play(function (t) {
+                    woodHit(t, { pitch: 430, vel: 0.25, size: 0.5, bright: 1.4 });
+                });
+            },
+
+            /** Dull double knock for an illegal move. */
+            playIllegal() {
+                play(function (t) {
+                    woodHit(t, { pitch: 150, vel: 0.6, bright: 0.6, size: 0.8 });
+                    woodHit(t + 0.1, { pitch: 140, vel: 0.55, bright: 0.6, size: 0.8 });
+                });
+            },
+
+            /** Clock tick for low-time warnings. */
+            playTick() {
+                play(function (t) {
+                    woodHit(t, { pitch: 620, vel: 0.3, size: 0.4, bright: 1.3 });
+                });
+            },
+
+            /** Game start: soft gong, pieces set, then a rising guzheng flourish. */
             playOpening() {
-                if (isMuted()) return;
-                const ctx = getContext();
-                if (!ctx) return;
-                const now = ctx.currentTime;
+                play(function (t) {
+                    gong(t, N.D3, { gain: 0.12, decay: 2.2, wet: 0.5 });
+                    woodHit(t, { pitch: 205, vel: 0.6 });
+                    woodHit(t + 0.09, { pitch: 245, vel: 0.5 });
 
-                // C major pentatonic ascent (calm, inviting)
-                tone(ctx, { freq: 523.25, start: now, duration: 0.15, type: 'sine', gain: 0.2, release: 0.2 });
-                tone(ctx, { freq: 659.25, start: now + 0.1, duration: 0.15, type: 'sine', gain: 0.2, release: 0.2 });
-                tone(ctx, { freq: 783.99, start: now + 0.2, duration: 0.3, type: 'sine', gain: 0.2, release: 0.4 });
+                    [N.D5, N.Fs5, N.A5, N.D6].forEach(function (f, i) {
+                        pluck(t + 0.1 + i * 0.075, f, { gain: 0.15, pan: -0.35 + i * 0.23, decay: 0.9 });
+                    });
+                    const chord = t + 0.46;
+                    [N.D5, N.A5, N.D6, N.Fs6].forEach(function (f, i) {
+                        pluck(chord, f, { gain: 0.13, pan: -0.2 + i * 0.13, decay: 1.5 });
+                    });
+                    bell(chord, N.D6, { gain: 0.08, decay: 1.4 });
+                });
             },
 
-            /** Check: A clear, resonant crystal bell (urgent but not harsh). */
+            /** Check: wooden alert knock plus a rising double bell. */
             playCheck() {
-                if (isMuted()) return;
-                const ctx = getContext();
-                if (!ctx) return;
-                const now = ctx.currentTime;
-
-                // Layered sines create a bell-like timbre, removing the harsh square wave
-                tone(ctx, { freq: 880, start: now, duration: 0.1, type: 'sine', gain: 0.3, release: 0.3 });
-                tone(ctx, { freq: 1760, start: now, duration: 0.05, type: 'sine', gain: 0.15, release: 0.2 });
-
-                // Double chime for urgency
-                tone(ctx, { freq: 880, start: now + 0.15, duration: 0.1, type: 'sine', gain: 0.25, release: 0.3 });
-                tone(ctx, { freq: 1760, start: now + 0.15, duration: 0.05, type: 'sine', gain: 0.1, release: 0.2 });
+                play(function (t) {
+                    woodHit(t, { pitch: 520, vel: 0.7, bright: 1.3, size: 0.7 });
+                    voice(t, { freq: 98, freqEnd: 70, glide: 0.2, gain: 0.25, decay: 0.25, wet: 0.2 });
+                    bell(t, N.B5, { gain: 0.2, decay: 1.5, pan: -0.15 });
+                    bell(t + 0.16, N.E6, { gain: 0.24, decay: 1.8, pan: 0.15 });
+                });
             },
 
-            /** Checkmate: A deep, final gong/taiko drum impact. */
-            playCheckmate() {
-                if (isMuted()) return;
-                const ctx = getContext();
-                if (!ctx) return;
-                const now = ctx.currentTime;
+            /** Victory: double taiko, big gong, cymbal wash, pentatonic run, sparkle. */
+            playWin() {
+                play(function (t) {
+                    taiko(t, { gain: 0.8, pitch: 95 });
+                    taiko(t + 0.17, { gain: 1, pitch: 85 });
+                    gong(t + 0.17, N.D2, { gain: 0.42, decay: 4.2, wet: 0.55 });
 
-                // Initial strike noise
-                noiseBurst(ctx, { start: now, duration: 0.1, gain: 0.4, filterFreq: 1000 });
-                // Deep, detuned low frequencies to simulate a large metal gong
-                tone(ctx, { freq: 110, freqEnd: 55, start: now, duration: 1.0, type: 'sine', gain: 0.3, release: 0.8 });
-                tone(ctx, { freq: 112, freqEnd: 56, start: now, duration: 1.0, type: 'sine', gain: 0.3, release: 0.8 });
-                tone(ctx, { freq: 220, freqEnd: 110, start: now, duration: 0.5, type: 'triangle', gain: 0.1, release: 0.5 });
+                    [N.D5, N.E5, N.Fs5, N.A5, N.B5, N.D6, N.Fs6].forEach(function (f, i) {
+                        pluck(t + 0.55 + i * 0.06, f, { gain: 0.17, pan: -0.5 + i * 0.16, decay: 1.0 });
+                    });
+
+                    const fin = t + 1.05;
+                    taiko(fin, { gain: 0.6, pitch: 110 });
+                    [N.D5, N.A5, N.D6, N.Fs6].forEach(function (f, i) {
+                        pluck(fin, f, { gain: 0.15, pan: -0.25 + i * 0.17, decay: 2.2, wet: 0.4 });
+                    });
+                    bell(fin, N.D7, { gain: 0.1, decay: 2.2, wet: 0.5 });
+
+                    const sparkle = [N.A5, N.D6, N.E6, N.Fs6, N.D7];
+                    for (let i = 0; i < 6; i++) {
+                        bell(fin + 0.08 + i * rnd(0.07, 0.11), sparkle[Math.floor(rnd(0, sparkle.length))],
+                            { gain: 0.04, decay: 0.9, pan: rnd(-0.6, 0.6), wet: 0.5 });
+                    }
+                });
             },
 
-            /** Stalemate / Draw: A soft, neutral resolving hum. */
-            playStalemate() {
-                if (isMuted()) return;
-                const ctx = getContext();
-                if (!ctx) return;
-                const now = ctx.currentTime;
+            /** Defeat: heavy single drum, low gong, falling plucks that settle low. */
+            playLose() {
+                play(function (t) {
+                    taiko(t, { gain: 0.7, pitch: 70 });
+                    gong(t + 0.05, 55, { gain: 0.4, decay: 4, wet: 0.55 });
 
-                // A minor third interval resolving slowly
-                tone(ctx, { freq: 329.63, start: now, duration: 0.4, type: 'sine', gain: 0.2, release: 0.4 });
-                tone(ctx, { freq: 392.00, start: now, duration: 0.4, type: 'sine', gain: 0.2, release: 0.4 });
+                    [N.A5, N.Fs5, N.E5, N.D5].forEach(function (f, i) {
+                        pluck(t + 0.45 + i * 0.2, f, { gain: 0.14, bright: 0.6, decay: 1.4, pan: 0.3 - i * 0.2 });
+                    });
+                    pluck(t + 1.35, N.D4, { gain: 0.2, bright: 0.5, decay: 2.2, wet: 0.4 });
+                    pluck(t + 1.35, N.A3, { gain: 0.12, bright: 0.5, decay: 2.2, wet: 0.4 });
+                });
             },
 
             /**
-             * Generic game-over dispatcher, kept for old call sites that
-             * only knew "game over" without distinguishing why.
-             * @param {'checkmate'|'stalemate'|'draw'|string|undefined} reason
+             * Checkmate. Pass 'win' or 'lose' for a personalised finale;
+             * with no argument it plays a neutral gong, drum and resolve.
+             */
+            playCheckmate(result) {
+                if (result === 'win') return this.playWin();
+                if (result === 'lose' || result === 'loss') return this.playLose();
+                play(function (t) {
+                    taiko(t, { gain: 0.8, pitch: 90 });
+                    gong(t, N.D2, { gain: 0.38, decay: 3.6, wet: 0.55 });
+                    pluck(t + 0.5, N.D5, { gain: 0.13, decay: 1.6, wet: 0.4 });
+                    pluck(t + 0.56, N.A5, { gain: 0.11, decay: 1.8, wet: 0.4 });
+                });
+            },
+
+            /** Stalemate / draw: hollow knocks and a suspended note that resolves. */
+            playStalemate() {
+                play(function (t) {
+                    woodHit(t, { pitch: 230, vel: 0.5, bright: 0.8 });
+                    woodHit(t + 0.1, { pitch: 215, vel: 0.4, bright: 0.8 });
+                    pluck(t + 0.1, N.E5, { gain: 0.13, bright: 0.7, decay: 1.2, wet: 0.45 });
+                    pluck(t + 0.45, N.D5, { gain: 0.14, bright: 0.7, decay: 1.8, wet: 0.45 });
+                    pluck(t + 0.45, N.A4, { gain: 0.09, bright: 0.7, decay: 1.8, wet: 0.45 });
+                    bell(t + 0.45, N.A5, { gain: 0.05, decay: 1.8, wet: 0.5 });
+                });
+            },
+
+            /**
+             * Generic game-over dispatcher for older call sites.
+             * @param {'win'|'lose'|'loss'|'checkmate'|'stalemate'|'draw'|string|undefined} reason
              */
             playGameOver(reason) {
-                if (reason === 'stalemate' || reason === 'draw') {
-                    return this.playStalemate();
-                }
+                if (reason === 'stalemate' || reason === 'draw') return this.playStalemate();
+                if (reason === 'win') return this.playWin();
+                if (reason === 'lose' || reason === 'loss') return this.playLose();
                 return this.playCheckmate();
+            },
+
+            /** Master volume, 0 to 1.5 (1 = default). */
+            setVolume(v) {
+                volume = Math.max(0, Math.min(1.5, Number(v) || 0));
+                if (bus) bus.master.gain.value = MASTER_GAIN * volume;
             }
         };
 
         window.XiangqiSound = XiangqiSound;
 
         // --- Backward-compatible shims -------------------------------------------------
-        // Maintains support for existing blade templates relying on the old audio element calls
+        // Existing blade templates still call these old audio-element style hooks.
         window.nuocCo = { play: function () { XiangqiSound.playMove(); } };
         window.hetTran = { play: function () { XiangqiSound.playGameOver(); } };
         window.playMoveSound = function () { XiangqiSound.playMove(); };
