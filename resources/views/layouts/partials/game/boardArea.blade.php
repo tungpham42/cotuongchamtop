@@ -26,20 +26,32 @@
         </div>
     </div>
 @elseif ($isPlay)
-    {{-- Room (play): Ziga-style table. Seats left/right of the board on desktop, above/below it on mobile.
-         Sections come from room_master: zgTopbar, seatMe (viewer / bottom side), seatOpp. --}}
     <div id="zg-room" class="zg-room">
         <div class="zg-topbar">
             <a class="zg-tool zg-exit" href="{{ localized_url('room.list') }}" data-toggle="tooltip" data-placement="bottom" title="{{ __('Quay lại sảnh chờ') }}" aria-label="{{ __('Quay lại sảnh chờ') }}"><i class="fad fa-sign-out-alt fa-flip-horizontal"></i></a>
-            <div class="zg-topbar-center">
-                @yield('zgTopbar')
-            </div>
             <div class="zg-tools">
                 {{-- Language dropdown: right side with the other tools, inside #zg-room so it also works in fullscreen. --}}
                 @include('layouts.partials.game.langDropdown', ['langPlacement' => 'topbar'])
                 @include('common.volumeBtn', ['volumeStyle' => ''])
                 <button type="button" id="zg-fullscreen" class="zg-tool" data-toggle="tooltip" data-placement="bottom" title="{{ __('Toàn màn hình') }}" aria-label="{{ __('Toàn màn hình') }}"><i class="fad fa-expand-arrows-alt"></i></button>
             </div>
+        </div>
+
+        {{-- Turn banner: centred on the page above the table, outside the board area's .zg-topbar-center.
+            The JS still finds it by #pvp-turn-banner / #pvp-turn-text / #pvp-conn. --}}
+        <div class="zg-turn-center">
+            <div id="pvp-turn-banner" class="pvp-turn-banner" role="status" aria-live="polite" data-state="idle">
+                <span class="pvp-turn-dot"></span>
+                <span id="pvp-turn-text">&nbsp;</span>
+                <span id="pvp-conn" class="pvp-conn" data-state="ok" title="{{ __('Đã kết nối') }}"><i class="fas fa-circle"></i></span>
+            </div>
+        </div>
+
+        {{-- Room (play): Ziga-style table. Seats left/right of the board on desktop, above/below it on mobile.
+            Sections come from room_master: zgTopbar, seatMe (viewer / bottom side), seatOpp. --}}
+        {{-- Room name / role hint / Cờ úp badge: centred on the page, above the table and outside #zg-room. --}}
+        <div class="zg-topbar-center zg-topbar-center--outside">
+            @yield('zgTopbar')
         </div>
 
         <div class="zg-table">

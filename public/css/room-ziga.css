@@ -49,7 +49,8 @@
 /* ---------- Top bar: exit · status · tools ---------- */
 .zg-topbar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
     align-items: center;
     gap: 10px;
     margin-bottom: 8px;
@@ -61,6 +62,16 @@
     justify-content: center;
     gap: 6px 12px;
     min-width: 0;
+}
+/* The centre block now sits above #zg-room (outside it), so it re-declares the theme tokens
+   (see the shared token block next to .zg-turn-center) and centres itself on the page. */
+.zg-topbar-center--outside {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto 8px;
+    padding: 0 14px;
+    text-align: center;
 }
 .zg-tools {
     display: flex;
@@ -128,8 +139,27 @@
     background: rgba(var(--zg-shade), 0.35);
 }
 
+/* Turn banner wrapper: lives above the table, centred on the page and outside .zg-room, so it
+   re-declares the theme tokens the banner styles below rely on. */
+.zg-turn-center,
+.zg-topbar-center--outside {
+    --zg-gold: var(--xq-accent);
+    --zg-gold-soft: var(--xq-highlight);
+    --zg-line: rgba(var(--xq-accent-rgb), 0.55);
+    --zg-turn: var(--xq-accent-hi);
+    --zg-turn-rgb: var(--xq-glow-rgb);
+    --zg-shade: var(--xq-shadow-rgb);
+    --zg-plank: linear-gradient(180deg, var(--xq-wood), var(--xq-surface-lo));
+}
+.zg-turn-center {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 0 auto 8px;
+}
+
 /* Turn banner (#pvp-turn-banner keeps its ids/states: room_master drives them) */
-.zg-room .pvp-turn-banner {
+.zg-turn-center .pvp-turn-banner {
     margin-top: 0;
     padding: 5px 34px 5px 14px;
     border-radius: 4px;
@@ -139,7 +169,7 @@
     background: var(--zg-plank);
     box-shadow: 0 2px 5px rgba(var(--zg-shade), 0.45);
 }
-.zg-room .pvp-turn-banner[data-state="mine"] {
+.zg-turn-center .pvp-turn-banner[data-state="mine"] {
     color: var(--xq-ink);
     border-color: var(--xq-accent-hi);
     background: linear-gradient(
@@ -149,10 +179,10 @@
     );
     box-shadow: 0 0 12px rgba(var(--zg-turn-rgb), 0.6);
 }
-.zg-room .pvp-turn-banner[data-state="mine"] .pvp-turn-dot {
+.zg-turn-center .pvp-turn-banner[data-state="mine"] .pvp-turn-dot {
     background: var(--xq-ink);
 }
-.zg-room .pvp-conn {
+.zg-turn-center .pvp-conn {
     right: 10px;
 }
 

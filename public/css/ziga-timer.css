@@ -1,0 +1,192 @@
+/* ==========================================================================
+   Ziga-style seat timer  (public/css/ziga-timer.css)
+   Markup is built by public/js/ziga-timer.js: nothing else renders it.
+
+       ( 帥 ) 14:57        seal chip overlapping a wooden plank, gold digits
+
+   Uses the same theme tokens as room-ziga.css, so every board theme / dark-light
+   switch recolours it for free. Fallbacks keep it usable if a token is missing.
+   ========================================================================== */
+
+.zgt {
+    --zgt-gold: var(--zg-gold, var(--xq-accent, #d9a441));
+    --zgt-gold-soft: var(--zg-gold-soft, var(--xq-highlight, #ffe39a));
+    --zgt-shade: var(--zg-shade, var(--xq-shadow-rgb, 0, 0, 0));
+    --zgt-turn: var(--zg-turn, var(--xq-accent-hi, #7cfc00));
+    --zgt-turn-rgb: var(--zg-turn-rgb, var(--xq-glow-rgb, 124, 252, 0));
+    --zgt-danger: #ff5a4a;
+    --zgt-h: 26px;
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: var(--zgt-h);
+    margin: 2px 0 2px 14px; /* room for the seal that hangs over the left edge */
+    padding: 0 10px 0 20px;
+    border: 1px solid var(--zgt-gold);
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    user-select: none;
+    background:
+        linear-gradient(
+            180deg,
+            rgba(var(--zgt-shade), 0.28),
+            rgba(var(--zgt-shade), 0.62)
+        ),
+        var(--zg-plank, linear-gradient(180deg, #6b4423, #3d2512));
+    box-shadow:
+        0 0 0 1px rgba(var(--zgt-shade), 0.6) inset,
+        0 2px 4px rgba(var(--zgt-shade), 0.5);
+    transition:
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+/* ---------- Side seal (帥 / 將) ---------- */
+.zgt-seal {
+    position: absolute;
+    left: -14px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-family:
+        "KaiTi", "STKaiti", "Noto Serif CJK TC", "Noto Serif TC", serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    filter: var(--xq-piece-filter, none);
+    box-shadow:
+        0 0 0 2px var(--zgt-gold),
+        0 2px 4px rgba(var(--zgt-shade), 0.6);
+}
+.zgt--red .zgt-seal {
+    color: var(--xq-arrow-red-1, #7a0d0d);
+    background: radial-gradient(
+        circle at 35% 30%,
+        var(--xq-arrow-red-2, #fff1d6),
+        var(--xq-arrow-red-3, #e4c28d)
+    );
+    box-shadow:
+        0 0 0 2px var(--zgt-gold),
+        0 0 0 3px var(--xq-arrow-red-edge, rgba(120, 20, 20, 0.7)),
+        0 2px 4px rgba(var(--zgt-shade), 0.6);
+}
+.zgt--black .zgt-seal {
+    color: var(--xq-arrow-black-1, #1a1a1a);
+    background: radial-gradient(
+        circle at 35% 30%,
+        var(--xq-arrow-black-2, #fff1d6),
+        var(--xq-arrow-black-3, #e4c28d)
+    );
+    box-shadow:
+        0 0 0 2px var(--zgt-gold),
+        0 0 0 3px var(--xq-arrow-black-edge, rgba(0, 0, 0, 0.7)),
+        0 2px 4px rgba(var(--zgt-shade), 0.6);
+}
+
+/* ---------- Digits ---------- */
+.zgt-time {
+    margin-left: 2px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--zgt-gold-soft);
+    text-shadow: 0 1px 2px rgba(var(--zgt-shade), 0.85);
+    transition: color 0.2s ease;
+}
+
+/* ---------- States ---------- */
+/* Side to move: the clock is running */
+.zgt[data-running="1"] {
+    border-color: var(--zgt-turn);
+    box-shadow:
+        0 0 0 1px rgba(var(--zgt-shade), 0.6) inset,
+        0 0 10px rgba(var(--zgt-turn-rgb), 0.55);
+}
+.zgt[data-running="1"] .zgt-time {
+    color: #fff;
+}
+
+/* Under one minute */
+.zgt.is-low .zgt-time {
+    color: var(--zgt-danger);
+}
+/* Under ten seconds, while running */
+.zgt.is-critical[data-running="1"] {
+    border-color: var(--zgt-danger);
+    animation: zgtPulse 1s ease-in-out infinite;
+}
+@keyframes zgtPulse {
+    50% {
+        box-shadow:
+            0 0 0 1px rgba(var(--zgt-shade), 0.6) inset,
+            0 0 14px 2px rgba(255, 90, 74, 0.7);
+    }
+}
+
+/* Out of time */
+.zgt.is-flag {
+    border-color: var(--zgt-danger);
+    filter: saturate(0.7);
+}
+.zgt.is-flag .zgt-time {
+    color: var(--zgt-danger);
+}
+
+/* Final verdict once time is up: the side with time left wins, the flagged side loses.
+   data-outcome is set by ziga-timer.js (win | lose | draw). */
+.zgt[data-outcome="win"] {
+    border-color: var(--zgt-turn);
+    filter: none;
+    box-shadow:
+        0 0 0 1px rgba(var(--zgt-shade), 0.6) inset,
+        0 0 12px rgba(var(--zgt-turn-rgb), 0.7);
+}
+.zgt[data-outcome="win"] .zgt-time {
+    color: #fff;
+}
+.zgt[data-outcome="lose"] {
+    border-color: var(--zgt-danger);
+    filter: saturate(0.6) brightness(0.85);
+}
+.zgt[data-outcome="lose"] .zgt-time {
+    color: var(--zgt-danger);
+}
+.zgt[data-outcome="draw"] {
+    filter: saturate(0.7);
+}
+
+/* ---------- Desktop seat: centred under the player name ---------- */
+.zg-seat > .zgt {
+    align-self: center;
+}
+
+/* ---------- Mobile: seat bars are grids, the timer takes its own column ---------- */
+@media (max-width: 767.98px) {
+    .zg-seat:has(> .zgt) {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        grid-template-areas: "avatar meta timer actions";
+    }
+    .zg-seat > .zgt {
+        grid-area: timer;
+        --zgt-h: 24px;
+        margin: 0 0 0 14px;
+        justify-self: end;
+    }
+    .zgt-time {
+        font-size: 0.88rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .zgt.is-critical[data-running="1"] {
+        animation: none;
+    }
+}

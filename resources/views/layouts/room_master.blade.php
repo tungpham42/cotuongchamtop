@@ -101,11 +101,6 @@
     @if ($isHidden)
         @include('layouts.partials.coup.coupBadge')
     @endif
-    <div id="pvp-turn-banner" class="pvp-turn-banner" role="status" aria-live="polite" data-state="idle">
-        <span class="pvp-turn-dot"></span>
-        <span id="pvp-turn-text">&nbsp;</span>
-        <span id="pvp-conn" class="pvp-conn" data-state="ok" title="{{ __('Đã kết nối') }}"><i class="fas fa-circle"></i></span>
-    </div>
 @endsection
 
 @section('seatMe')
@@ -128,7 +123,9 @@
 @endsection
 
 @section('aboveBoard')
-<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=6') }}">
+<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=11') }}">
+<link rel="stylesheet" href="{{ asset('css/ziga-timer.css?v=3') }}">
+<script src="{{ asset('js/ziga-timer.js?v=3') }}"></script>
 
 @if ($canRematch)
     {{-- Shown when the game is over. Sits right under the scoreboard so it is the first thing seen. --}}
@@ -289,6 +286,7 @@
         @endif
         let currentFEN = '';
         let alertShown = false;
+        let timeUp = false; // the Ziga clock ran out: the game is over, nobody may move
         let hasGameOverSound = false;
         let resignAlertShown = false;
         let kypho = null;
@@ -311,6 +309,16 @@
         // decide whether the very next move gets the "opening" chime
         // instead of a plain move/check sound.
         let hasMoved = currentFEN !== '{{ config('xiangqi.initial_fen') }}';
+
+        // Has the game really begun? The clocks stay frozen until the first move. This is read from the
+        // position (not from game.history()): game.load() wipes the history, so a page that was reloaded
+        // or that just received the opponent's move over Echo would otherwise think nobody had moved.
+        const INITIAL_FEN = '{{ config('xiangqi.initial_fen') }}';
+        function clocksStarted() {
+            if (coupGame) return game.ply() > 0;
+            const now = game.fen().split(' '), start = INITIAL_FEN.split(' ');
+            return now[0] !== start[0] || now[1] !== start[1];
+        }
 
         // Picks the right synthesized sound for the move that was just
         // applied to `game`. Checkmate/stalemate are left to updateStatus()
@@ -416,6 +424,7 @@
         if (typeof Echo !== 'undefined') {
             Echo.channel('room.{{ $roomCode }}')
                 .listen('.room.updated', (e) => {
+                    syncResultFromServer(e.room);
                     let newFEN = e.room.fen;
                     if (!newFEN) return;
                     @if ($isHidden)
@@ -551,7 +560,7 @@
                     return false;
                 @endif
 
-                if (game.game_over()) return false;
+                if (game.game_over() || timeUp) return false;
                 if (typeof systemPaused !== 'undefined' && systemPaused) return false;
                 if ((game.turn() === 'r' && piece.search(/^b/) !== -1) || (game.turn() === 'b' && piece.search(/^r/) !== -1)) return false;
                 if ((board.orientation() == 'red' && game.turn() === 'b') || (board.orientation() == 'black' && game.turn() === 'r')) return false;
@@ -790,13 +799,13 @@
         }
 
         function updateTurnBanner() {
+            // The banner is optional (the Ziga table has none): seats and clocks below must still be driven.
             const $b = $('#pvp-turn-banner');
-            if (!$b.length) return;
             // Moves on the board prove both players are here, whatever the seat markup said at render time.
-            if (game.history().length || game.game_over()) $('.zg-wait').remove();
+            if (clocksStarted() || game.game_over()) $('.zg-wait').remove();
             const turnName = game.turn() === 'r' ? '{{ __("Đỏ") }}' : '{{ __("Đen") }}';
             let state = 'idle', text = '';
-            if (game.game_over() || game.fen().includes('resign')) {
+            if (timeUp || game.game_over() || game.fen().includes('resign')) {
                 state = 'over'; text = T_OVER;
             @if ($role === 'watch')
             } else {
@@ -814,6 +823,11 @@
             // Ziga-style turn ring: the seat of the side to move glows, nobody does once the game is over.
             const turnSide = (state === 'over' || state === 'idle') ? null : (game.turn() === 'r' ? 'red' : 'black');
             $('.zg-seat').each(function () { $(this).toggleClass('is-turn', $(this).attr('data-seat') === turnSide); });
+            // Ziga-style timer: only the side to move burns time; null (game over / resigned) stops both clocks.
+            if (window.ZigaTimer) {
+                if (state === 'over') ZigaTimer.lock();                    // decided on the board (or time is up): freeze for good
+                else ZigaTimer.setTurn(turnSide, clocksStarted());
+            }
             $('#pvp-turn-text').text(text);
             document.title = (state === 'mine' ? '● ' + T_YOUR_TURN + ' · ' : '') + baseTitle;
         }
@@ -922,6 +936,7 @@
                 @endif
             }
 
+            paintTimeUp();
             markLastMove();
             updateTurnBanner();
             if (kypho) { kypho.updateControls(); }
@@ -968,11 +983,78 @@
             kypho = KyPho.initRoom({
                 board: board,
                 startFen: '{{ config('xiangqi.initial_fen') }}',
-                isLive: function() { return !game.game_over(); }
+                isLive: function() { return !game.game_over() && !timeUp; }
             });
         }
 
         if (kypho) { kypho.syncMoves('{{ url('/api') }}/readMoves/{{ $roomCode }}'); }
+        // ---- Time up (public/js/ziga-timer.js) ----
+        // Rule: when a clock runs out, the side that still has time left WINS and the flagged side LOSES
+        // (both at zero: draw). The timer decides who; this page records the result and locks the board.
+        const T_TIME_UP = @json(__("Hết giờ"));
+        const T_WINS = @json(__("thắng"));
+        const T_DRAW = @json(__("Hòa"));
+        const T_RED = @json(__("Đỏ"));
+        const T_BLACK = @json(__("Đen"));
+        let timeUpResult = null; // 'red' | 'black' | 'draw'
+
+        // Checkmate, stalemate or resignation already decided the game: the clock must not overrule it.
+        function gameDecidedOnBoard() {
+            return game.game_over()
+                || game.fen().includes('resign')
+                || !!(coupGame && game.resignedSide && game.resignedSide());
+        }
+
+        function paintTimeUp() {
+            if (!timeUp) return;
+            const who = timeUpResult === 'draw' ? T_DRAW : (timeUpResult === 'red' ? T_RED : T_BLACK) + ' ' + T_WINS;
+            $('#game-over').removeClass('d-none').addClass('d-inline-block').html('<i class="fad fa-flag-checkered"></i> ' + T_TIME_UP);
+            $('#header-status').text(': ' + T_TIME_UP + ' - ' + who);
+            $('#checkmateText').hide();
+            $('#resign').addClass('disabled').attr('aria-disabled', true);
+        }
+
+        function onTimeUp(info) {
+            if (timeUp) return;
+            if (gameDecidedOnBoard()) { if (window.ZigaTimer) ZigaTimer.lock(); return; }
+            timeUp = true;
+            timeUpResult = info.result;
+            removeGreySquares();
+            if (!hasGameOverSound) {
+                hasGameOverSound = true;
+                if (typeof XiangqiSound !== 'undefined') {
+                    if (timeUpResult === 'draw') XiangqiSound.playStalemate(); else XiangqiSound.playCheckmate();
+                }
+            }
+            paintTimeUp();
+            updateTurnBanner();
+            @if ($canRematch)
+            onGameOverRematch();
+            @endif
+            @if ($role !== 'watch')
+            // Same codes as checkmate: '1' = red wins, '-1' = black wins, '0' = draw.
+            updateResult('{{ $roomCode }}', timeUpResult === 'red' ? '1' : (timeUpResult === 'black' ? '-1' : '0'));
+            @endif
+            if (kypho) { kypho.updateControls(); }
+        }
+        document.addEventListener('zigatimer:timeout', function (e) { onTimeUp(e.detail); });
+
+        // The other browser may report the timeout first. When a result shows up in the room broadcast and the
+        // board itself has not decided anything, finish this clock the same way so nobody can keep moving.
+        function syncResultFromServer(room) {
+            if (!room || room.result === null || room.result === undefined || room.result === '') return;
+            const code = String(room.result);
+            const result = code === '1' ? 'red' : (code === '-1' ? 'black' : 'draw');
+            // Give the FEN of the same broadcast time to be applied first.
+            setTimeout(function () {
+                if (timeUp || !window.ZigaTimer) return;
+                if (gameDecidedOnBoard()) { ZigaTimer.lock(); return; }
+                ZigaTimer.end(result);
+            }, 1200);
+        }
+
+        // Ziga-style seat timers (public/js/ziga-timer.js): mount before the first updateStatus() so setTurn() finds them.
+        if (window.ZigaTimer) { ZigaTimer.init({ room: '{{ $roomCode }}', seconds: 900, increment: 0 }); }
         updateStatus();
 
         @if ($role !== 'watch')
