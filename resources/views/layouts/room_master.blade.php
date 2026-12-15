@@ -123,7 +123,7 @@
 @endsection
 
 @section('aboveBoard')
-<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=11') }}">
+<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=12') }}">
 <link rel="stylesheet" href="{{ asset('css/ziga-timer.css?v=3') }}">
 <script src="{{ asset('js/ziga-timer.js?v=4') }}"></script>
 
