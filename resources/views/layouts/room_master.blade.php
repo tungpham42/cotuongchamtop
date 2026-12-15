@@ -133,8 +133,8 @@
         #rematch-panel {
             max-width: 560px;
             margin: .75rem auto;
-            padding: .9rem 1rem;
-            border-radius: 12px;
+            padding: 0.5rem !important;
+            border-radius: 4px !important;
             border: 1px solid var(--xq-accent);
             background: rgba(var(--xq-surface-rgb), .92);
             -webkit-backdrop-filter: var(--glass-blur, blur(8px));
@@ -142,7 +142,7 @@
             box-shadow: 0 6px 22px rgba(var(--xq-shadow-rgb), .55), 0 0 18px rgba(var(--xq-glow-rgb), .3);
             animation: rematchPanelIn .35s cubic-bezier(.175, .885, .32, 1.275) both;
         }
-        #rematch-panel .btn { min-width: 9rem; }
+        #rematch-panel .btn { min-width: 9rem; border-radius: 4px !important; }
         @keyframes rematchPanelIn {
             from { opacity: 0; transform: translateY(-8px) scale(.97); }
             to   { opacity: 1; transform: none; }
