@@ -65,8 +65,21 @@
                         }
                     }
                 </script>
+                @if (request()->query('autojoin') && (empty($skipJoinForTournament) || !isset($room->tournament_id)))
+                    <script>
+                        // Returned from the login page: join the room as the logged-in account.
+                        window.addEventListener('load', function () {
+                            try {
+                                const url = new URL(window.location.href);
+                                url.searchParams.delete('autojoin');
+                                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+                            } catch (e) {}
+                            joinMatch('{{ $roomCode }}');
+                        });
+                    </script>
+                @endif
             @else
-                <a class="btn btn-danger text-light btn-lg showPromotion thi-dau mx-2" href="{{ localized_url('login') }}?redirect={{ urlencode(url()->current()) }}" data-toggle="tooltip" data-placement="top" title="{{ __('Đăng nhập để thi đấu') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
+                <a class="btn btn-danger text-light btn-lg showPromotion thi-dau mx-2" href="{{ localized_url('login') }}?redirect={{ urlencode(url()->current() . '?autojoin=1') }}" data-toggle="tooltip" data-placement="top" title="{{ __('Đăng nhập để thi đấu') }}"><i class="fad fa-sign-in"></i> {{ __("Đăng nhập") }}</a>
             @endif
         @else
             <a class="btn btn-danger text-light btn-lg showPromotion mx-2 rooms-list" href="{{ localized_url('room.list') }}"><i class="fad fa-chevron-circle-left"></i> {{ __("Quay lại sảnh chờ") }}</a>
