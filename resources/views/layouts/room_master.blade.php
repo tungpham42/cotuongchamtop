@@ -65,6 +65,18 @@
     $oppWaiting = in_array($role, ['host', 'guest'], true) && empty($seatUserIds[$topSide]);
     $resignSteps = ['host' => '4', 'red' => '5', 'guest' => '2', 'black' => '2', 'random' => '1'];
     $resignStep = $resignSteps[$role] ?? '1';
+
+    // Arena language dropdown (layouts.partials.game.langDropdown, included by playlayout): this same room
+    // page in every supported language. The room code never changes, only the path segments do
+    // (room/{code}/red -> phong/{code}/do ...). Cờ úp rooms resolve to their "{page}.hidden" route key.
+    $roomPageKey = room_page_key('room.' . $role, $room);
+    $roomPaths = config('locales.paths', []);
+    $arenaLangUrls = [];
+    foreach (config('locales.supported', []) as $langCode) {
+        $arenaLangUrls[$langCode] = isset($roomPaths[$roomPageKey])
+            ? localized_path($roomPageKey, ['code' => $roomCode], $langCode)
+            : localized_path('home', [], $langCode);
+    }
 @endphp
 
 @section('zgTopbar')

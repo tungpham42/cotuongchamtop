@@ -21,6 +21,12 @@
     @include('layouts.partials.flashMessages')
 
     <main>
+        {{-- Language dropdown. Rooms dock it in their top bar (boardArea, away from the mute/fullscreen tools);
+             every other play page gets the floating corner version. Pages hand it their per-locale paths as
+             $arenaLangUrls (rooms do, see room_master); opt out with $showLangDropdown = false. --}}
+        @if (empty($roomCode))
+            @include('layouts.partials.game.langDropdown')
+        @endif
         {{-- @include('common.xiangqiBanner') --}}
         <span id="checkmateText">{{ __('Chiếu!') }}</span>
 
@@ -31,24 +37,7 @@
                 <audio id="nuoc-co" style="display:none"></audio>
                 <audio id="het-tran" style="display:none"></audio>
                 @include('common.xiangqiSound')
-                {{-- Locale-aware room URLs (config('locales.paths')), valid for all languages.
-                     Named localizedRoomUrl because findMatch.blade.php already defines roomUrl(). --}}
-                <script>
-                    const LOCALIZED_ROOM_URLS = {
-                        host:  @json(localized_url('room.host',  ['code' => '__ROOM_CODE__'])),
-                        guest: @json(localized_url('room.guest', ['code' => '__ROOM_CODE__'])),
-                        red:   @json(localized_url('room.red',   ['code' => '__ROOM_CODE__'])),
-                        black: @json(localized_url('room.black', ['code' => '__ROOM_CODE__']))
-                    };
-                    function localizedRoomUrl(kind, roomCode) {
-                        return LOCALIZED_ROOM_URLS[kind].replace('__ROOM_CODE__', encodeURIComponent(roomCode));
-                    }
-                    // Adapters used by the shared game partials
-                    const xqHostRoomUrl  = (code) => localizedRoomUrl('host', code);
-                    const xqGuestRoomUrl = (code) => localizedRoomUrl('guest', code);
-                    const xqRedRoomUrl   = (code) => localizedRoomUrl('red', code);
-                    const xqBlackRoomUrl = (code) => localizedRoomUrl('black', code);
-                </script>
+                @include('layouts.partials.game.localizedRoomUrls')
 
                 <div class="row">
                     <div class="col-12 text-center mb-2">
