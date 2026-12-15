@@ -142,19 +142,18 @@
     </style>
     <div id="rematch-panel" class="text-center d-none" role="status" aria-live="polite"></div>
 @endif
-
-    @if ($role !== 'watch')
-        <!-- INCLUDE VIDEO CALL COMPONENT HERE -->
-        @if(isset($room->host_id) && in_array($role, ['host', 'guest', 'red', 'black']) && auth()->check())
-            <div class="w-75 mx-auto">
-                @include('layouts.partials.videoCall')
-            </div>
-        @endif
-        <!-- END VIDEO CALL COMPONENT -->
-    @endif
 @endsection
 
 @section('aboveContent')
+@if ($role !== 'watch')
+    <!-- INCLUDE VIDEO CALL COMPONENT HERE -->
+    @if(isset($room->host_id) && in_array($role, ['host', 'guest', 'red', 'black']) && auth()->check())
+        <div class="w-75 mx-auto">
+            @include('layouts.partials.videoCall')
+        </div>
+    @endif
+    <!-- END VIDEO CALL COMPONENT -->
+@endif
 @include('layouts.partials.inviteLink')
 @endsection
 
