@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use DB;
 use Exception;
 use App\Models\Room;
+use App\Models\RoomTimer;
 use App\Models\User;
 use App\Models\KarmaLog;
 use App\Events\RoomUpdated;
@@ -172,6 +173,21 @@ class RoomController extends Controller
             }
         }
 
+        // Server clocks (room_timers): settle fallen flags even when no browser is in the room.
+        foreach (RoomTimer::running()->get() as $timer) {
+            try {
+                $left = $timer->remainingMs($timer->turn);
+                if ($left > 0) {
+                    $seconds = $left / 1000;
+                    $nextTimeoutIn = $nextTimeoutIn === null ? $seconds : min($nextTimeoutIn, $seconds);
+                } elseif ($room = Room::where('code', $timer->room_code)->first()) {
+                    $this->settleClock($room);
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         // Broadcast only after every transaction has committed, so a client reacting to the
         // event always reads the final state.
         foreach ($settled as $room) {
@@ -179,6 +195,21 @@ class RoomController extends Controller
         }
 
         return $nextTimeoutIn;
+    }
+
+    /**
+     * Bring the room's server clock up to date and, if a flag has fallen, record the result
+     * (once) and tell everyone watching.
+     */
+    public function settleClock(Room $room): RoomTimer
+    {
+        $timer = RoomTimer::syncWith($room);
+
+        if ($timer->timedOut() && is_null($room->result) && ($settled = $this->settleTimeout($room->code))) {
+            $this->broadcastRoomUpdate($settled);
+        }
+
+        return $timer;
     }
 
     /**
@@ -197,11 +228,15 @@ class RoomController extends Controller
 
             // Re-check under the row lock: concurrent lobby requests or the players'
             // own clients may have finished this room since we loaded it.
-            if (!$room || !is_null($room->result) || !$room->hasTimedOut()) {
+            if (!$room || !is_null($room->result)) {
                 return null;
             }
 
-            if (!$room->processTimeout()) {
+            $timer = RoomTimer::where('room_code', $code)->first();
+
+            if ($timer?->timedOut()) {
+                $room->update(['result' => $timer->resultCode(), 'modified_at' => now()]);
+            } elseif (!$room->hasTimedOut() || !$room->processTimeout()) {
                 return null;
             }
 
@@ -344,6 +379,11 @@ class RoomController extends Controller
     public function store(Request $request): JsonResponse
     {
         $room = Room::firstOrNew(['code' => $request->input('ma-phong')]);
+
+        // The server clock has the last word: a move that arrives after the flag fell is refused.
+        if ($room->exists && is_null($room->result) && $this->settleClock($room)->timedOut()) {
+            return response()->json(['success' => false, 'message' => __('Hết giờ')], 409);
+        }
 
         if ($room->is_hidden_pieces) {
             return $this->storeHiddenMove($request);

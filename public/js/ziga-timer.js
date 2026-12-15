@@ -1,40 +1,28 @@
 /* ==========================================================================
-   Ziga-style seat timer  (public/js/ziga-timer.js)  ·  v2, rewritten from scratch
+   Ziga-style seat timer  (public/js/ziga-timer.js)  ·  v3, server clock
 
-   Self-contained chess clock. It builds its own markup, owns its own clock and
-   reads no other timer code (nothing from layouts/partials/timer, nothing from
-   Room::hasTimedOut / the server clocks).
+   The clock lives in MySQL (table room_timers) and is served by
+   GET /api/room/{code}/timer (TimerController). This file only DISPLAYS it:
+   every browser, device and reload shows the same values. Nothing is kept in
+   localStorage and no time value is ever sent to the server.
 
-   RULE WHEN TIME RUNS OUT
-     The side whose clock reaches 0 loses. The side that still has time left
-     (remaining > 0) wins. If both clocks are at 0 it is a draw.
+   Between two answers from the server the running clock is counted down with
+   performance.now(), so the device's wall clock does not matter.
 
    API
-     ZigaTimer.init({ room: 'ABC123', seconds: 900, increment: 0 })
-         mounts a timer in every  .zg-seat[data-seat="red|black"]  and restores the
-         saved clocks of this room (same browser only).
-
-     ZigaTimer.setTurn('red' | 'black' | null, started)
-         side to move; null stops both clocks (game over / resigned).
-         started=false keeps the clocks frozen until the first move is played.
-         Ignored once the clock is over (time up or lock()).
-
-     ZigaTimer.set({ red: 812, black: 900 })     overwrite remaining seconds.
-     ZigaTimer.end('red' | 'black' | 'draw')     the result was decided elsewhere
-                                                 (e.g. the opponent's browser reported
-                                                 a timeout): finish the same way.
-     ZigaTimer.lock()                            freeze both clocks for good, no event
-                                                 (the game ended by checkmate, resign...).
+     ZigaTimer.init({ url: '/api/room/ABC123/timer', seconds: 900 })
+         mounts a timer in every  .zg-seat[data-seat="red|black"]  and starts
+         polling. `seconds` is only shown until the first answer arrives.
+     ZigaTimer.refresh()       ask the server now (after a move, a broadcast...)
+     ZigaTimer.hold(true)      stop counting locally (the board shows the game is
+                               over); the server's values are still applied.
      ZigaTimer.get()  ->  { red, black, turn, over, result }   (seconds)
 
-   EVENT  document 'zigatimer:timeout'  (fires once per game)
+   EVENT  document 'zigatimer:timeout'  (once, when the SERVER says time is up)
      detail: {
-       loser:    'red' | 'black' | null,      side whose clock hit 0 (null: draw / external draw)
-       winner:   'red' | 'black' | null,      side with time left (null on a draw)
-       result:   'red' | 'black' | 'draw',    who won
-       remaining:{ red, black },              seconds left on each clock at that moment
-       external: boolean,                     true when it came from end()
-       restored: boolean                      true when the page was reloaded after time up
+       loser, winner, result:  'red' | 'black',
+       remaining: { red, black },   seconds
+       restored: boolean            true when the page was opened after time up
      }
    ========================================================================== */
 (function (w, d) {
@@ -43,17 +31,24 @@
     var SIDES = ["red", "black"];
     var SEALS = { red: "帥", black: "將" };
     var TICK_MS = 200;
-    var STORE_VERSION = 2;
+    var POLL_MS = 5000;
+    var TIMEOUT_MS = 8000;
 
-    var cfg = { room: "", seconds: 900, increment: 0 };
-
-    var left = { red: 0, black: 0 }; // milliseconds left, as of `mark`
+    var url = "";
+    var left = { red: 0, black: 0 }; // milliseconds left, as of `anchor`
+    var anchor = 0; // performance.now() matching `left`
     var turn = null; // side whose clock is running, or null
-    var mark = 0; // Date.now() when `left` was last brought up to date
-    var over = false; // time is up (or locked): terminal until init()
-    var outcome = null; // 'red' | 'black' | 'draw' once over
-    var announced = false; // 'zigatimer:timeout' already fired for this game
-    var handle = null; // setInterval id
+    var over = false;
+    var outcome = null; // 'red' | 'black' when time ran out
+    var held = false;
+    var rev = -1; // newest server revision applied
+    var announced = false;
+    var loaded = false; // at least one answer received
+    var busy = false;
+    var again = false; // refresh() was called while a request was in flight
+    var askedAt = 0;
+    var ticker = null;
+    var poller = null;
     var els = { red: null, black: null };
     var shown = { red: "", black: "" };
     var bound = false;
@@ -70,102 +65,16 @@
         return (h ? h + ":" + two(m) : two(m)) + ":" + two(s % 60);
     }
 
-    function other(side) {
-        return side === "red" ? "black" : "red";
-    }
-
-    function isSide(v) {
-        return v === "red" || v === "black";
-    }
-
-    /* Brings `left` up to date: the running side pays for the time since `mark`. */
-    function settle() {
-        var now = Date.now();
-        if (turn && !over)
-            left[turn] = Math.max(0, left[turn] - Math.max(0, now - mark));
-        mark = now;
-    }
-
-    /* The whole rule in one place: remaining > 0 wins, both at 0 is a draw. */
-    function decide() {
-        var r = left.red > 0;
-        var b = left.black > 0;
-        if (r && !b) return "red";
-        if (b && !r) return "black";
-        return "draw";
+    function remaining(side) {
+        if (turn !== side || over || held) return left[side];
+        return Math.max(0, left[side] - Math.max(0, performance.now() - anchor));
     }
 
     function secondsLeft() {
         return {
-            red: Math.ceil(left.red / 1000),
-            black: Math.ceil(left.black / 1000),
+            red: Math.ceil(remaining("red") / 1000),
+            black: Math.ceil(remaining("black") / 1000),
         };
-    }
-
-    /* ---------- persistence (per room, per browser) ---------- */
-    function storeKey() {
-        return "zgtimer2:" + cfg.room;
-    }
-
-    function save() {
-        if (!cfg.room) return;
-        try {
-            w.localStorage.setItem(
-                storeKey(),
-                JSON.stringify({
-                    v: STORE_VERSION,
-                    red: left.red,
-                    black: left.black,
-                    turn: turn,
-                    over: over,
-                    outcome: outcome,
-                    at: Date.now(),
-                }),
-            );
-        } catch (e) {
-            /* storage blocked: the clock still works, it just forgets on reload */
-        }
-    }
-
-    function restore() {
-        if (!cfg.room) return;
-        try {
-            var raw = w.localStorage.getItem(storeKey());
-            if (!raw) return;
-            var s = JSON.parse(raw);
-            if (
-                !s ||
-                s.v !== STORE_VERSION ||
-                typeof s.red !== "number" ||
-                typeof s.black !== "number"
-            )
-                return;
-            left.red = Math.max(0, s.red);
-            left.black = Math.max(0, s.black);
-            if (s.over) {
-                over = true;
-                if (
-                    s.outcome === "red" ||
-                    s.outcome === "black" ||
-                    s.outcome === "draw"
-                ) {
-                    outcome = s.outcome; // time was up: announced again after init()
-                } else {
-                    outcome = null; // locked (game decided on the board): stays silent
-                    announced = true;
-                }
-                return;
-            }
-            // The side that was running keeps burning while the page was closed.
-            if (isSide(s.turn) && typeof s.at === "number") {
-                left[s.turn] = Math.max(
-                    0,
-                    left[s.turn] - Math.max(0, Date.now() - s.at),
-                );
-            }
-        } catch (e) {
-            /* corrupt entry: start fresh */
-        }
     }
 
     /* ---------- markup ---------- */
@@ -218,7 +127,7 @@
         SIDES.forEach(function (side) {
             var el = els[side];
             if (!el) return;
-            var ms = left[side];
+            var ms = remaining(side);
             var text = format(ms);
             if (text !== shown[side]) {
                 shown[side] = text;
@@ -247,70 +156,99 @@
         });
     }
 
-    /* ---------- clock loop ---------- */
+    /* ---------- server ---------- */
+    function apply(s, at) {
+        if (!s || typeof s.red_ms !== "number" || s.rev < rev) return;
+        var first = !loaded;
+        loaded = true;
+        rev = s.rev;
+        left.red = s.red_ms;
+        left.black = s.black_ms;
+        anchor = at;
+        turn = s.turn;
+        over = !!s.over;
+        outcome = s.result;
+        paint();
+
+        if (over) stop();
+        if (over && outcome && !announced) {
+            announced = true;
+            d.dispatchEvent(
+                new CustomEvent("zigatimer:timeout", {
+                    detail: {
+                        loser: outcome === "red" ? "black" : "red",
+                        winner: outcome,
+                        result: outcome,
+                        remaining: secondsLeft(),
+                        restored: first,
+                    },
+                }),
+            );
+        }
+    }
+
+    function refresh() {
+        if (!url) return;
+        if (busy) {
+            again = true;
+            return;
+        }
+        busy = true;
+        var sent = performance.now();
+        askedAt = sent;
+        var abort = w.AbortController ? new AbortController() : null;
+        var limit = w.setTimeout(function () {
+            if (abort) abort.abort();
+        }, TIMEOUT_MS);
+
+        w.fetch(url, {
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+            signal: abort ? abort.signal : undefined,
+        })
+            .then(function (res) {
+                if (!res.ok) throw new Error(res.status);
+                return res.json();
+            })
+            .then(function (state) {
+                // The server read its clock about half way through the round trip.
+                apply(state, (sent + performance.now()) / 2);
+            })
+            .catch(function () {
+                /* offline or server error: keep counting, the next poll corrects it */
+            })
+            .then(function () {
+                w.clearTimeout(limit);
+                busy = false;
+                if (again) {
+                    again = false;
+                    refresh();
+                }
+            });
+    }
+
     function tick() {
-        if (over) return halt();
-        settle();
         paint();
-        if (turn && left[turn] <= 0) finish(false, false);
+        // Only the server may call time: ask it as soon as the display reaches 0.
+        if (turn && !over && !held && remaining(turn) <= 0 && performance.now() - askedAt > 1000)
+            refresh();
     }
 
-    function run() {
-        if (handle || over) return;
-        mark = Date.now();
-        handle = w.setInterval(tick, TICK_MS);
-    }
-
-    function halt() {
-        if (handle) w.clearInterval(handle);
-        handle = null;
-    }
-
-    /* Time is up: stop everything, decide, announce once. */
-    function finish(external, restored, forced) {
-        if (over && announced) return;
-        settle();
-        halt();
-        turn = null;
-        over = true;
-        outcome = forced || decide();
-        paint();
-        save();
-        announce(external, restored);
-    }
-
-    function announce(external, restored) {
-        if (announced) return;
-        announced = true;
-        var winner = outcome === "draw" ? null : outcome;
-        var loser = winner ? other(winner) : null;
-        d.dispatchEvent(
-            new CustomEvent("zigatimer:timeout", {
-                detail: {
-                    loser: loser,
-                    winner: winner,
-                    result: outcome,
-                    remaining: secondsLeft(),
-                    external: !!external,
-                    restored: !!restored,
-                },
-            }),
-        );
+    function stop() {
+        if (ticker) w.clearInterval(ticker);
+        if (poller) w.clearInterval(poller);
+        ticker = poller = null;
     }
 
     function bindOnce() {
         if (bound) return;
         bound = true;
-        // A background tab throttles setInterval: re-account the moment it is visible again.
+        // Background tabs and sleeping phones: re-read the server as soon as we are back.
         d.addEventListener("visibilitychange", function () {
-            if (!d.hidden && handle) tick();
+            if (!d.hidden) refresh();
         });
-        w.addEventListener("focus", function () {
-            if (handle) tick();
-        });
-        w.addEventListener("pagehide", function () {
-            if (!over) settle();
-            save();
+        ["focus", "online", "pageshow"].forEach(function (name) {
+            w.addEventListener(name, refresh);
         });
     }
 
@@ -318,109 +256,41 @@
     var api = {
         init: function (opts) {
             opts = opts || {};
-            halt();
-            cfg.room = opts.room ? String(opts.room) : "";
-            cfg.seconds = opts.seconds > 0 ? +opts.seconds : 900;
-            cfg.increment = opts.increment > 0 ? +opts.increment : 0;
-            left.red = left.black = cfg.seconds * 1000;
+            stop();
+            url = opts.url || "";
+            left.red = left.black = (opts.seconds > 0 ? +opts.seconds : 900) * 1000;
             turn = null;
-            over = false;
+            over = held = announced = loaded = false;
             outcome = null;
-            announced = false;
-            mark = Date.now();
-            restore();
+            rev = -1;
 
             if (!mount()) {
                 // Seats not parsed yet (script ran early): finish once the DOM is ready.
                 d.addEventListener("DOMContentLoaded", mount, { once: true });
             }
             bindOnce();
-
-            // Reloaded after time was already up (or while closed the clock ran out).
-            if (over) {
-                w.setTimeout(function () {
-                    announce(false, true);
-                }, 0);
-            } else if (left.red <= 0 || left.black <= 0) {
-                w.setTimeout(function () {
-                    finish(false, true);
-                }, 0);
-            }
+            ticker = w.setInterval(tick, TICK_MS);
+            poller = w.setInterval(refresh, POLL_MS);
+            refresh();
             return api;
         },
 
-        setTurn: function (side, started) {
-            if (over) return;
-            mount(); // seats can be re-rendered; no-op when they are intact
-            if (!isSide(side)) {
-                settle();
-                halt();
-                turn = null;
-                paint();
-                save();
-                return;
-            }
-            if (started === false) {
-                // Nobody has moved yet: show the clocks, keep them frozen.
-                settle();
-                halt();
-                turn = null;
-                paint();
-                return;
-            }
-            if (turn === side && handle) return;
-            settle();
-            // The side that just moved gets its increment.
-            if (turn && turn !== side && cfg.increment)
-                left[turn] += cfg.increment * 1000;
-            turn = side;
-            run();
-            paint();
-            save();
-        },
+        refresh: refresh,
 
-        set: function (secs) {
-            if (!secs || over) return;
-            settle();
+        hold: function (on) {
+            on = !!on;
+            if (on === held) return;
             SIDES.forEach(function (side) {
-                if (typeof secs[side] === "number")
-                    left[side] = Math.max(0, secs[side] * 1000);
+                left[side] = remaining(side);
             });
-            mark = Date.now();
+            anchor = performance.now();
+            held = on;
             paint();
-            save();
-            if (turn && left[turn] <= 0) finish(false, false);
-        },
-
-        end: function (result) {
-            if (announced) return;
-            var forced =
-                result === "red" || result === "black" ? result : "draw";
-            finish(true, false, forced);
-        },
-
-        lock: function () {
-            if (over) return;
-            settle();
-            halt();
-            turn = null;
-            over = true;
-            announced = true; // a decided game must not report a timeout afterwards
-            outcome = null;
-            paint();
-            save();
         },
 
         get: function () {
-            if (!over) settle();
             var s = secondsLeft();
-            return {
-                red: s.red,
-                black: s.black,
-                turn: turn,
-                over: over,
-                result: outcome,
-            };
+            return { red: s.red, black: s.black, turn: turn, over: over, result: outcome };
         },
     };
 

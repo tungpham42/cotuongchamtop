@@ -2,6 +2,10 @@
 
 return [
     'initial_fen' => 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1',
+    // Room clocks (table room_timers): time per side and increment per move, in seconds.
+    'clock_seconds' => 900,
+    'clock_increment' => 0,
+
     // Where the worker unix sockets live. Must be writable by the user
     // that runs the xiangqi:engine-worker processes AND readable/writable
     // by the user OpenLiteSpeed runs lsphp as (usually the same user, or

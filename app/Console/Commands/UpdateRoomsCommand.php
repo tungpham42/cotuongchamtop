@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\RoomController;
 use App\Models\Room;
+use App\Models\RoomTimer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -46,6 +48,23 @@ class UpdateRoomsCommand extends Command
                         }
                     }
                 });
+
+            // Server clocks: record fallen flags for games nobody has open.
+            RoomTimer::running()->chunkById(100, function ($timers) use (&$timeoutCount, &$processedCount) {
+                foreach ($timers as $timer) {
+                    $processedCount++;
+
+                    try {
+                        $room = Room::where('code', $timer->room_code)->first();
+                        if ($room && is_null($room->result)
+                            && app(RoomController::class)->settleClock($room)->timedOut()) {
+                            $timeoutCount++;
+                        }
+                    } catch (Throwable $e) {
+                        Log::error("Failed to settle the clock of room {$timer->room_code}: " . $e->getMessage());
+                    }
+                }
+            });
 
             $this->info("Processed {$processedCount} active rooms.");
             $this->info("{$timeoutCount} ongoing rooms updated due to timeouts!");

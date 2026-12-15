@@ -37,6 +37,16 @@ class Room extends Model
                 $room->hidden_deal = json_encode(HiddenXiangqi::deal());
             }
         });
+
+        // The server clock follows the room, whichever endpoint changed it.
+        static::updated(function (Room $room) {
+            if ($room->wasChanged(['fen', 'result'])) {
+                RoomTimer::syncWith($room);
+            }
+        });
+        // A new room never inherits the clock of an earlier one with the same code.
+        static::created(fn (Room $room) => RoomTimer::where('room_code', $room->code)->delete());
+        static::deleted(fn (Room $room) => RoomTimer::where('room_code', $room->code)->delete());
     }
 
     // --- Cờ úp ---

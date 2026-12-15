@@ -11,7 +11,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PuzzleController;
-use App\Http\Controllers\TimerController;
 use App\Http\Controllers\PayOSController;
 use App\Http\Controllers\TournamentController;
 use App\Http\Controllers\ArticleController;
@@ -1159,7 +1158,6 @@ Route::get('/auth/bitbucket/callback', 'Auth\LoginController@handleBitbucketCall
 Route::get('/auth/zalo', 'Auth\LoginController@redirectToZalo');
 Route::get('/auth/zalo/callback', 'Auth\LoginController@handleZaloCallback');
 
-Route::match(['get', 'post'], '/timer', [TimerController::class, 'update'])->name('timer.update');
 
 // ==========================================
 // LOCALIZED HUMAN PAGES (Play alone)

@@ -11,6 +11,7 @@ use App\Http\Controllers\TitleController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\TimerController;
 
 Route::middleware('auth:api')->get('/user', function (Request $request) {
     // Trả về đúng định dạng JSON mà Flarum dễ đọc nhất
@@ -57,15 +58,14 @@ Route::controller(RoomController::class)->group(function () {
     Route::get('/readFEN/{code}', 'show')->name('show');
     Route::get('/readMoves/{code}', 'getMoves')->name('getMoves');
     Route::get('/getFEN/{code}', 'getEventStream')->name('getEventStream');
-    Route::post('/startTimer/{roomCode}/{player}', 'startTimer');
-    Route::post('/switchTurn/{roomCode}', 'switchTurn');
-    Route::get('/getTime/{roomCode}', 'getTime');
-    Route::post('/saveTime/{roomCode}', 'saveTime');
     Route::post('/startMatch/{roomCode}', 'startMatch')->name('startMatch');
     Route::post('/room/{code}/signal', 'sendSignal')->name('room.signal');
     Route::post('/room/{code}/rematch', 'rematch')->name('room.rematch');
     Route::get('/room/{code}/hidden-state', 'getHiddenState')->name('room.hiddenState');
 });
+
+// Server-side game clocks (table room_timers).
+Route::get('/room/{code}/timer', [TimerController::class, 'show'])->name('room.timer');
 
 Route::controller(UserController::class)->group(function () {
     Route::post('/renderPlayersTitle', 'renderPlayersTitle')->name('renderPlayersTitle');
