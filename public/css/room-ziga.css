@@ -46,15 +46,7 @@
     border-radius: 0;
 }
 
-/* ---------- Top bar: exit · status · tools ---------- */
-.zg-topbar {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-}
+/* ---------- Header row: exit · status · tools (one row, no separate top bar) ---------- */
 .zg-topbar-center {
     display: flex;
     flex-wrap: wrap;
@@ -75,7 +67,36 @@
 }
 .zg-tools {
     display: flex;
+    align-items: center;
     gap: 8px;
+}
+/* In the narrow layout the exit button leads the row and the tools close it (they wrap with the status). */
+.zg-topbar-center .zg-exit {
+    order: -1;
+}
+.zg-topbar-center .zg-tools {
+    order: 1;
+}
+/* From tablet up, exit sits on the left edge and the tools on the right edge of the row,
+   so the turn banner stays centred on the page. */
+@media (min-width: 768px) {
+    .zg-topbar-center--outside {
+        position: relative;
+        min-height: 38px;
+    }
+    .zg-topbar-center--outside > .zg-exit,
+    .zg-topbar-center--outside > .zg-tools {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+    }
+    .zg-topbar-center--outside > .zg-exit {
+        left: 14px;
+        margin: auto 0;
+    }
+    .zg-topbar-center--outside > .zg-tools {
+        right: 14px;
+    }
 }
 
 /* Square wooden icon buttons (exit, sound, fullscreen) */
@@ -529,9 +550,6 @@
     .zg-room {
         padding: 8px 8px 10px;
         border-radius: 4px;
-    }
-    .zg-topbar {
-        gap: 6px;
     }
     .zg-tool,
     .zg-tools #volumeSwitch {

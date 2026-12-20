@@ -141,7 +141,7 @@
 @endsection
 
 @section('aboveBoard')
-<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=13') }}">
+<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=14') }}">
 <link rel="stylesheet" href="{{ asset('css/ziga-timer.css?v=3') }}">
 <script src="{{ asset('js/ziga-timer.js?v=4') }}"></script>
 
@@ -197,7 +197,7 @@
 @endif
 
 @if ($canRematch)
-    {{-- Shown when the game is over. Sits right under the .zg-topbar so it is the first thing seen. --}}
+    {{-- Shown when the game is over. Sits right under the .zg-topbar-center header row so it is the first thing seen. --}}
     <style>
         #rematch-panel {
             max-width: 560px;
@@ -220,16 +220,16 @@
     </style>
     <div id="rematch-panel" class="text-center d-none" role="status" aria-live="polite"></div>
     <script>
-        // Re-position the rematch panel directly below .zg-topbar (it is rendered in the aboveBoard
-        // section, so it is moved once the whole layout exists). The element keeps its id, so all
-        // the rematch logic that targets #rematch-panel keeps working. If .zg-topbar is missing,
+        // Re-position the rematch panel directly below the .zg-topbar-center header row (it is rendered in
+        // the aboveBoard section, so it is moved once the whole layout exists). The element keeps its id,
+        // so all the rematch logic that targets #rematch-panel keeps working. If the row is missing,
         // the panel simply stays where it was rendered.
         (function () {
             function placeRematchPanel() {
                 var panel = document.getElementById('rematch-panel');
-                var topbar = document.querySelector('.zg-topbar');
-                if (!panel || !topbar || topbar.nextElementSibling === panel) return;
-                topbar.parentNode.insertBefore(panel, topbar.nextSibling);
+                var header = document.querySelector('.zg-topbar-center');
+                if (!panel || !header || header.nextElementSibling === panel) return;
+                header.parentNode.insertBefore(panel, header.nextSibling);
             }
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', placeRematchPanel);
