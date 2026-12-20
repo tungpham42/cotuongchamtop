@@ -92,10 +92,7 @@
 
 @section('boardOverlay')
 @if ($isPlayer)
-    <div id="zg-start-gate" class="text-center {{ $seatsReady ? 'd-none' : '' }}" role="status" aria-live="polite">
-        <p class="text-light lead mb-1"><i class="fas fa-circle-notch fa-spin"></i> {{ __('Đang chờ đối thủ vào phòng...') }}</p>
-        <p class="text-light small mb-0">{{ __('Ván đấu và đồng hồ chỉ bắt đầu khi đủ 2 người chơi.') }}</p>
-    </div>
+    @include('layouts.partials.room.startGate', ['seatsReady' => $seatsReady, 'mySide' => $mySide ?? null])
 @endif
 @endsection
 
@@ -105,54 +102,10 @@
 <script src="{{ asset('js/ziga-timer.js?v=4') }}"></script>
 
 @if ($isPlayer)
-    {{-- Shown until both players are in the room: no move can be made and no clock runs before that.
-         The markup lives in the `boardOverlay` section below, so it renders inside #xq-stage on top of the board. --}}
-    <style>
-        #zg-start-gate {
-            position: absolute;
-            top: 50%; /* refined by the script below so it tracks the board, not the clocks around it */
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 30;
-            width: max-content;
-            max-width: calc(100% - 24px);
-            margin: 0;
-            padding: .6rem .9rem;
-            border-radius: 4px;
-            border: 1px solid var(--xq-accent);
-            background: rgba(var(--xq-surface-rgb), .92);
-            -webkit-backdrop-filter: var(--glass-blur, blur(8px));
-            backdrop-filter: var(--glass-blur, blur(8px));
-            box-shadow: 0 6px 22px rgba(var(--xq-shadow-rgb), .55), 0 0 18px rgba(var(--xq-glow-rgb), .3);
-            pointer-events: none;
-        }
-        #zg-start-gate .lead { font-size: 1.05rem; }
-        #zg-start-gate.d-none { display: none !important; }
-    </style>
-    <script>
-        // Keep the gate on the vertical centre of the board itself (#ban-co). The stage also holds the clock
-        // plaques and captured trays, so its own centre is not always the board's centre.
-        (function () {
-            function centerStartGate() {
-                var gate = document.getElementById('zg-start-gate');
-                var board = document.getElementById('ban-co');
-                if (!gate || !board || !board.offsetHeight) return;
-                gate.style.top = (board.offsetTop + board.offsetHeight / 2) + 'px';
-            }
-            function init() {
-                var board = document.getElementById('ban-co');
-                centerStartGate();
-                window.addEventListener('resize', centerStartGate);
-                window.addEventListener('load', centerStartGate);
-                if (board && window.ResizeObserver) new ResizeObserver(centerStartGate).observe(board);
-            }
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', init);
-            } else {
-                init();
-            }
-        })();
-    </script>
+    {{-- "Waiting for the opponent" gate: no move can be made and no clock runs until both players are in.
+         Markup: partials/room/startGate (rendered by the `boardOverlay` section, on top of the board). --}}
+    <link rel="stylesheet" href="{{ asset('css/zg-start-gate.css?v=1') }}">
+    <script src="{{ asset('js/zg-start-gate.js?v=1') }}" defer></script>
 @endif
 
 @if ($canRematch)

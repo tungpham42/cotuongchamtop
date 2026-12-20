@@ -1,0 +1,333 @@
+/* ==========================================================================
+   Room · "waiting for the opponent" gate  (public/css/zg-start-gate.css)
+
+   Markup : resources/views/layouts/partials/room/startGate.blade.php
+   Script : public/js/zg-start-gate.js
+
+   Tokens only. Nothing here hard-codes a colour: everything comes from the --xq-* theme tokens
+   (criticalCSS), so the gate follows the two theme axes:
+     data-pieces-theme -> accent (--xq-accent*) and the generals drawn on the card
+     data-board-theme  -> surface, texture (--xq-body-pattern), motifs (--xq-fx-mark / --xq-fx-aura)
+                          and the card's shape / motion personality (blocks at the bottom)
+   ========================================================================== */
+
+#zg-start-gate.zg-gate {
+    --zgg-radius: 14px;
+    --zgg-tile: 58px;
+    position: absolute;
+    top: 50%;                 /* refined by zg-start-gate.js: centre of the board, not of the stage */
+    left: 50%;
+    z-index: 30;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    width: max-content;
+    max-width: calc(100% - 20px);
+    margin: 0;
+    padding: .85rem 1.25rem .7rem;
+    text-align: center;
+    color: var(--xq-cream, #fff);
+    border-radius: var(--zgg-radius);
+    border: 1px solid rgba(var(--xq-accent-rgb), .75);
+    background:
+        linear-gradient(160deg, rgba(var(--xq-surface-hi-rgb), .94), rgba(var(--xq-surface-deep-rgb), .96));
+    -webkit-backdrop-filter: var(--glass-blur, blur(8px));
+    backdrop-filter: var(--glass-blur, blur(8px));
+    box-shadow:
+        0 10px 30px rgba(var(--xq-shadow-rgb), .6),
+        0 0 26px rgba(var(--xq-glow-rgb), .32),
+        inset 0 1px 0 rgba(var(--xq-accent-hi-rgb), .35);
+    transform: translate(-50%, -50%);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: none;
+    overflow: hidden;
+    isolation: isolate;
+    animation: zgg-in .5s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+
+/* Board texture, faint, so the card feels cut from the same cloth as the page. */
+#zg-start-gate.zg-gate::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--xq-body-pattern);
+    background-size: var(--xq-body-pattern-size, auto);
+    opacity: .16;
+}
+
+/* Soft light sweeping across the card. */
+#zg-start-gate.zg-gate::after {
+    content: "";
+    position: absolute;
+    inset: -40% auto -40% -60%;
+    width: 45%;
+    z-index: -1;
+    background: linear-gradient(100deg, transparent, rgba(var(--xq-accent-hi-rgb), .22), transparent);
+    transform: skewX(-18deg);
+    animation: zgg-sweep 4.2s ease-in-out infinite;
+}
+
+/* Dismissed: wait a beat on the "joined" state, then fade. Re-showing is immediate. */
+#zg-start-gate.zg-gate.d-none {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .45s ease 1.1s, visibility 0s linear 1.55s;
+}
+
+/* ---------- the duel ---------- */
+
+.zg-gate__duel {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    margin-bottom: .1rem;
+}
+
+.zg-gate__side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .25rem;
+}
+
+.zg-gate__token {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--zgg-tile);
+    height: var(--zgg-tile);
+}
+
+.zg-gate__piece {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: var(--xq-piece-filter, drop-shadow(0 2px 3px rgba(var(--xq-shadow-rgb), .5)));
+}
+
+.zg-gate__side--me .zg-gate__piece {
+    animation: zgg-float 3.4s ease-in-out infinite;
+}
+
+/* The opponent is a silhouette until they walk in. */
+.zg-gate__side--opp .zg-gate__piece {
+    filter: grayscale(1) brightness(.75) contrast(.9) drop-shadow(0 2px 3px rgba(var(--xq-shadow-rgb), .4));
+    opacity: .5;
+    transition: filter .5s ease, opacity .5s ease, transform .5s cubic-bezier(.2, 1.4, .4, 1);
+}
+
+/* Themed ring (petals, diamonds, bubbles... depending on the board) turning around the opponent. */
+.zg-gate__aura {
+    position: absolute;
+    inset: -9px;
+    background: var(--xq-fx-aura) center / contain no-repeat;
+    opacity: .85;
+    animation: zgg-spin 14s linear infinite;
+}
+
+/* Radar pulses: "searching". */
+.zg-gate__side--opp .zg-gate__token::before,
+.zg-gate__side--opp .zg-gate__token::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 2px solid rgba(var(--xq-accent-rgb), .7);
+    animation: zgg-pulse 2.4s ease-out infinite;
+}
+.zg-gate__side--opp .zg-gate__token::after { animation-delay: 1.2s; }
+
+.zg-gate__tag {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: rgba(var(--xq-accent-hi-rgb), .95);
+    text-shadow: 0 1px 2px rgba(var(--xq-shadow-deep-rgb), .6);
+}
+
+.zg-gate__vs {
+    align-self: center;
+    margin-bottom: 1rem;
+    padding: .1rem .5rem;
+    font-family: Fraunces, "Texturina", Georgia, serif;
+    font-size: 1.05rem;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: .06em;
+    color: var(--xq-cream, #fff);
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--xq-accent-hi), var(--xq-accent-lo));
+    box-shadow: 0 2px 8px rgba(var(--xq-shadow-rgb), .5), 0 0 12px rgba(var(--xq-glow-rgb), .4);
+    text-shadow: 0 1px 2px rgba(var(--xq-shadow-deep-rgb), .7);
+}
+
+/* ---------- copy ---------- */
+
+.zg-gate__title {
+    position: relative;
+    margin: .1rem 0 0;
+    font-family: Fraunces, "Texturina", Georgia, serif;
+    font-size: 1.12rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--xq-cream, #fff);
+    text-shadow: 0 1px 3px rgba(var(--xq-shadow-deep-rgb), .65), 0 0 14px rgba(var(--xq-glow-rgb), .45);
+}
+
+.zg-gate__title-ready { display: none; }
+
+.zg-gate__hint {
+    margin: 0;
+    max-width: 26ch;
+    font-size: .76rem;
+    line-height: 1.35;
+    color: rgba(var(--xq-cream-rgb), .78);
+}
+
+.zg-gate__foot {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-top: .2rem;
+}
+
+.zg-gate__beads { display: inline-flex; gap: 5px; }
+.zg-gate__beads i {
+    width: 14px;
+    height: 14px;
+    background: var(--xq-fx-mark) center / contain no-repeat;
+    animation: zgg-bead 1.2s ease-in-out infinite;
+}
+.zg-gate__beads i:nth-child(2) { animation-delay: .15s; }
+.zg-gate__beads i:nth-child(3) { animation-delay: .3s; }
+
+.zg-gate__clock {
+    min-width: 2.6em;
+    padding: .05rem .5rem;
+    font-size: .74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: rgba(var(--xq-accent-hi-rgb), 1);
+    border-radius: 999px;
+    border: 1px solid rgba(var(--xq-accent-rgb), .5);
+    background: rgba(var(--xq-shadow-deep-rgb), .35);
+}
+
+/* ---------- ready: the opponent walked in ---------- */
+
+#zg-start-gate[data-state="ready"] .zg-gate__title-wait,
+#zg-start-gate[data-state="ready"] .zg-gate__hint,
+#zg-start-gate[data-state="ready"] .zg-gate__foot { display: none; }
+#zg-start-gate[data-state="ready"] .zg-gate__title-ready { display: inline; }
+
+#zg-start-gate[data-state="ready"] .zg-gate__side--opp .zg-gate__piece {
+    filter: var(--xq-piece-filter, none);
+    opacity: 1;
+    transform: scale(1.08);
+}
+#zg-start-gate[data-state="ready"] .zg-gate__side--opp .zg-gate__token::before,
+#zg-start-gate[data-state="ready"] .zg-gate__side--opp .zg-gate__token::after {
+    animation: zgg-burst .9s ease-out 1;
+}
+#zg-start-gate[data-state="ready"] .zg-gate__aura { animation-duration: 3s; opacity: 1; }
+#zg-start-gate[data-state="ready"] .zg-gate__vs { animation: zgg-pop .6s cubic-bezier(.2, 1.6, .4, 1) 1; }
+
+/* ---------- board personalities (data-board-theme) ---------- */
+
+/* cozy: lantern, breathing glow */
+html[data-board-theme="banco-cozy"] #zg-start-gate.zg-gate {
+    --zgg-radius: 18px;
+    animation: zgg-in .5s cubic-bezier(.2, .9, .3, 1.2) both, zgg-breath 4s ease-in-out .5s infinite;
+}
+
+/* floral: soft pill, petals */
+html[data-board-theme="banco-floral"] #zg-start-gate.zg-gate {
+    --zgg-radius: 24px;
+    border-width: 2px;
+    border-style: dashed;
+}
+
+/* gold: sharp, double frame, shimmer */
+html[data-board-theme="banco-gold"] #zg-start-gate.zg-gate {
+    --zgg-radius: 3px;
+    outline: 1px solid rgba(var(--xq-accent-hi-rgb), .55);
+    outline-offset: -6px;
+}
+html[data-board-theme="banco-gold"] #zg-start-gate.zg-gate::after { animation-duration: 2.8s; }
+
+/* wood: carved, bevelled */
+html[data-board-theme="banco-wood"] #zg-start-gate.zg-gate {
+    --zgg-radius: 6px;
+    border-width: 2px;
+    box-shadow:
+        0 10px 28px rgba(var(--xq-shadow-rgb), .62),
+        inset 0 2px 0 rgba(var(--xq-accent-hi-rgb), .3),
+        inset 0 -3px 6px rgba(var(--xq-shadow-deep-rgb), .55);
+}
+
+/* ocean: rounded, slow drifting light */
+html[data-board-theme="banco-ocean"] #zg-start-gate.zg-gate {
+    --zgg-radius: 20px;
+}
+html[data-board-theme="banco-ocean"] #zg-start-gate.zg-gate::after { animation-duration: 6.5s; }
+html[data-board-theme="banco-ocean"] .zg-gate__beads i { animation-name: zgg-bob; animation-duration: 1.8s; }
+
+/* flame: tight corners, flicker */
+html[data-board-theme="banco-flame"] #zg-start-gate.zg-gate {
+    --zgg-radius: 10px;
+    animation: zgg-in .5s cubic-bezier(.2, .9, .3, 1.2) both, zgg-flicker 2.6s steps(1, end) .5s infinite;
+}
+html[data-board-theme="banco-flame"] .zg-gate__aura { animation-duration: 8s; }
+
+/* ---------- small boards ---------- */
+
+@media (max-width: 420px) {
+    #zg-start-gate.zg-gate { --zgg-tile: 46px; padding: .65rem .9rem .55rem; }
+    .zg-gate__duel { gap: .6rem; }
+    .zg-gate__title { font-size: 1rem; }
+    .zg-gate__hint { font-size: .7rem; max-width: 22ch; }
+}
+
+/* ---------- motion ---------- */
+
+@keyframes zgg-in {
+    from { opacity: 0; transform: translate(-50%, -46%) scale(.92); }
+    to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes zgg-sweep  { 0% { left: -60%; } 55%, 100% { left: 140%; } }
+@keyframes zgg-spin   { to { transform: rotate(360deg); } }
+@keyframes zgg-float  { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes zgg-pulse  { 0% { transform: scale(.7); opacity: .85; } 100% { transform: scale(1.55); opacity: 0; } }
+@keyframes zgg-burst  { 0% { transform: scale(.8); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes zgg-pop    { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+@keyframes zgg-bead   { 0%, 80%, 100% { transform: translateY(0) scale(.8); opacity: .55; } 40% { transform: translateY(-4px) scale(1.1); opacity: 1; } }
+@keyframes zgg-bob    { 0%, 100% { transform: translateY(0); opacity: .6; } 50% { transform: translateY(-3px); opacity: 1; } }
+@keyframes zgg-breath {
+    0%, 100% { box-shadow: 0 10px 30px rgba(var(--xq-shadow-rgb), .6), 0 0 22px rgba(var(--xq-glow-rgb), .28), inset 0 1px 0 rgba(var(--xq-accent-hi-rgb), .35); }
+    50%      { box-shadow: 0 10px 30px rgba(var(--xq-shadow-rgb), .6), 0 0 38px rgba(var(--xq-glow-rgb), .5),  inset 0 1px 0 rgba(var(--xq-accent-hi-rgb), .35); }
+}
+@keyframes zgg-flicker {
+    0%   { filter: brightness(1); }
+    20%  { filter: brightness(1.08); }
+    35%  { filter: brightness(.97); }
+    60%  { filter: brightness(1.1); }
+    80%  { filter: brightness(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #zg-start-gate.zg-gate,
+    #zg-start-gate.zg-gate::after,
+    #zg-start-gate .zg-gate__aura,
+    #zg-start-gate .zg-gate__piece,
+    #zg-start-gate .zg-gate__beads i,
+    #zg-start-gate .zg-gate__side--opp .zg-gate__token::before,
+    #zg-start-gate .zg-gate__side--opp .zg-gate__token::after,
+    #zg-start-gate .zg-gate__vs { animation: none !important; }
+    #zg-start-gate.zg-gate.d-none { transition-duration: .01s, 0s; transition-delay: .9s, .9s; }
+}
