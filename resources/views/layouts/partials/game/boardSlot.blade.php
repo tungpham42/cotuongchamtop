@@ -1,7 +1,7 @@
 {{--
     The board itself. Params: $variant ('game' | 'play').
     - game: renders the full board cell
-    - play: renders the "stage": [boardTop slot] + #ban-co + [boardBottom slot], sized together so the
+    - play: renders the "stage": [boardTop slot] + #ban-co + [boardOverlay slot] + [boardBottom slot], sized together so the
             whole stack (opponent clock + board + own clock) fits the viewport height.
 --}}
 @if (($variant ?? 'game') === 'play')
@@ -16,6 +16,8 @@
     <div id="xq-stage" class="xq-stage" style="--xq-timer-count: {{ $xqTimerCount }};">
         @yield('boardTop')
         <div id="ban-co" class="h-auto"></div>
+        {{-- Overlay slot: absolutely positioned content centred on the board (e.g. room_master's waiting gate). --}}
+        @yield('boardOverlay')
         @yield('boardBottom')
     </div>
     {{-- @include('layouts.partials.analyzeBtn') --}}
@@ -53,6 +55,7 @@
                 var(--xq-board-max)
             );
 
+            position: relative;              /* anchor for the boardOverlay slot */
             display: flex;
             flex-direction: column;
             gap: var(--xq-gap);
