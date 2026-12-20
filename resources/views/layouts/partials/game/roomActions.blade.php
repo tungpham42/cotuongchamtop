@@ -5,7 +5,6 @@
     optional $skipVolume (bool: the page already renders its own volume button, e.g. the Ziga room frame)
     Requires xqHostRoomUrl() / xqGuestRoomUrl() to be defined by the layout.
 --}}
-@include('common.adsenseBetween')
 @if ( $roomCode != '' )
     <p class="w-100 text-center my-3 d-flex justify-content-center align-items-center flex-wrap gap-2">
         @if (!isset($room->result) && isset($room->host_id))
