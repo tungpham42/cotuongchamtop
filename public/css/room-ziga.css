@@ -106,10 +106,14 @@
 /* ---------- Table ---------- */
 .zg-table {
     display: grid;
-    grid-template-columns: minmax(150px, 1fr) minmax(0, 560px) minmax(
+    /* The board column is only a ceiling: the stage inside it sizes itself from the viewport height. */
+    grid-template-columns: minmax(150px, 1fr) minmax(0, 1100px) minmax(
             150px,
             1fr
         );
+    /* The table is exactly one screen tall (container 8px + room padding 10px above,
+       container 8px + room padding 14px below, see the stage budget further down). */
+    min-height: calc(100vh - 18px - 24px);
     /* Exit and tools share the board's line (top of the side columns); the seats sit beneath them.
        The board spans both rows, and the 1fr row absorbs its height so the first row stays button-sized. */
     grid-template-areas:
@@ -119,6 +123,11 @@
     align-items: start;
     gap: 14px;
 }
+@supports (height: 100dvh) {
+    .zg-table {
+        min-height: calc(100dvh - 18px - 24px);
+    }
+}
 .zg-slot {
     min-width: 0;
 }
@@ -127,16 +136,28 @@
 }
 .zg-slot--board {
     grid-area: board;
+    align-self: center; /* on very tall screens the board stack stays centred in the screen */
 }
 .zg-slot--opp {
     grid-area: opp;
 }
 
-/* The board may grow past the old 380px cap now that the stage has the whole table.
-   (Height budget still comes from the stage's own viewport maths in boardSlot.) */
+/* Board height budget (the viewport maths itself lives in game/boardSlot.blade.php):
+
+     board stack = capture tray + board + capture tray, and it must fill the first screen.
+
+   --xq-header     space ABOVE the stack  = container padding 8px + room padding-top 10px
+   --xq-breathing  space BELOW the stack  = container padding 8px + room padding-bottom 14px + 2px
+   --xq-board-chrome  what the board adds to its 9:10 squares (frame + notation): measured at ~32px.
+                      It used to be 96px, which left ~60px of the screen unused.
+   --xq-board-max  raised from 560px so tall screens get a taller board; narrow screens are still
+                   limited by the width of their column. Trays keep their place: one above and one
+                   below the board, the same size and gap as before (capturedPieces.blade.php). */
 .zg-room .xq-stage {
-    --xq-board-max: 560px;
-    --xq-board-chrome: 96px; /* board padding + frame padding + top bar */
+    --xq-header: 18px;
+    --xq-breathing: 24px;
+    --xq-board-chrome: 36px;
+    --xq-board-max: 1000px;
 }
 .zg-room #ban-co {
     border-radius: 6px;
@@ -483,7 +504,10 @@
     .zg-room .xq-stage {
         --xq-timer-count: 2 !important;
         --xq-timer-h: 54px;
-        --xq-board-chrome: 80px;
+        --xq-board-chrome: 36px;
+    }
+    .zg-table {
+        min-height: 0; /* the stacked mobile layout is already sized by the board's own budget */
     }
 
     .zg-seat {
@@ -601,12 +625,11 @@
     }
 }
 
-.zg-slot--theme {
-    grid-column: 1 / -1; /* span all columns if .zg-table is a grid */
-    display: block !important;
-    justify-content: center;
-    width: 100%; /* for a flex-wrap table: take a full row */
-    flex: 0 0 100%;
+/* Theme button: out of the table, below the first screen. */
+.zg-below {
+    display: block;
+    width: 100%;
+    margin-top: 24px;
 }
 
 .kypho-wrap {

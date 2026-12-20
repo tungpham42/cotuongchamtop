@@ -79,8 +79,11 @@
 
 /* ---------- the duel ---------- */
 
+/* The seats on both sides of the board already show who is here and who is missing, so the
+   duel (two big generals + VS) only repeated them on top of the board: the gate keeps just the
+   message and the waiting timer. The markup stays, so zg-start-gate.js needs no change. */
 .zg-gate__duel {
-    display: flex;
+    display: none;
     align-items: center;
     gap: .85rem;
     margin-bottom: .1rem;

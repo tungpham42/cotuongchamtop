@@ -5,13 +5,9 @@
     @include('layouts.partials.head', ['showShareThis' => false])
 </head>
 <body class="{{ $bodyClass }}" data-layout="play">
-    {{-- Play room: no site header, so the board gets the full viewport height and a wider stage. --}}
+    {{-- Play room: no site header, so the board gets the full viewport height and a wider stage.
+         The board's height budget (offsets, chrome, max width) is set in public/css/room-ziga.css. --}}
     <style>
-        body[data-layout="play"] .xq-stage {
-            --xq-header: 0px;
-            --xq-breathing: 8px;
-            --xq-board-max: 720px;
-        }
         body[data-layout="play"] main > .container-fluid.game > .container {
             max-width: 1600px;
         }
@@ -34,7 +30,7 @@
                 @include('layouts.partials.game.localizedRoomUrls')
 
                 <div class="row">
-                    <div class="col-12 text-center mb-2">
+                    <div class="col-12 text-center mb-0">
                         @yield('aboveBoard')
                     </div>
                 </div>

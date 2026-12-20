@@ -97,14 +97,14 @@
 @endsection
 
 @section('aboveBoard')
-<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=14') }}">
+<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=15') }}">
 <link rel="stylesheet" href="{{ asset('css/ziga-timer.css?v=3') }}">
 <script src="{{ asset('js/ziga-timer.js?v=4') }}"></script>
 
 @if ($isPlayer)
     {{-- "Waiting for the opponent" gate: no move can be made and no clock runs until both players are in.
          Markup: partials/room/startGate (rendered by the `boardOverlay` section, on top of the board). --}}
-    <link rel="stylesheet" href="{{ asset('css/zg-start-gate.css?v=1') }}">
+    <link rel="stylesheet" href="{{ asset('css/zg-start-gate.css?v=2') }}">
     <script src="{{ asset('js/zg-start-gate.js?v=1') }}" defer></script>
 @endif
 

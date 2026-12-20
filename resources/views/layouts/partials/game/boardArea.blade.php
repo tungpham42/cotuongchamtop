@@ -41,9 +41,11 @@
                 @include('layouts.partials.game.boardSlot')
             </div>
             <div class="zg-slot zg-slot--opp">@yield('seatOpp')</div>
-            <div class="zg-slot zg-slot--theme">
-                @include('layouts.partials.themeSelector')
-            </div>
+        </div>
+
+        {{-- Everything below the table sits under the fold: the first screen is only seats + board + trays. --}}
+        <div class="zg-below">
+            @include('layouts.partials.themeSelector')
         </div>
 
         <div class="zg-chatdock">
