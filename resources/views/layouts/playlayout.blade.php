@@ -21,12 +21,6 @@
     @include('layouts.partials.flashMessages')
 
     <main>
-        {{-- Language dropdown. Rooms dock it in their top bar (boardArea, away from the mute/fullscreen tools);
-             every other play page gets the floating corner version. Pages hand it their per-locale paths as
-             $arenaLangUrls (rooms do, see room_master); opt out with $showLangDropdown = false. --}}
-        @if (empty($roomCode))
-            @include('layouts.partials.game.langDropdown')
-        @endif
         {{-- @include('common.xiangqiBanner') --}}
         <span id="checkmateText">{{ __('Chiếu!') }}</span>
 

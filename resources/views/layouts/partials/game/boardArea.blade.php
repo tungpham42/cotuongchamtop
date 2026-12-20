@@ -34,8 +34,6 @@
             <a class="zg-tool zg-exit" href="{{ localized_url('room.list') }}" data-toggle="tooltip" data-placement="bottom" title="{{ __('Quay lại sảnh chờ') }}" aria-label="{{ __('Quay lại sảnh chờ') }}"><i class="fad fa-sign-out-alt fa-flip-horizontal"></i></a>
             @yield('zgTopbar')
             <div class="zg-tools">
-                {{-- Language dropdown: right side with the other tools, inside #zg-room so it also works in fullscreen. --}}
-                @include('layouts.partials.game.langDropdown', ['langPlacement' => 'topbar'])
                 @include('common.volumeBtn', ['volumeStyle' => ''])
                 <button type="button" id="zg-fullscreen" class="zg-tool" data-toggle="tooltip" data-placement="bottom" title="{{ __('Toàn màn hình') }}" aria-label="{{ __('Toàn màn hình') }}"><i class="fad fa-expand-arrows-alt"></i></button>
             </div>
