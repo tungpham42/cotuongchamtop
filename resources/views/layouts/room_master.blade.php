@@ -47,7 +47,7 @@
 
 {{-- ==========================================================================
      ZIGA-STYLE TABLE (see public/css/room-ziga.css, markup in game/boardArea.blade.php)
-       zgTopbar : room name + turn banner (+ role hint while nobody has joined yet)
+       zgTopbar : turn banner (+ role hint while nobody has joined yet)
        seatMe   : the bottom side of the board (the viewer's own seat, with the resign button)
        seatOpp  : the other side
      ========================================================================== --}}
@@ -101,7 +101,12 @@
             <span class="zg-role" data-toggle="tooltip" data-placement="bottom" title="{{ __($orientation === 'red' ? 'Bạn đang đi quân đỏ' : 'Bạn đang đi quân đen') }}">{{ __($titleMap[$role]) }}</span>
         @endif
     @endif
-    <span id="room-name" class="zg-room-name"><i class="fad fa-chess-board"></i> {{ __('Tên phòng') }}: {{ $room->name }}</span>
+    {{-- Turn banner (replaces the room name). The JS drives it by #pvp-turn-banner / #pvp-turn-text / #pvp-conn. --}}
+    <div id="pvp-turn-banner" class="pvp-turn-banner" role="status" aria-live="polite" data-state="idle">
+        <span class="pvp-turn-dot"></span>
+        <span id="pvp-turn-text">&nbsp;</span>
+        <span id="pvp-conn" class="pvp-conn" data-state="ok" title="{{ __('Đã kết nối') }}"><i class="fas fa-circle"></i></span>
+    </div>
     @if ($isHidden)
         @include('layouts.partials.coup.coupBadge')
     @endif
@@ -136,7 +141,7 @@
 @endsection
 
 @section('aboveBoard')
-<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=12') }}">
+<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=13') }}">
 <link rel="stylesheet" href="{{ asset('css/ziga-timer.css?v=3') }}">
 <script src="{{ asset('js/ziga-timer.js?v=4') }}"></script>
 

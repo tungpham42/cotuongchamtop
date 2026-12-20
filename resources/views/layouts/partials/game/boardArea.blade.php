@@ -37,19 +37,9 @@
             </div>
         </div>
 
-        {{-- Turn banner: centred on the page above the table, outside the board area's .zg-topbar-center.
-            The JS still finds it by #pvp-turn-banner / #pvp-turn-text / #pvp-conn. --}}
-        <div class="zg-turn-center">
-            <div id="pvp-turn-banner" class="pvp-turn-banner" role="status" aria-live="polite" data-state="idle">
-                <span class="pvp-turn-dot"></span>
-                <span id="pvp-turn-text">&nbsp;</span>
-                <span id="pvp-conn" class="pvp-conn" data-state="ok" title="{{ __('Đã kết nối') }}"><i class="fas fa-circle"></i></span>
-            </div>
-        </div>
-
         {{-- Room (play): Ziga-style table. Seats left/right of the board on desktop, above/below it on mobile.
             Sections come from room_master: zgTopbar, seatMe (viewer / bottom side), seatOpp. --}}
-        {{-- Room name / role hint / Cờ úp badge: centred on the page, above the table and outside #zg-room. --}}
+        {{-- Turn banner / role hint / Cờ úp badge: centred on the page, above the table and outside #zg-room. --}}
         <div class="zg-topbar-center zg-topbar-center--outside">
             @yield('zgTopbar')
         </div>

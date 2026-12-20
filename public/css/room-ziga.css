@@ -64,7 +64,7 @@
     min-width: 0;
 }
 /* The centre block now sits above #zg-room (outside it), so it re-declares the theme tokens
-   (see the shared token block next to .zg-turn-center) and centres itself on the page. */
+   (see the shared token block just below) and centres itself on the page. */
 .zg-topbar-center--outside {
     box-sizing: border-box;
     width: 100%;
@@ -120,8 +120,7 @@
     outline-offset: 2px;
 }
 
-/* Room name / role hint */
-.zg-room-name,
+/* Role hint */
 .zg-role {
     font-size: 0.85rem;
     font-weight: 600;
@@ -139,9 +138,8 @@
     background: rgba(var(--zg-shade), 0.35);
 }
 
-/* Turn banner wrapper: lives above the table, centred on the page and outside .zg-room, so it
-   re-declares the theme tokens the banner styles below rely on. */
-.zg-turn-center,
+/* Top bar block (turn banner / role hint / badge): lives above the table, centred on the page and
+   outside .zg-room, so it re-declares the theme tokens the banner styles below rely on. */
 .zg-topbar-center--outside {
     --zg-gold: var(--xq-accent);
     --zg-gold-soft: var(--xq-highlight);
@@ -151,15 +149,8 @@
     --zg-shade: var(--xq-shadow-rgb);
     --zg-plank: linear-gradient(180deg, var(--xq-wood), var(--xq-surface-lo));
 }
-.zg-turn-center {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-    margin: 0 auto 8px;
-}
-
 /* Turn banner (#pvp-turn-banner keeps its ids/states: room_master drives them) */
-.zg-turn-center .pvp-turn-banner {
+.zg-topbar-center .pvp-turn-banner {
     margin-top: 0;
     padding: 5px 34px 5px 14px;
     border-radius: 4px;
@@ -169,7 +160,7 @@
     background: var(--zg-plank);
     box-shadow: 0 2px 5px rgba(var(--zg-shade), 0.45);
 }
-.zg-turn-center .pvp-turn-banner[data-state="mine"] {
+.zg-topbar-center .pvp-turn-banner[data-state="mine"] {
     color: var(--xq-ink);
     border-color: var(--xq-accent-hi);
     background: linear-gradient(
@@ -179,10 +170,10 @@
     );
     box-shadow: 0 0 12px rgba(var(--zg-turn-rgb), 0.6);
 }
-.zg-turn-center .pvp-turn-banner[data-state="mine"] .pvp-turn-dot {
+.zg-topbar-center .pvp-turn-banner[data-state="mine"] .pvp-turn-dot {
     background: var(--xq-ink);
 }
-.zg-turn-center .pvp-conn {
+.zg-topbar-center .pvp-conn {
     right: 10px;
 }
 
