@@ -6,6 +6,7 @@
     Requires xqHostRoomUrl() / xqGuestRoomUrl() to be defined by the layout.
 --}}
 @if ( $roomCode != '' )
+    @include('common.adsenseBetween')
     <p class="w-100 text-center my-3 d-flex justify-content-center align-items-center flex-wrap gap-2">
         @if (!isset($room->result) && isset($room->host_id))
             @if (auth()->check())
