@@ -62,6 +62,7 @@ Route::controller(RoomController::class)->group(function () {
     Route::post('/room/{code}/signal', 'sendSignal')->name('room.signal');
     Route::post('/room/{code}/rematch', 'rematch')->name('room.rematch');
     Route::get('/room/{code}/hidden-state', 'getHiddenState')->name('room.hiddenState');
+    Route::post('/room/{code}/presence', 'presence')->name('room.presence');
 });
 
 // Server-side game clocks (table room_timers).

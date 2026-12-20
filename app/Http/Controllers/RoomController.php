@@ -380,6 +380,15 @@ class RoomController extends Controller
     {
         $room = Room::firstOrNew(['code' => $request->input('ma-phong')]);
 
+        // A game begins, and its clocks start, only once both players are in the room.
+        if ($room->exists && $room->awaitingPlayers()) {
+            return response()->json([
+                'success' => false,
+                'code' => 'awaiting_players',
+                'message' => __('Chưa đủ 2 người chơi, chưa thể đi quân.'),
+            ], 409);
+        }
+
         // The server clock has the last word: a move that arrives after the flag fell is refused.
         if ($room->exists && is_null($room->result) && $this->settleClock($room)->timedOut()) {
             return response()->json(['success' => false, 'message' => __('Hết giờ')], 409);
@@ -468,6 +477,52 @@ class RoomController extends Controller
     private function hiddenState(Room $room): array
     {
         return $room->hiddenGame()->state() + ['resigned' => $room->resignedSide()];
+    }
+
+    /**
+     * Heartbeat of a player's browser: "this person sits on this side of the room".
+     * Answers whether the game may begin (both seats filled by two different people, or already
+     * under way). Seats expire by themselves (Room::SEAT_TTL), so a closed tab frees its seat.
+     * Spectators send no side and only read the state.
+     */
+    public function presence(Request $request, string $code): JsonResponse
+    {
+        $room = Room::where('code', $code)->firstOrFail();
+        $side = $request->input('side');
+        $identity = $this->seatIdentity($request);
+
+        if (in_array($side, ['red', 'black'], true) && $identity && is_null($room->result)) {
+            if ($request->boolean('leave')) {
+                $room->leaveSeat($side, $identity);
+            } else {
+                $wasFull = $room->bothSeatsFilled();
+                $room->occupySeat($side, $identity);
+                // The player who got here first is waiting for exactly this moment.
+                if (!$wasFull && $room->bothSeatsFilled()) {
+                    $this->broadcastRoomUpdate($room);
+                }
+            }
+        }
+
+        return response()->json([
+            'ready' => $room->hasStarted() || $room->bothSeatsFilled(),
+            'started' => $room->hasStarted(),
+            'red' => $room->seatOccupant('red') !== null,
+            'black' => $room->seatOccupant('black') !== null,
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /** Who is sending the heartbeat: the user id when logged in, else the browser's match session id. */
+    private function seatIdentity(Request $request): ?string
+    {
+        $userId = (int) $request->input('id');
+        if ($userId > 0) {
+            return 'u:' . $userId;
+        }
+
+        $session = Str::limit((string) $request->input('session_id'), 64, '');
+
+        return $session !== '' ? 's:' . $session : null;
     }
 
     public function join(Request $request): void

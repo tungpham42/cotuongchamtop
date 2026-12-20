@@ -25,7 +25,12 @@ class HiddenPiecesRoomTest extends TestCase
             'is_hidden_pieces' => $hidden ? 1 : 0,
         ])->assertOk()->assertJsonMissingPath('room.hidden_deal');
 
-        return Room::where('code', $code)->firstOrFail();
+        $room = Room::where('code', $code)->firstOrFail();
+        // A game only begins once both players are in the room.
+        $room->occupySeat('red', 'u:1');
+        $room->occupySeat('black', 'u:2');
+
+        return $room;
     }
 
     private function move(string $code, string $move, int $ply)

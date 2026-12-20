@@ -1047,5 +1047,7 @@
     "Mỗi ván một thế trận": "Jede Partie eine Schlachtreihe",
     "Quân úp bí ẩn, đi là lật": "Verdeckte Steine, Zug ist umdrehen",
     "Toàn màn hình": "Vollbild",
-    "Đối thủ": "Gegner"
+    "Đối thủ": "Gegner",
+    "Ván đấu và đồng hồ chỉ bắt đầu khi đủ 2 người chơi.": "Partie und Uhr starten erst, wenn 2 Spieler beigetreten sind.",
+    "Chưa đủ 2 người chơi, chưa thể đi quân.": "Beide Spieler müssen im Raum sein, bevor gezogen werden kann."
 }

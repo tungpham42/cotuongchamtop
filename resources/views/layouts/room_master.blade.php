@@ -63,6 +63,10 @@
     // Anonymous matchmaking seats (red/black) have no user ids at all, so an empty id there proves
     // nothing: only user-based rooms (host/guest) can tell that the opponent has not joined yet.
     $oppWaiting = in_array($role, ['host', 'guest'], true) && empty($seatUserIds[$topSide]);
+    // A game begins, and its clocks start, only once two players are in the room (Room::bothSeatsFilled).
+    // Players keep their seat with a heartbeat (see "Two players needed" below); spectators sit nowhere.
+    $mySide = $isPlayer ? ($orientation === 'black' ? 'black' : 'red') : null;
+    $seatsReady = !is_null($room->result) || $room->hasStarted() || $room->bothSeatsFilled();
     $resignSteps = ['host' => '4', 'red' => '5', 'guest' => '2', 'black' => '2', 'random' => '1'];
     $resignStep = $resignSteps[$role] ?? '1';
 
@@ -126,6 +130,44 @@
 <link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=12') }}">
 <link rel="stylesheet" href="{{ asset('css/ziga-timer.css?v=3') }}">
 <script src="{{ asset('js/ziga-timer.js?v=4') }}"></script>
+
+@if ($isPlayer)
+    {{-- Shown until both players are in the room: no move can be made and no clock runs before that. --}}
+    <style>
+        #zg-start-gate {
+            max-width: 560px;
+            margin: .75rem auto;
+            padding: .5rem .75rem;
+            border-radius: 4px;
+            border: 1px solid var(--xq-accent);
+            background: rgba(var(--xq-surface-rgb), .92);
+            -webkit-backdrop-filter: var(--glass-blur, blur(8px));
+            backdrop-filter: var(--glass-blur, blur(8px));
+            box-shadow: 0 6px 22px rgba(var(--xq-shadow-rgb), .55), 0 0 18px rgba(var(--xq-glow-rgb), .3);
+        }
+        #zg-start-gate.d-none { display: none !important; }
+    </style>
+    <div id="zg-start-gate" class="text-center {{ $seatsReady ? 'd-none' : '' }}" role="status" aria-live="polite">
+        <p class="text-light lead mb-1"><i class="fas fa-circle-notch fa-spin"></i> {{ __('Đang chờ đối thủ vào phòng...') }}</p>
+        <p class="text-light small mb-0">{{ __('Ván đấu và đồng hồ chỉ bắt đầu khi đủ 2 người chơi.') }}</p>
+    </div>
+    <script>
+        // Same placement as the rematch panel: directly below .zg-topbar once the whole layout exists.
+        (function () {
+            function placeStartGate() {
+                var gate = document.getElementById('zg-start-gate');
+                var topbar = document.querySelector('.zg-topbar');
+                if (!gate || !topbar || topbar.nextElementSibling === gate) return;
+                topbar.parentNode.insertBefore(gate, topbar.nextSibling);
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', placeStartGate);
+            } else {
+                placeStartGate();
+            }
+        })();
+    </script>
+@endif
 
 @if ($canRematch)
     {{-- Shown when the game is over. Sits right under the .zg-topbar so it is the first thing seen. --}}
@@ -339,6 +381,83 @@
             return now[0] !== start[0] || now[1] !== start[1];
         }
 
+        // ---- Two players needed ----
+        // A game begins, and its clocks start, only once both seats are filled by two different people.
+        // The server enforces it (updateFEN answers 409 until then, so no clock can start); this block
+        // only mirrors the rule: seats are kept with a heartbeat, the board stays locked and a banner
+        // explains why. Once the first move is on the board the rule has done its job and heartbeats stop.
+        const SEAT_SIDE = @json($mySide);
+        const PRESENCE_URL = '{{ url('/api') }}/room/{{ $roomCode }}/presence';
+        const PRESENCE_EVERY_MS = 6000;
+        const MY_USER_ID = {{ (int) auth()->id() }};
+        let playersReady = @json($seatsReady);
+        let presenceTimer = null;
+
+        // Browser match session id (same key findMatch uses). Invite-link players never went through
+        // matchmaking, so create one on demand: it is what identifies an anonymous player's seat.
+        function getGuestSessionId() {
+            try {
+                let id = sessionStorage.getItem('match_session_id');
+                if (!id) {
+                    id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '')
+                        : (Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2));
+                    sessionStorage.setItem('match_session_id', id);
+                }
+                return id;
+            } catch (e) { return ''; }
+        }
+
+        // May moves be made (and the clocks run)? Always yes once the game is under way or over.
+        function playersPresent() {
+            return playersReady || clocksStarted() || game.game_over() || timeUp;
+        }
+
+        function syncStartGate() {
+            const waiting = !playersPresent();
+            $('#zg-start-gate').toggleClass('d-none', !waiting);
+            if (!waiting) $('.zg-wait').remove();
+            // Nothing to resign from before the game has begun.
+            if (waiting) {
+                $('#resign').addClass('disabled').attr('aria-disabled', true);
+            } else if (!timeUp && !game.game_over() && !game.fen().includes('resign')) {
+                $('#resign').removeClass('disabled').removeAttr('aria-disabled');
+            }
+        }
+
+        function setPlayersReady(ready) {
+            ready = !!ready;
+            if (ready === playersReady) return;
+            playersReady = ready;
+            syncStartGate();
+        }
+
+        function stopPresence() {
+            if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+        }
+
+        function presenceData(extra) {
+            const data = Object.assign({ side: SEAT_SIDE, session_id: getGuestSessionId() }, extra || {});
+            if (MY_USER_ID) data.id = MY_USER_ID;
+            return data;
+        }
+
+        function presenceBeat() {
+            if (!SEAT_SIDE) return; // spectators sit nowhere
+            if (clocksStarted() || game.game_over() || timeUp) { stopPresence(); return; }
+            $.ajax({ type: 'POST', url: PRESENCE_URL, data: presenceData(), dataType: 'json', cache: false })
+                .done(function (state) { setPlayersReady(state && state.ready); });
+        }
+
+        // A closing tab frees its seat at once (otherwise the seat expires on its own after a while).
+        window.addEventListener('pagehide', function () {
+            if (!SEAT_SIDE || clocksStarted() || game.game_over() || timeUp) return;
+            try {
+                const form = new FormData();
+                Object.entries(presenceData({ leave: 1 })).forEach(function (kv) { form.append(kv[0], kv[1]); });
+                navigator.sendBeacon(PRESENCE_URL, form);
+            } catch (e) { /* best effort */ }
+        });
+
         // Picks the right synthesized sound for the move that was just
         // applied to `game`. Checkmate/stalemate are left to updateStatus()
         // so they aren't doubled up with a plain "move" or "check" sound.
@@ -459,6 +578,8 @@
             Echo.channel('room.{{ $roomCode }}')
                 .listen('.room.updated', (e) => {
                     if (window.ZigaTimer) ZigaTimer.refresh();
+                    // The server announces the moment the second player sits down.
+                    if (!playersPresent()) presenceBeat();
                     let newFEN = e.room.fen;
                     if (!newFEN) return;
                     @if ($isHidden)
@@ -595,6 +716,8 @@
                 @endif
 
                 if (game.game_over() || timeUp) return false;
+                // No move before both players are in the room.
+                if (!playersPresent()) return false;
                 if (typeof systemPaused !== 'undefined' && systemPaused) return false;
                 if ((game.turn() === 'r' && piece.search(/^b/) !== -1) || (game.turn() === 'b' && piece.search(/^r/) !== -1)) return false;
                 if ((board.orientation() == 'red' && game.turn() === 'b') || (board.orientation() == 'black' && game.turn() === 'r')) return false;
@@ -638,20 +761,7 @@
         const REMATCH_MODE = '{{ in_array($role, ['host', 'guest'], true) ? 'user' : 'guest' }}';
         // Colour in THIS room; colours swap in the rematch room.
         const MY_SIDE = '{{ in_array($role, ['host', 'red']) ? 'red' : 'black' }}';
-        const MY_USER_ID = {{ (int) auth()->id() }};
-        // Browser match session id (same key findMatch uses). Invite-link players never went through
-        // matchmaking, so create one on demand: it is what identifies an anonymous player's seat.
-        function getGuestSessionId() {
-            try {
-                let id = sessionStorage.getItem('match_session_id');
-                if (!id) {
-                    id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '')
-                        : (Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2));
-                    sessionStorage.setItem('match_session_id', id);
-                }
-                return id;
-            } catch (e) { return ''; }
-        }
+        // MY_USER_ID and getGuestSessionId() are defined in "Two players needed" above.
         // Every call sends everything the server may need: user id (if logged in), the session id and
         // the seat this page was opened for. The server picks/claims the seat (resolveRematchSide).
         function rematchIdentity() {
@@ -837,6 +947,7 @@
             const $b = $('#pvp-turn-banner');
             // Moves on the board prove both players are here, whatever the seat markup said at render time.
             if (clocksStarted() || game.game_over()) $('.zg-wait').remove();
+            syncStartGate();
             const turnName = game.turn() === 'r' ? '{{ __("Đỏ") }}' : '{{ __("Đen") }}';
             let state = 'idle', text = '';
             if (timeUp || game.game_over() || game.fen().includes('resign')) {
@@ -1065,6 +1176,13 @@
             ZigaTimer.init({ url: '{{ url('/api') }}/room/{{ $roomCode }}/timer', seconds: {{ (int) config('xiangqi.clock_seconds', 900) }} });
         }
         updateStatus();
+
+        @if ($role !== 'watch')
+        // Take the seat now, then keep it until the game has begun.
+        presenceBeat();
+        presenceTimer = setInterval(presenceBeat, PRESENCE_EVERY_MS);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) presenceBeat(); });
+        @endif
 
         @if ($role !== 'watch')
         $('#resign').on('click', function(e) {

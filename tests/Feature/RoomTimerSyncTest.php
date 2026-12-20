@@ -21,10 +21,13 @@ class RoomTimerSyncTest extends TestCase
         parent::setUp();
         Event::fake([RoomUpdated::class]);
         $this->freezeTime();
-        Room::create([
+        $room = Room::create([
             'code' => 'clock', 'name' => 'Clock', 'fen' => Room::INITIAL_FEN,
             'moves' => json_encode([]), 'modified_at' => now(),
         ]);
+        // A game only begins once both players are in the room.
+        $room->occupySeat('red', 'u:1');
+        $room->occupySeat('black', 'u:2');
     }
 
     private function timer()

@@ -70,6 +70,66 @@ class Room extends Model
         return preg_match('/resign-(red|black)/', (string) $this->fen, $m) ? $m[1] : null;
     }
 
+    // --- Seats: who is in the room right now ---
+    //
+    // A seat is "taken" while its browser keeps sending a heartbeat (POST /api/room/{code}/presence).
+    // Seats live in the cache, not in the rooms table, so they work for every kind of room (invite
+    // link, matchmaking, lobby rooms with no user ids) and vanish on their own when a tab closes.
+
+    /** Seconds a seat stays taken after the last heartbeat of its browser. */
+    public const SEAT_TTL = 40;
+
+    private static function seatKey(string $code, string $side): string
+    {
+        return "room_{$code}_seat_{$side}";
+    }
+
+    /** Record that `$identity` ('u:12' for a user, 's:abc' for a browser session) sits at `$side` right now. */
+    public function occupySeat(string $side, string $identity): void
+    {
+        Cache::put(self::seatKey($this->code, $side), $identity, now()->addSeconds(self::SEAT_TTL));
+    }
+
+    /** Free a seat, but only if `$identity` is the one sitting there (a tab being closed). */
+    public function leaveSeat(string $side, string $identity): void
+    {
+        $key = self::seatKey($this->code, $side);
+        if (Cache::get($key) === $identity) {
+            Cache::forget($key);
+        }
+    }
+
+    public function seatOccupant(string $side): ?string
+    {
+        return Cache::get(self::seatKey($this->code, $side));
+    }
+
+    /** Two different people are in the room, one on each side. */
+    public function bothSeatsFilled(): bool
+    {
+        $red = $this->seatOccupant('red');
+        $black = $this->seatOccupant('black');
+
+        return $red !== null && $black !== null && $red !== $black;
+    }
+
+    /** Has the game really begun? True from the first move on (the clocks follow the same rule). */
+    public function hasStarted(): bool
+    {
+        $position = explode(' ', (string) $this->fen);
+        $initial = explode(' ', self::INITIAL_FEN);
+
+        return (bool) $this->moveList()
+            || $position[0] !== $initial[0]
+            || ($position[1] ?? 'r') !== $initial[1];
+    }
+
+    /** A room that has not begun and is still missing a player: no move may be played, no clock runs. */
+    public function awaitingPlayers(): bool
+    {
+        return is_null($this->result) && !$this->hasStarted() && !$this->bothSeatsFilled();
+    }
+
     // --- Relationships ---
 
     public function host() { return $this->belongsTo(User::class, 'host_id'); }

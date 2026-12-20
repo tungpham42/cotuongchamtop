@@ -138,12 +138,9 @@ class RoomTimer extends Model
         }
 
         $position = explode(' ', (string) $room->fen);
-        $initial = explode(' ', Room::INITIAL_FEN);
-        // The clocks stay frozen until the first move has been played.
-        $started = $room->moveList()
-            || $position[0] !== $initial[0]
-            || ($position[1] ?? 'r') !== $initial[1];
-        $next = $started ? (($position[1] ?? 'r') === 'b' ? 'black' : 'red') : null;
+        // The clocks stay frozen until the first move has been played. The server refuses that move
+        // until both players are in the room (Room::awaitingPlayers), so a lone player never starts a clock.
+        $next = $room->hasStarted() ? (($position[1] ?? 'r') === 'b' ? 'black' : 'red') : null;
 
         if ($next === $this->turn) {
             return;

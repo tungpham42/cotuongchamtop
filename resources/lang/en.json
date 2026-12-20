@@ -1047,5 +1047,7 @@
     "Mỗi ván một thế trận": "Each game has one battle formation",
     "Quân úp bí ẩn, đi là lật": "Face-down pieces are mysterious, a move is a flip",
     "Toàn màn hình": "Fullscreen",
-    "Đối thủ": "Opponent"
+    "Đối thủ": "Opponent",
+    "Ván đấu và đồng hồ chỉ bắt đầu khi đủ 2 người chơi.": "The game and the clock only start once 2 players have joined.",
+    "Chưa đủ 2 người chơi, chưa thể đi quân.": "Both players must be in the room before a move can be made."
 }

@@ -17,6 +17,9 @@ class FullMatchFlowTest extends TestCase
             'fen' => env('INITIAL_FEN', 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1'),
             'modified_at' => now(),
         ]);
+        // A game only begins once both players are in the room.
+        $room->occupySeat('red', 'u:1');
+        $room->occupySeat('black', 'u:2');
 
         $lastFen = null;
 

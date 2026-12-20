@@ -1048,5 +1048,7 @@
     "Mỗi ván một thế trận": "Cada jogo tem uma formação de batalha",
     "Quân úp bí ẩn, đi là lật": "Peças viradas para baixo, mover é virar",
     "Toàn màn hình": "Tela cheia",
-    "Đối thủ": "Adversário"
+    "Đối thủ": "Adversário",
+    "Ván đấu và đồng hồ chỉ bắt đầu khi đủ 2 người chơi.": "A partida e o relógio só começam quando 2 jogadores entrarem.",
+    "Chưa đủ 2 người chơi, chưa thể đi quân.": "Os dois jogadores precisam estar na sala antes de jogar."
 }
