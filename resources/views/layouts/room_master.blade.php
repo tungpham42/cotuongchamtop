@@ -47,7 +47,6 @@
 
 {{-- ==========================================================================
      ZIGA-STYLE TABLE (see public/css/room-ziga.css, markup in game/boardArea.blade.php)
-       zgTopbar : turn banner (+ role hint while nobody has joined yet)
        seatMe   : the bottom side of the board (the viewer's own seat, with the resign button)
        seatOpp  : the other side
      ========================================================================== --}}
@@ -71,35 +70,6 @@
     $resignStep = $resignSteps[$role] ?? '1';
 
 @endphp
-
-@section('zgTopbar')
-    @if (!isset($room->host_id))
-        @php
-            $titleMap = [
-                'host' => 'Bạn là chủ phòng',
-                'guest' => 'Bạn đã được mời',
-                'red' => 'Bạn là quân Đỏ',
-                'black' => 'Bạn là quân Đen',
-            ];
-        @endphp
-        @if ($role === 'watch')
-            <span class="zg-role" data-toggle="tooltip" data-placement="bottom" title="{{ __('Quan sát hai kỳ thủ đang chơi') }}">{{ __('Bạn đang theo dõi') }}</span>
-        @elseif ($role === 'random')
-            <span class="zg-role" data-toggle="tooltip" data-placement="bottom" title="{{ __('Bạn đang đi quân đen') }}">{{ __('Bạn đang đánh ngẫu nhiên') }}</span>
-        @else
-            <span class="zg-role" data-toggle="tooltip" data-placement="bottom" title="{{ __($orientation === 'red' ? 'Bạn đang đi quân đỏ' : 'Bạn đang đi quân đen') }}">{{ __($titleMap[$role]) }}</span>
-        @endif
-    @endif
-    {{-- Turn banner (replaces the room name). The JS drives it by #pvp-turn-banner / #pvp-turn-text / #pvp-conn. --}}
-    <div id="pvp-turn-banner" class="pvp-turn-banner" role="status" aria-live="polite" data-state="idle">
-        <span class="pvp-turn-dot"></span>
-        <span id="pvp-turn-text">&nbsp;</span>
-        <span id="pvp-conn" class="pvp-conn" data-state="ok" title="{{ __('Đã kết nối') }}"><i class="fas fa-circle"></i></span>
-    </div>
-    @if ($isHidden)
-        @include('layouts.partials.coup.coupBadge')
-    @endif
-@endsection
 
 @section('seatMe')
     @include('layouts.partials.room.seat', [
@@ -959,8 +929,6 @@
         }
 
         function updateTurnBanner() {
-            // The banner is optional (the Ziga table has none): seats and clocks below must still be driven.
-            const $b = $('#pvp-turn-banner');
             // Moves on the board prove both players are here, whatever the seat markup said at render time.
             if (clocksStarted() || game.game_over()) $('.zg-wait').remove();
             syncStartGate();
@@ -980,26 +948,13 @@
                 state = 'theirs'; text = T_WAITING + '…';
             }
             @endif
-            $b.attr('data-state', state);
             // Ziga-style turn ring: the seat of the side to move glows, nobody does once the game is over.
             const turnSide = (state === 'over' || state === 'idle') ? null : (game.turn() === 'r' ? 'red' : 'black');
             $('.zg-seat').each(function () { $(this).toggleClass('is-turn', $(this).attr('data-seat') === turnSide); });
             // The server decides whose clock runs; once the board shows the game is over, stop counting here.
             if (window.ZigaTimer) ZigaTimer.hold(state === 'over');
-            $('#pvp-turn-text').text(text);
             document.title = (state === 'mine' ? '● ' + T_YOUR_TURN + ' · ' : '') + baseTitle;
         }
-
-        (function watchConnection() {
-            try {
-                const conn = Echo.connector.pusher.connection;
-                const set = function (st) { $('#pvp-conn').attr('data-state', st).attr('title', st === 'ok' ? '{{ __("Đã kết nối") }}' : '{{ __("Mất kết nối, đang thử lại...") }}'); };
-                conn.bind('connected', function () { set('ok'); });
-                conn.bind('connecting', function () { set('bad'); });
-                conn.bind('unavailable', function () { set('bad'); });
-                conn.bind('disconnected', function () { set('bad'); });
-            } catch (e) { /* Echo not ready: indicator stays neutral */ }
-        })();
 
         function updateStatus () {
             var status = ''

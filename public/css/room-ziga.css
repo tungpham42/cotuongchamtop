@@ -141,26 +141,8 @@
     outline-offset: 2px;
 }
 
-/* Role hint */
-.zg-role {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--zg-gold-soft);
-    opacity: 0.85;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-}
-.zg-role {
-    padding: 2px 10px;
-    border: 1px solid var(--zg-line);
-    border-radius: 999px;
-    background: rgba(var(--zg-shade), 0.35);
-}
-
-/* Top bar block (turn banner / role hint / badge): lives above the table, centred on the page and
-   outside .zg-room, so it re-declares the theme tokens the banner styles below rely on. */
+/* Top bar block: lives above the table, centred on the page and
+   outside .zg-room, so it re-declares the theme tokens it relies on. */
 .zg-topbar-center--outside {
     --zg-gold: var(--xq-accent);
     --zg-gold-soft: var(--xq-highlight);
@@ -170,34 +152,6 @@
     --zg-shade: var(--xq-shadow-rgb);
     --zg-plank: linear-gradient(180deg, var(--xq-wood), var(--xq-surface-lo));
 }
-/* Turn banner (#pvp-turn-banner keeps its ids/states: room_master drives them) */
-.zg-topbar-center .pvp-turn-banner {
-    margin-top: 0;
-    padding: 5px 34px 5px 14px;
-    border-radius: 4px;
-    font-size: 0.85rem;
-    letter-spacing: 0.6px;
-    border: 1px solid var(--zg-line);
-    background: var(--zg-plank);
-    box-shadow: 0 2px 5px rgba(var(--zg-shade), 0.45);
-}
-.zg-topbar-center .pvp-turn-banner[data-state="mine"] {
-    color: var(--xq-ink);
-    border-color: var(--xq-accent-hi);
-    background: linear-gradient(
-        180deg,
-        var(--xq-accent-hi),
-        var(--xq-accent-lo)
-    );
-    box-shadow: 0 0 12px rgba(var(--zg-turn-rgb), 0.6);
-}
-.zg-topbar-center .pvp-turn-banner[data-state="mine"] .pvp-turn-dot {
-    background: var(--xq-ink);
-}
-.zg-topbar-center .pvp-conn {
-    right: 10px;
-}
-
 /* ---------- Table ---------- */
 .zg-table {
     display: grid;
