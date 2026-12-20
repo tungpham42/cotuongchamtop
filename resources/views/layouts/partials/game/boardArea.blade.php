@@ -29,16 +29,13 @@
     <div id="zg-room" class="zg-room">
         {{-- Room (play): Ziga-style table. Seats left/right of the board on desktop, above/below it on mobile.
             Sections come from room_master: seatMe (viewer / bottom side), seatOpp. --}}
-        {{-- Header row (no separate top bar): exit button, then the tools. --}}
-        <div class="zg-topbar-center zg-topbar-center--outside">
+        <div class="zg-table">
+            {{-- Exit button and tools live inside the table grid (top row). --}}
             <a class="zg-tool zg-exit" href="{{ localized_url('room.list') }}" data-toggle="tooltip" data-placement="bottom" title="{{ __('Quay lại sảnh chờ') }}" aria-label="{{ __('Quay lại sảnh chờ') }}"><i class="fad fa-sign-out-alt fa-flip-horizontal"></i></a>
             <div class="zg-tools">
                 @include('common.volumeBtn', ['volumeStyle' => ''])
                 <button type="button" id="zg-fullscreen" class="zg-tool" data-toggle="tooltip" data-placement="bottom" title="{{ __('Toàn màn hình') }}" aria-label="{{ __('Toàn màn hình') }}"><i class="fad fa-expand-arrows-alt"></i></button>
             </div>
-        </div>
-
-        <div class="zg-table">
             <div class="zg-slot zg-slot--me">@yield('seatMe')</div>
             <div class="zg-slot zg-slot--board">
                 @include('layouts.partials.game.boardSlot')

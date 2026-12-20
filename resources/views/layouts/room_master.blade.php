@@ -156,7 +156,7 @@
 @endif
 
 @if ($canRematch)
-    {{-- Shown when the game is over. Sits right under the .zg-topbar-center header row so it is the first thing seen. --}}
+    {{-- Shown when the game is over. Sits right above the .zg-table so it is the first thing seen. --}}
     <style>
         #rematch-panel {
             max-width: 560px;
@@ -179,16 +179,16 @@
     </style>
     <div id="rematch-panel" class="text-center d-none" role="status" aria-live="polite"></div>
     <script>
-        // Re-position the rematch panel directly below the .zg-topbar-center header row (it is rendered in
+        // Re-position the rematch panel directly above the .zg-table (it is rendered in
         // the aboveBoard section, so it is moved once the whole layout exists). The element keeps its id,
-        // so all the rematch logic that targets #rematch-panel keeps working. If the row is missing,
+        // so all the rematch logic that targets #rematch-panel keeps working. If the table is missing,
         // the panel simply stays where it was rendered.
         (function () {
             function placeRematchPanel() {
                 var panel = document.getElementById('rematch-panel');
-                var header = document.querySelector('.zg-topbar-center');
-                if (!panel || !header || header.nextElementSibling === panel) return;
-                header.parentNode.insertBefore(panel, header.nextSibling);
+                var table = document.querySelector('.zg-table');
+                if (!panel || !table || table.previousElementSibling === panel) return;
+                table.parentNode.insertBefore(panel, table);
             }
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', placeRematchPanel);

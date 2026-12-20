@@ -46,57 +46,19 @@
     border-radius: 0;
 }
 
-/* ---------- Header row: exit · status · tools (one row, no separate top bar) ---------- */
-.zg-topbar-center {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px 12px;
-    min-width: 0;
-}
-/* The centre block now sits above #zg-room (outside it), so it re-declares the theme tokens
-   (see the shared token block just below) and centres itself on the page. */
-.zg-topbar-center--outside {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 100%;
-    margin: 0 auto 8px;
-    padding: 0 14px;
-    text-align: center;
+/* ---------- Exit + tools: first row of the table grid ---------- */
+.zg-exit {
+    grid-area: exit;
+    justify-self: start;
+    align-self: center;
 }
 .zg-tools {
+    grid-area: tools;
+    justify-self: end;
+    align-self: center;
     display: flex;
     align-items: center;
     gap: 8px;
-}
-/* In the narrow layout the exit button leads the row and the tools close it (they wrap with the status). */
-.zg-topbar-center .zg-exit {
-    order: -1;
-}
-.zg-topbar-center .zg-tools {
-    order: 1;
-}
-/* From tablet up, exit sits on the left edge and the tools on the right edge of the row,
-   so the turn banner stays centred on the page. */
-@media (min-width: 768px) {
-    .zg-topbar-center--outside {
-        position: relative;
-        min-height: 38px;
-    }
-    .zg-topbar-center--outside > .zg-exit,
-    .zg-topbar-center--outside > .zg-tools {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-    }
-    .zg-topbar-center--outside > .zg-exit {
-        left: 14px;
-        margin: auto 0;
-    }
-    .zg-topbar-center--outside > .zg-tools {
-        right: 14px;
-    }
 }
 
 /* Square wooden icon buttons (exit, sound, fullscreen) */
@@ -141,17 +103,6 @@
     outline-offset: 2px;
 }
 
-/* Top bar block: lives above the table, centred on the page and
-   outside .zg-room, so it re-declares the theme tokens it relies on. */
-.zg-topbar-center--outside {
-    --zg-gold: var(--xq-accent);
-    --zg-gold-soft: var(--xq-highlight);
-    --zg-line: rgba(var(--xq-accent-rgb), 0.55);
-    --zg-turn: var(--xq-accent-hi);
-    --zg-turn-rgb: var(--xq-glow-rgb);
-    --zg-shade: var(--xq-shadow-rgb);
-    --zg-plank: linear-gradient(180deg, var(--xq-wood), var(--xq-surface-lo));
-}
 /* ---------- Table ---------- */
 .zg-table {
     display: grid;
@@ -159,7 +110,12 @@
             150px,
             1fr
         );
-    grid-template-areas: "me board opp";
+    /* Exit and tools share the board's line (top of the side columns); the seats sit beneath them.
+       The board spans both rows, and the 1fr row absorbs its height so the first row stays button-sized. */
+    grid-template-areas:
+        "exit board tools"
+        "me   board opp";
+    grid-template-rows: auto 1fr;
     align-items: start;
     gap: 14px;
 }
@@ -513,8 +469,13 @@
     }
 
     .zg-table {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "opp" "board" "me";
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "exit tools"
+            "opp opp"
+            "board board"
+            "me me";
+        grid-template-rows: none;
         gap: 8px;
     }
 
