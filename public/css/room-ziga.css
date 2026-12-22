@@ -46,11 +46,9 @@
     border-radius: 0;
 }
 
-/* ---------- Exit + tools: first row of the table grid ---------- */
+/* ---------- Exit, signboard + tools: first row of the table grid ---------- */
 .zg-exit {
-    grid-area: exit;
-    justify-self: start;
-    align-self: center;
+    flex: 0 0 auto;
 }
 .zg-tools {
     grid-area: tools;
@@ -59,6 +57,118 @@
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+/* ---------- Head: exit button + room signboard (top of the left column) ---------- */
+.zg-head {
+    grid-area: exit;
+    display: flex;
+    flex-wrap: wrap; /* narrow side column: the signboard drops under the button */
+    align-items: center;
+    align-self: start;
+    gap: 8px 12px;
+    min-width: 0;
+}
+
+/* A lacquered pavilion signboard: plank from the board theme, gilt rim and motif from the
+   accent, and the general of the current piece set as its seal. It adds no height to the board. */
+.zg-plate {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex: 1 1 150px;
+    align-items: center;
+    gap: 9px;
+    box-sizing: border-box;
+    max-width: 320px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 5px 34px 5px 7px;
+    border: 1px solid rgba(var(--xq-accent-rgb), 0.85);
+    border-radius: 22px 8px 8px 22px;
+    overflow: hidden;
+    background:
+        radial-gradient(90% 140% at 0% 50%, rgba(var(--xq-glow-rgb), 0.3), transparent 65%),
+        var(--zg-plank);
+    box-shadow:
+        inset 0 0 0 2px rgba(var(--zg-shade), 0.55),
+        inset 0 0 0 3px rgba(var(--xq-accent-rgb), 0.35),
+        0 4px 12px rgba(var(--zg-shade), 0.5),
+        0 0 14px rgba(var(--xq-glow-rgb), 0.2);
+}
+/* board-theme motif, fading into the right edge */
+.zg-plate::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    right: -7px;
+    width: 48px;
+    height: 48px;
+    transform: translateY(-50%);
+    background: var(--xq-accent);
+    opacity: 0.32;
+    -webkit-mask: var(--xq-plate-motif) center / contain no-repeat;
+    mask: var(--xq-plate-motif) center / contain no-repeat;
+}
+/* one sweep of light on arrival */
+.zg-plate::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -40%;
+    width: 30%;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent, rgba(var(--xq-highlight-rgb), 0.35), transparent);
+    animation: zgPlateShine 1.4s ease-out 0.6s both;
+}
+@keyframes zgPlateShine {
+    to { left: 110%; }
+}
+.zg-plate__seal {
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: url("../img/xiangqipieces/cozy/rK.svg") center / contain no-repeat;
+    filter: var(--xq-piece-filter, drop-shadow(0 2px 2px rgba(var(--zg-shade), 0.6)));
+}
+html[data-pieces-theme="floral"] .zg-plate__seal { background-image: url("../img/xiangqipieces/floral/rK.svg"); }
+html[data-pieces-theme="golden"] .zg-plate__seal { background-image: url("../img/xiangqipieces/golden/rK.svg"); }
+html[data-pieces-theme="wooden"] .zg-plate__seal { background-image: url("../img/xiangqipieces/wooden/rK.svg"); }
+html[data-pieces-theme="ocean"] .zg-plate__seal { background-image: url("../img/xiangqipieces/ocean/rK.svg"); }
+html[data-pieces-theme="flame"] .zg-plate__seal { background-image: url("../img/xiangqipieces/flame/rK.svg"); }
+html[data-pieces-theme="tung"] .zg-plate__seal { background-image: url("../img/xiangqipieces/tung/rK.svg"); }
+html[data-pieces-theme="do-den"] .zg-plate__seal { background-image: url("../img/xiangqipieces/do-den/rK.svg"); }
+html[data-pieces-theme="graphic"] .zg-plate__seal { background-image: url("../img/xiangqipieces/graphic/rK.svg"); }
+html[data-pieces-theme="co"] .zg-plate__seal { background-image: url("../img/xiangqipieces/co/rK.svg"); }
+html[data-pieces-theme="wikimedia"] .zg-plate__seal { background-image: url("../img/xiangqipieces/wikimedia/rK.svg"); }
+html[data-pieces-theme="quan"] .zg-plate__seal { background-image: url("../img/xiangqipieces/quan/rK.svg"); }
+html[data-pieces-theme="traditional"] .zg-plate__seal { background-image: url("../img/xiangqipieces/traditional/rK.svg"); }
+.zg-plate__name {
+    min-width: 0;
+    margin: 0;
+    font-family: Fraunces, Texturina, Georgia, serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.35; /* room for stacked Vietnamese diacritics */
+    text-align: left;
+    filter: drop-shadow(0 1px 1px rgba(var(--zg-shade), 0.9));
+}
+.zg-plate__name span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--xq-highlight);
+    background: linear-gradient(180deg, var(--xq-highlight) 35%, var(--xq-accent-hi) 60%, var(--xq-accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+@media (forced-colors: active) {
+    .zg-plate__name span { -webkit-text-fill-color: currentColor; background: none; }
 }
 
 /* Square wooden icon buttons (exit, sound, fullscreen) */
@@ -488,6 +598,28 @@
         height: 34px;
         font-size: 1rem;
     }
+    .zg-head {
+        flex-wrap: nowrap;
+        align-self: center;
+        gap: 8px;
+    }
+    .zg-plate {
+        flex: 0 1 auto;
+        height: 34px;
+        min-height: 0;
+        gap: 6px;
+        padding: 0 28px 0 4px;
+    }
+    .zg-plate__seal {
+        flex-basis: 25px;
+        height: 25px;
+    }
+    .zg-plate__name {
+        font-size: 0.92rem;
+    }
+    .zg-plate__name span {
+        -webkit-line-clamp: 1;
+    }
 
     .zg-table {
         grid-template-columns: minmax(0, 1fr) auto;
@@ -620,6 +752,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .zg-plate::after {
+        display: none;
+    }
     .zg-seat.is-turn .zg-ring {
         animation: none;
     }

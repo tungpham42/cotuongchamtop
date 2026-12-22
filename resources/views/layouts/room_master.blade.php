@@ -90,6 +90,16 @@
     ])
 @endsection
 
+{{-- The room's signboard, beside the exit button. Styles: room-ziga.css; per-board motif: criticalCSS. --}}
+@section('roomPlate')
+    @if (filled($room->name))
+        <div class="zg-plate" title="{{ __('Tên phòng') }}: {{ $room->name }}">
+            <span class="zg-plate__seal" aria-hidden="true"></span>
+            <h1 class="zg-plate__name"><span dir="auto" translate="no">{{ $room->name }}</span></h1>
+        </div>
+    @endif
+@endsection
+
 @section('boardOverlay')
 @if ($isPlayer)
     @include('layouts.partials.room.startGate', ['seatsReady' => $seatsReady, 'mySide' => $mySide ?? null])
@@ -97,7 +107,7 @@
 @endsection
 
 @section('aboveBoard')
-<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=15') }}">
+<link rel="stylesheet" href="{{ asset('css/room-ziga.css?v=16') }}">
 <link rel="stylesheet" href="{{ asset('css/ziga-timer.css?v=3') }}">
 <script src="{{ asset('js/ziga-timer.js?v=4') }}"></script>
 

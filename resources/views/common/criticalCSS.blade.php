@@ -516,6 +516,29 @@ html[data-board-theme="banco-flame"] {
 }
 
 /* ==========================================================================
+   2c. BOARD -> SIGNBOARD MOTIF (room name plate, public/css/room-ziga.css)
+   ========================================================================== */
+:root,
+html[data-board-theme="banco-cozy"] {
+    --xq-plate-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M24 3v7M24 38v7M16 11h16M16 37h16'/%3E%3Cellipse cx='24' cy='24' rx='15' ry='13'/%3E%3Cellipse cx='24' cy='24' rx='6' ry='13'/%3E%3C/svg%3E");
+}
+html[data-board-theme="banco-floral"] {
+    --xq-plate-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cellipse cx='24' cy='12' rx='7' ry='10' transform='rotate%280 24 24%29'/%3E%3Cellipse cx='24' cy='12' rx='7' ry='10' transform='rotate%2872 24 24%29'/%3E%3Cellipse cx='24' cy='12' rx='7' ry='10' transform='rotate%28144 24 24%29'/%3E%3Cellipse cx='24' cy='12' rx='7' ry='10' transform='rotate%28216 24 24%29'/%3E%3Cellipse cx='24' cy='12' rx='7' ry='10' transform='rotate%28288 24 24%29'/%3E%3Ccircle cx='24' cy='24' r='3' fill='%23000'/%3E%3C/svg%3E");
+}
+html[data-board-theme="banco-gold"] {
+    --xq-plate-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M5 43V5h38v38H13V13h22v22H21V21h6'/%3E%3C/svg%3E");
+}
+html[data-board-theme="banco-wood"] {
+    --xq-plate-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M24 45V22M24 30 10 18M24 26l13-13'/%3E%3Ccircle cx='10' cy='14' r='5'/%3E%3Ccircle cx='24' cy='13' r='7'/%3E%3Ccircle cx='39' cy='10' r='5'/%3E%3C/svg%3E");
+}
+html[data-board-theme="banco-ocean"] {
+    --xq-plate-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M3 16q7-9 14 0t14 0 14 0M3 27q7-9 14 0t14 0 14 0M3 38q7-9 14 0t14 0 14 0'/%3E%3C/svg%3E");
+}
+html[data-board-theme="banco-flame"] {
+    --xq-plate-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M24 4c2 10 14 14 14 26a14 14 0 0 1-28 0c0-7 4-10 7-13 0 6 3 8 5 8 4-6-1-13 2-21z'/%3E%3Cpath d='M24 41c-8 0-7-9 0-15 7 6 8 15 0 15z'/%3E%3C/svg%3E");
+}
+
+/* ==========================================================================
    2b. PIECES -> ACCENT
    The accent (borders, glows, focus rings, header trim) follows the piece
    set, so a mixed board + pieces pair still feels like one design. The four
