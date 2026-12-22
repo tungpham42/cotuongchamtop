@@ -75,9 +75,9 @@
 
         try {
             /*
-             * The server is responsible for room assignment.
-             * It selects the newest available initial-FEN room, locks it,
-             * and assigns this browser session to the remaining seat.
+             * The server is responsible for room assignment: it seats us in a
+             * "Not started" room where a player is waiting, or opens a new room
+             * to wait in (FindMatchRoomAction).
              */
             const response = await axios.post(routes.findMatch, {
                 session_id: sessionId,

@@ -9,6 +9,7 @@ use App\Models\RoomTimer;
 use App\Models\User;
 use App\Models\KarmaLog;
 use App\Events\RoomUpdated;
+use App\Actions\Room\FindMatchRoomAction;
 use App\Actions\Room\UpdateRoomEloAction;
 use App\Actions\User\AwardMatchPlayedKarmaAction;
 use App\Actions\User\AwardMatchWinKarmaAction;
@@ -16,7 +17,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Schema;
-use Atrox\Haikunator;
 use DataTables;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Jobs\QuickMatchJob;
@@ -497,6 +497,12 @@ class RoomController extends Controller
             } else {
                 $wasFull = $room->bothSeatsFilled();
                 $room->occupySeat($side, $identity);
+                // Marks a room with a waiting player as active, so "Find match" looks at it.
+                if (!$room->hasStarted()) {
+                    Room::where('code', $code)
+                        ->where('modified_at', '<', now()->subSeconds(Room::SEAT_TTL))
+                        ->update(['modified_at' => now()]);
+                }
                 // The player who got here first is waiting for exactly this moment.
                 if (!$wasFull && $room->bothSeatsFilled()) {
                     $this->broadcastRoomUpdate($room);
@@ -755,111 +761,20 @@ class RoomController extends Controller
     }
 
     /**
-     * Core matchmaking logic, shared by guest (session-based) and
-     * authenticated (user-based) matchmaking.
+     * Put a player into a "Not started" room (see FindMatchRoomAction) and, when an
+     * opponent was waiting there, tell that room so its board unlocks at once.
      *
-     * Guests are paired via host_session/guest_session; logged-in users are
-     * paired via host_id/guest_id. Because a guest room never touches the
-     * *_id columns and a logged-in room never touches the *_session columns,
-     * the two pools never mix automatically - a guest can never be matched
-     * into a logged-in user's room and vice versa.
+     * @return array{room: Room, side: string, matched: bool}
      */
-    private function prepareMatchRoom(int|string $identifier, bool $isAuthenticated, bool $hiddenPieces = false): Room
+    private function matchPlayer(string $identity, bool $hiddenPieces = false): array
     {
-        $initialFen = self::INITIAL_FEN;
-        $hostColumn = $isAuthenticated ? 'host_id' : 'host_session';
-        $guestColumn = $isAuthenticated ? 'guest_id' : 'guest_session';
+        $match = app(FindMatchRoomAction::class)->execute($identity, $hiddenPieces);
 
-        // Normal and Cờ úp players are queued separately (is_hidden_pieces).
-        return DB::transaction(function () use ($identifier, $initialFen, $isAuthenticated, $hiddenPieces, $hostColumn, $guestColumn) {
-            /*
-             * A matchmaking identity (guest session or user id) can belong to
-             * exactly one room. Check this before looking for another room so
-             * repeated requests from the same browser/user never consume
-             * another seat.
-             *
-             * Do NOT use Room::ongoing() here because a waiting room has only
-             * a host and no guest yet, so it is not considered "ongoing" by
-             * that scope.
-             */
-            $currentRoom = Room::whereNull('result')
-                ->whereNull('pass')
-                ->where('is_hidden_pieces', $hiddenPieces)
-                ->where('fen', $initialFen)
-                ->where(function ($query) use ($identifier, $hostColumn, $guestColumn) {
-                    $query->where($hostColumn, $identifier)
-                        ->orWhere($guestColumn, $identifier);
-                })
-                ->lockForUpdate()
-                ->orderByDesc('modified_at')
-                ->first();
+        if ($match['matched']) {
+            $this->broadcastRoomUpdate($match['room']);
+        }
 
-            if ($currentRoom) {
-                return $currentRoom;
-            }
-
-            /*
-             * Match against the newest room that has exactly ONE player in
-             * the same pool (guest or logged-in).
-             *
-             * This creates the required queueing behaviour:
-             *   room A: player 1 + player 2 -> full, never selected again
-             *   room B: player 3 waits      -> selected for player 4
-             *   room C: player 5 waits      -> selected for player 6
-             *
-             * Only rooms with the initial FEN participate in this automatic
-             * matchmaking pool. A finished/full/in-progress room is ignored.
-             */
-            $availableRoom = Room::where('fen', $initialFen)
-                ->where('is_hidden_pieces', $hiddenPieces)
-                ->whereNull('pass')
-                ->whereNull('result')
-                ->whereNotNull($hostColumn)
-                ->whereNull($guestColumn)
-                // Keep the two pools apart: a rematch room can mix a user seat with a session seat.
-                ->when($isAuthenticated,
-                    fn ($query) => $query->whereNull('host_session')->whereNull('guest_session'),
-                    fn ($query) => $query->whereNull('host_id')->whereNull('guest_id'))
-                ->when($isAuthenticated, fn ($query) => $query->where('host_id', '!=', $identifier))
-                ->orderByDesc('modified_at')
-                ->lockForUpdate()
-                ->first();
-
-            if ($availableRoom) {
-                // The row is locked, so concurrent requests cannot take the
-                // same second seat and turn this into a 3-player room.
-                $availableRoom->update([
-                    $guestColumn  => $identifier,
-                    'modified_at' => now(),
-                ]);
-
-                return $availableRoom->fresh();
-            }
-
-            /*
-             * No one-player room exists in this pool: create a brand-new
-             * waiting room. The creator is always the red/host player; the
-             * next identity assigned to this row becomes black/guest.
-             */
-            return Room::create([
-                'code'        => md5(time() . $identifier . uniqid('', true)),
-                'fen'         => $initialFen,
-                'is_hidden_pieces' => $hiddenPieces,
-                'name'        => Haikunator::haikunate(["tokenLength" => 0, "delimiter" => " "]),
-                $hostColumn   => $identifier,
-                'red_time'    => 600,
-                'black_time'  => 600,
-                'modified_at' => now(),
-            ]);
-        });
-    }
-
-    /**
-     * Kept for the existing anonymous-only endpoints below.
-     */
-    public function prepareAnonymousRoom(string $sessionId): Room
-    {
-        return $this->prepareMatchRoom($sessionId, false);
+        return $match;
     }
 
     /**
@@ -870,9 +785,7 @@ class RoomController extends Controller
         $sessionId = (string) $request->session()->get('anonymous_match_id', Str::random(32));
         $request->session()->put('anonymous_match_id', $sessionId);
 
-        $room = $this->prepareAnonymousRoom($sessionId);
-        $matched = $room && $room->host_session && $room->guest_session;
-        $isHost = $room->host_session === $sessionId;
+        ['room' => $room, 'side' => $side, 'matched' => $matched] = $this->matchPlayer('s:' . $sessionId);
 
         return response()->json([
             'code' => 1,
@@ -881,8 +794,8 @@ class RoomController extends Controller
             'matched' => $matched,
             'room_code' => $room->code,
             'room_name' => $room->name,
-            'side' => $matched ? ($isHost ? 'red' : 'black') : null,
-            'color' => $matched ? ($isHost ? __('red') : __('black')) : null,
+            'side' => $matched ? $side : null,
+            'color' => $matched ? __($side) : null,
         ]);
     }
 
@@ -894,16 +807,15 @@ class RoomController extends Controller
         $sessionId = $request->input('session_id');
         if (!$sessionId) return response()->json(['status' => 'error', 'message' => __('Session ID required.')], 400);
 
-        $room = $this->prepareAnonymousRoom((string) $sessionId);
+        ['room' => $room, 'side' => $side, 'matched' => $matched] = $this->matchPlayer('s:' . $sessionId);
 
-        if ($room->host_session && $room->guest_session) {
-            $isHost = $room->host_session == $sessionId;
+        if ($matched) {
             return response()->json([
                 'status'    => 'matched',
                 'room_code' => $room->code,
                 'room_name' => $room->name,
-                'side'      => $isHost ? 'red' : 'black',
-                'color'     => $isHost ? __('red') : __('black'),
+                'side'      => $side,
+                'color'     => __($side),
             ]);
         }
         return response()->json(['status' => 'waiting']);
@@ -985,16 +897,13 @@ class RoomController extends Controller
     }
 
     /**
-     * Match a logged-in user against another logged-in user, using their
-     * user id (host_id/guest_id) rather than a browser session.
+     * Match a logged-in user into a ranked room, by user id (host_id/guest_id).
      */
     private function findMatchForUser($user, bool $hiddenPieces): JsonResponse
     {
-        $room = $this->prepareMatchRoom($user->id, true, $hiddenPieces);
-        $matched = $room && $room->host_id && $room->guest_id;
-        $isHost = (int) $room->host_id === (int) $user->id;
+        ['room' => $room, 'side' => $side, 'matched' => $matched] = $this->matchPlayer('u:' . $user->id, $hiddenPieces);
 
-        $opponentId = $matched ? ($isHost ? $room->guest_id : $room->host_id) : null;
+        $opponentId = $matched ? ($side === 'red' ? $room->guest_id : $room->host_id) : null;
         $opponentName = $opponentId ? User::find($opponentId)?->name : null;
 
         return response()->json([
@@ -1003,23 +912,21 @@ class RoomController extends Controller
             'matched' => $matched,
             'room_code' => $room->code,
             'room_name' => $room->name,
-            'side' => $matched ? ($isHost ? 'red' : 'black') : null,
+            'side' => $side,
             'opponent_name' => $opponentName,
         ]);
     }
 
     /**
-     * Match a guest against another guest, using their browser session id,
-     * exactly as before.
+     * Match a guest into a casual room, by browser session id.
      */
     private function findMatchForGuest(Request $request): JsonResponse
     {
         $sessionId = (string) ($request->input('session_id') ?: $request->session()->get('match_session_id', Str::random(32)));
         $request->session()->put('match_session_id', $sessionId);
 
-        $room = $this->prepareMatchRoom($sessionId, false, $request->boolean('is_hidden_pieces'));
-        $matched = $room && $room->host_session && $room->guest_session;
-        $isHost = $room->host_session === $sessionId;
+        ['room' => $room, 'side' => $side, 'matched' => $matched] =
+            $this->matchPlayer('s:' . $sessionId, $request->boolean('is_hidden_pieces'));
 
         return response()->json([
             'code' => 1,
@@ -1028,41 +935,30 @@ class RoomController extends Controller
             'matched' => $matched,
             'room_code' => $room->code,
             'room_name' => $room->name,
-            'side' => $matched ? ($isHost ? 'red' : 'black') : null,
+            'side' => $side,
         ]);
     }
 
     public function checkMatchStatus(Request $request): JsonResponse
     {
         $user = auth()->user();
+        $sessionId = $request->input('session_id');
 
-        if ($user) {
-            $room = $this->prepareMatchRoom($user->id, true, $request->boolean('is_hidden_pieces'));
-
-            if ($room->host_id && $room->guest_id) {
-                $isHost = (int) $room->host_id === (int) $user->id;
-                return response()->json([
-                    'status'    => 'matched',
-                    'room_code' => $room->code,
-                    'room_name' => $room->name,
-                    'side'      => $isHost ? 'red' : 'black',
-                ]);
-            }
-            return response()->json(['status' => 'waiting']);
+        if (!$user && !$sessionId) {
+            return response()->json(['status' => 'error', 'message' => __('Không tìm thấy phiên bản kết nối (Session ID).')], 400);
         }
 
-        $sessionId = $request->input('session_id');
-        if (!$sessionId) return response()->json(['status' => 'error', 'message' => __('Không tìm thấy phiên bản kết nối (Session ID).')], 400);
+        ['room' => $room, 'side' => $side, 'matched' => $matched] = $this->matchPlayer(
+            $user ? 'u:' . $user->id : 's:' . $sessionId,
+            $request->boolean('is_hidden_pieces')
+        );
 
-        $room = $this->prepareMatchRoom((string) $sessionId, false, $request->boolean('is_hidden_pieces'));
-
-        if ($room->host_session && $room->guest_session) {
-            $isHost = $room->host_session == $sessionId;
+        if ($matched) {
             return response()->json([
                 'status'    => 'matched',
                 'room_code' => $room->code,
                 'room_name' => $room->name,
-                'side'      => $isHost ? 'red' : 'black',
+                'side'      => $side,
             ]);
         }
         return response()->json(['status' => 'waiting']);
@@ -1238,6 +1134,8 @@ class RoomController extends Controller
                 ];
 
                 $newRoom = Room::create($attributes);
+                // Keep "Find match" out while both players are being redirected here.
+                Cache::put("room_{$newRoom->code}_reserved", true, now()->addMinute());
 
                 Cache::put($cacheKey, ['by' => $pendingBy, 'new_code' => $newRoom->code], now()->addMinutes(5));
 
