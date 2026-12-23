@@ -31,12 +31,6 @@
     ExpiresByType text/javascript "access plus 1 day"
 </IfModule>
 
-# PHP responses get this header from the ContentSecurityPolicy middleware;
-# this covers files the web server sends directly.
-<IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-</IfModule>
-
 # Service workers must always be revalidated
 <IfModule mod_headers.c>
     <FilesMatch "^(sw|serviceWorker)\.js$">
