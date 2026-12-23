@@ -133,7 +133,8 @@ function gtag(){dataLayer.push(arguments);}
 
 gtag('js', new Date());
 
-gtag('config', 'G-QEW6K9YPY7');
+// Google Analytics writes its _ga cookies from script, so they cannot be HttpOnly.
+gtag('config', 'G-QEW6K9YPY7', { cookie_flags: 'SameSite=Lax{{ config('session.secure') ? ';Secure' : '' }}' });
 </script>
 <script>window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});</script>
 @include('common.schemaOrg')
