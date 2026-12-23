@@ -1,6 +1,4 @@
 <!-- resources/views/layout/partials/videoCall.blade.php -->
-{{-- Lets SecurityHeaders allow camera and microphone on this page only. --}}
-@php(request()->attributes->set('allow_media', true))
 <div class="card my-3 shadow-lg royal-grid-card" id="video-call-container">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <h6 class="m-0" style="font-family: 'Texturina', serif; color: var(--royal-gold); text-transform: uppercase;">
