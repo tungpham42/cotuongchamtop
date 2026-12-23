@@ -31,10 +31,21 @@
     ExpiresByType text/javascript "access plus 1 day"
 </IfModule>
 
-# PHP responses get this header from the ContentSecurityPolicy middleware;
+# PHP responses get their security headers from the SecurityHeaders middleware;
 # this covers files the web server sends directly.
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
+
+    # Static pages only, so the per-page values set by PHP are not overwritten
+    <FilesMatch "\.html?$">
+        Header set Referrer-Policy "strict-origin-when-cross-origin"
+        Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    </FilesMatch>
+
+    # Do not advertise the PHP version. The Server header can only be trimmed
+    # in the web server's own configuration, not here.
+    Header unset X-Powered-By
+    Header always unset X-Powered-By
 </IfModule>
 
 # Service workers must always be revalidated
