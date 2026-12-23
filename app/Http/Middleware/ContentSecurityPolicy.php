@@ -10,7 +10,18 @@ class ContentSecurityPolicy
     {
         $response = $next($request);
 
-        $response->header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'");
+        $strict = "default-src 'self'; object-src 'none'; base-uri 'self'";
+        $enforced = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+
+        if (config('security.csp_enforce_default_src')) {
+            $enforced = $strict . "; frame-ancestors 'none'";
+        } else {
+            $response->headers->set('Content-Security-Policy-Report-Only', $strict);
+        }
+
+        // headers->set() also works on redirects, file downloads and streams.
+        $response->headers->set('Content-Security-Policy', $enforced);
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
 
         return $response;
     }

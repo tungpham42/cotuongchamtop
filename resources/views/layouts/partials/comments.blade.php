@@ -29,6 +29,7 @@ if ($locale === 'en') {
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_name($sessionPrefix . $roomCode);
+    session_set_cookie_params(['path' => '/', 'secure' => (bool) config('session.secure'), 'httponly' => true, 'samesite' => 'Lax']);
     session_start();
 }
 
@@ -45,14 +46,14 @@ if (isset($_GET['logout'])) {
         $logout_message = "<div class='msgln system-msg'><span class='chat-time'>".date("H:i")."</span> <span class='left-info'>".__('Người dùng')." <b>". $_SESSION['name'] ."</b> ".__('đã rời phòng chat.')."</span></div>\n";
         file_put_contents($room_path, $logout_message, FILE_APPEND | LOCK_EX);
         $_SESSION = [];
-        setcookie('cotuong_name', '', time() - 3600, "/");
+        setcookie('cotuong_name', '', ['expires' => time() - 3600, 'path' => '/', 'secure' => (bool) config('session.secure'), 'httponly' => true, 'samesite' => 'Lax']);
     }
 }
 
 if (isset($_POST['enter'])) {
     if ($_POST['name'] != "") {
         $_SESSION['name'] = stripslashes(htmlspecialchars($_POST['name']));
-        setcookie('cotuong_name', $_SESSION['name'], time() + (86400 * 30), "/");
+        setcookie('cotuong_name', $_SESSION['name'], ['expires' => time() + (86400 * 30), 'path' => '/', 'secure' => (bool) config('session.secure'), 'httponly' => true, 'samesite' => 'Lax']);
         $login_message = "<div class='msgln system-msg'><span class='chat-time'>".date("H:i")."</span> <span class='enter-info'>".__('Người dùng')." <b>". $_SESSION['name'] ."</b> ".__('đã vào phòng chat.')."</span></div>\n";
         file_put_contents($room_path, $login_message, FILE_APPEND | LOCK_EX);
     }
