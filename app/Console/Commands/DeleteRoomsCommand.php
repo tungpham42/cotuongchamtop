@@ -2,84 +2,87 @@
 
 namespace App\Console\Commands;
 
-use Carbon\Carbon;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 
 class DeleteRoomsCommand extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
+    private const UNPLAYED_AFTER_DAYS = 1;
+
+    private const STALE_AFTER_DAYS = 9;
+
     protected $signature = 'delete:rooms';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
     protected $description = 'Delete old rooms and rooms with non-existent users';
 
-    /**
-     * Execute the console command.
-     *
-     * @return int
-     */
-    public function handle()
+    public function handle(): int
     {
-        $days = 9; // Number of days after which rooms should be deleted
-        $date = Carbon::now()->subDays($days);
+        $deleted = $this->deleteUnplayedRooms()
+            + $this->deleteStaleRooms()
+            + $this->deleteOrphanedRooms();
 
-        $this->deleteUnplayedRooms();
+        $this->info("Deleted {$deleted} room(s).");
 
-        Room::where('modified_at', '<', $date)
-            ->whereNull('host_id')
-            ->whereNull('result')
-            ->whereNull('tournament_id')
-            ->delete();
-
-        Room::whereNotNull('host_id')
-            ->whereNotNull('result')
-            ->whereNull('guest_id')
-            ->whereNull('tournament_id')
-            ->delete();
-
-        Room::where('modified_at', '<', $date)
-            ->whereNotNull('host_id')
-            ->whereNotNull('result')
-            ->whereNull('tournament_id')
-            ->where('fen', 'LIKE', '% - - 0 1%')
-            ->delete();
-
-        // Delete rooms where host_id or guest_id doesn't exist in users table
-        Room::whereNotIn('host_id', User::pluck('id')->toArray())
-            ->orWhereNotIn('guest_id', User::pluck('id')->toArray())
-            ->whereNull('tournament_id')
-            ->delete();
-
-        $this->info('Unplayed rooms older than 1 day, finished or abandoned rooms and rooms with missing users have been deleted.');
+        return self::SUCCESS;
     }
 
-    /**
-     * Delete rooms in which no move was ever played and that have been idle for over a day.
-     *
-     * Both checks are needed: a normal room records `moves` only when the client sends one,
-     * so an empty list alone does not prove that the board was never touched.
-     */
-    private function deleteUnplayedRooms(): void
+    /** Every cleanup rule leaves tournament rooms alone. */
+    private function casualRooms(): Builder
+    {
+        return Room::whereNull('tournament_id');
+    }
+
+    /** No move played and idle for over a day. */
+    private function deleteUnplayedRooms(): int
     {
         // Piece placement and side to move, so that a " resign" suffix still matches.
         [$placement, $side] = explode(' ', Room::INITIAL_FEN);
 
-        Room::where('modified_at', '<', Carbon::now()->subDay())
-            ->where(function ($query) {
-                $query->whereNull('moves')->orWhereIn('moves', ['', '[]']);
-            })
+        return $this->casualRooms()
+            ->where('modified_at', '<', now()->subDays(self::UNPLAYED_AFTER_DAYS))
+            ->where(fn ($query) => $query->whereNull('moves')->orWhereIn('moves', ['', '[]']))
             ->where('fen', 'LIKE', "{$placement} {$side}%")
-            ->whereNull('tournament_id')
+            ->delete();
+    }
+
+    private function deleteStaleRooms(): int
+    {
+        $cutoff = now()->subDays(self::STALE_AFTER_DAYS);
+
+        // Old rooms with no host and no result.
+        $deleted = $this->casualRooms()
+            ->where('modified_at', '<', $cutoff)
+            ->whereNull('host_id')
+            ->whereNull('result')
+            ->delete();
+
+        // Finished rooms that never had a guest (any age).
+        $deleted += $this->casualRooms()
+            ->whereNotNull('host_id')
+            ->whereNotNull('result')
+            ->whereNull('guest_id')
+            ->delete();
+
+        // Old finished rooms matching this FEN pattern.
+        $deleted += $this->casualRooms()
+            ->where('modified_at', '<', $cutoff)
+            ->whereNotNull('host_id')
+            ->whereNotNull('result')
+            ->where('fen', 'LIKE', '% - - 0 1%')
+            ->delete();
+
+        return $deleted;
+    }
+
+    /** Host or guest no longer exists. */
+    private function deleteOrphanedRooms(): int
+    {
+        return $this->casualRooms()
+            ->where(fn ($query) => $query
+                ->whereNotIn('host_id', User::select('id'))
+                ->orWhereNotIn('guest_id', User::select('id')))
             ->delete();
     }
 }
