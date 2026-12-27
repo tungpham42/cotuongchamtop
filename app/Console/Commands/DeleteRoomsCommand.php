@@ -33,14 +33,7 @@ class DeleteRoomsCommand extends Command
         $days = 9; // Number of days after which rooms should be deleted
         $date = Carbon::now()->subDays($days);
 
-        // Delete rooms based on existing conditions
-        Room::where('modified_at', '<', $date)
-            ->where(function ($query) {
-                $query->where('fen', '=', 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1')
-                      ->orWhere('fen', '=', 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR r - - 0 1 resign');
-            })
-            ->whereNull('tournament_id')
-            ->delete();
+        $this->deleteUnplayedRooms();
 
         Room::where('modified_at', '<', $date)
             ->whereNull('host_id')
@@ -67,6 +60,26 @@ class DeleteRoomsCommand extends Command
             ->whereNull('tournament_id')
             ->delete();
 
-        $this->info('Rooms older than ' . $days . ' days and rooms with missing users have been deleted.');
+        $this->info('Unplayed rooms older than 1 day, finished or abandoned rooms and rooms with missing users have been deleted.');
+    }
+
+    /**
+     * Delete rooms in which no move was ever played and that have been idle for over a day.
+     *
+     * Both checks are needed: a normal room records `moves` only when the client sends one,
+     * so an empty list alone does not prove that the board was never touched.
+     */
+    private function deleteUnplayedRooms(): void
+    {
+        // Piece placement and side to move, so that a " resign" suffix still matches.
+        [$placement, $side] = explode(' ', Room::INITIAL_FEN);
+
+        Room::where('modified_at', '<', Carbon::now()->subDay())
+            ->where(function ($query) {
+                $query->whereNull('moves')->orWhereIn('moves', ['', '[]']);
+            })
+            ->where('fen', 'LIKE', "{$placement} {$side}%")
+            ->whereNull('tournament_id')
+            ->delete();
     }
 }
