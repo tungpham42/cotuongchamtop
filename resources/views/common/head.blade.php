@@ -25,12 +25,6 @@
 })();
 </script>
 
-{{-- First-party analytics (Admin > Analytics). Not loaded on the password reset page: its URL holds the token.
-     class_exists keeps the site clean if the code is pulled before `composer install`. --}}
-@if (class_exists(\MltStephane\LaravelAnalytics\AnalyticsServiceProvider::class) && config('analytics.enabled') && ! request()->routeIs('password.reset', '*.password.reset'))
-    @analytics
-@endif
-
 {{-- Board + pieces theme: must stay above the stylesheets and theme-manager.js. --}}
 @include('common.themeBoot')
 
