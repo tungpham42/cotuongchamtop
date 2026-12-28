@@ -25,6 +25,7 @@ use App\Http\Controllers\AdminArticleController;
 use App\Http\Controllers\AdminGameController;
 use App\Http\Controllers\AdminTournamentController;
 use App\Http\Controllers\AdminTournamentParticipantController;
+use App\Http\Controllers\AdminAnalyticsController;
 use App\Http\Controllers\AdminMarketingController;
 use App\Actions\Room\GetRandomRoomAction;
 use App\Actions\Room\GetRoomQueriesAction;
@@ -190,6 +191,7 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->name('admin.')->gr
     // Admin Dashboard
     Route::get('/', [AdminController::class, 'index'])->name('dashboard');
     Route::get('/test', [AdminController::class, 'testEngine'])->name('test-engine');
+    Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics');
     Route::get('/marketing', [AdminMarketingController::class, 'index'])->name('marketing');
     Route::get('/marketing/data', [AdminMarketingController::class, 'data'])->name('marketing.data');
     // Future routes can go here (e.g., users management, tournaments approval, etc.)

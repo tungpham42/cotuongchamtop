@@ -57,6 +57,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(UpdatePuzzleSlugsCommand::class)->hourly();
         $schedule->command(CreateNewRoom::class)->everySixHours($minutes = 0);
         // $schedule->command(UpdateSitemapCommand::class)->daily();
+        $schedule->command('analytics:prune')->daily();
 
         // Supervisor (/etc/supervisord.d/xiangqi-workers.ini) manages the Xiangqi
         // worker pool directly on production. XiangqiPoolEnsureCommand was intended

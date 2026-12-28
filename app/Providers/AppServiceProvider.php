@@ -13,6 +13,7 @@ use App\Services\SingleEliminationBracketGenerator;
 use App\Presenters\UserPresenter;
 use App\Http\Middleware\RedirectPublicPathUrls;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use MltStephane\LaravelAnalytics\Models\Event as AnalyticsPackageEvent;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -48,6 +49,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // The analytics package stamps events with a UTC Carbon instance, while
+        // the rest of its columns (and its queries) use the app timezone.
+        if (class_exists(AnalyticsPackageEvent::class)) {
+            AnalyticsPackageEvent::creating(function (AnalyticsPackageEvent $event) {
+                $event->created_at = now();
+            });
+        }
+
         // Redirect /public/... and /index.php/... requests to the clean URL.
         if (! $this->app->runningInConsole()) {
             $this->app->make(HttpKernel::class)

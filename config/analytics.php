@@ -1,5 +1,12 @@
 <?php
 
+/*
+ * Two features share this file:
+ *  - GA4 reports on the Marketing page (property_id ... funnel).
+ *  - mltstephane/laravel-analytics, first-party tracking on the Analytics page
+ *    (enabled ... server). The package merges its defaults one level deep, so
+ *    keep each of its arrays complete when editing.
+ */
 return [
 
     /*
@@ -87,6 +94,47 @@ return [
             'currency' => env('GA_FUNNEL_BOFU_CURRENCY', 'VND'), // display only, revenue mode
             'label' => env('GA_FUNNEL_BOFU_LABEL'),
         ],
+    ],
+
+    // ---- mltstephane/laravel-analytics -------------------------------------
+
+    'enabled' => env('ANALYTICS_ENABLED', true),
+
+    'collect' => [
+        'uri' => 'analytics/collect',
+        // Comma-separated host names. Empty = the host of APP_URL only.
+        'domains' => array_filter(explode(',', (string) env('ANALYTICS_DOMAINS', ''))),
+        'ignore_bots' => true,
+        'ignore_paths' => [],
+        'ignore_ips' => [],
+        'rate_limit' => 60,
+        'session_timeout' => 30,
+    ],
+
+    // Keep disabled: the package's own /analytics page is open to every
+    // logged-in user. The admin-only page is /admin/analytics.
+    'dashboard' => [
+        'enabled' => false,
+        'prefix' => 'analytics',
+        'middleware' => ['web', 'auth'],
+    ],
+
+    'tracker' => [
+        'script_path' => 'js/tracker.js',
+        'auto_track' => true,
+        'respect_do_not_track' => true,
+    ],
+
+    'geolocation' => [
+        'driver' => null,
+    ],
+
+    'prune' => [
+        'days' => 365,
+    ],
+
+    'server' => [
+        'visitor_uuid' => 'server',
     ],
 
 ];
