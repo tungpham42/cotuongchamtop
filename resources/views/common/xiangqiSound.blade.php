@@ -3,12 +3,14 @@
      * XiangqiSound — Physically-inspired Web Audio sound engine.
      *
      * Everything is synthesized at runtime (no audio assets):
-     *  - Wood: noise "click" transient + modal partials + board thump, with
-     *    per-hit randomization so no two moves sound identical.
+     *  - Wood: each impact is rendered sample by sample (contact crack + damped
+     *    board and piece resonances + soft clipping), with per-hit
+     *    randomization so no two moves sound identical.
      *  - Bell / gong: inharmonic modal synthesis with slow "bloom" partials.
      *  - Taiko: pitch-dropping membrane + stick attack.
      *  - Guzheng-style pluck: filtered, bright-to-dark string voice (D major pentatonic).
-     *  - Shared master bus: compressor + generated wooden-room reverb.
+     *  - Shared master bus: compressor + generated wooden-room reverb, plus a
+     *    short, tight room for the wood impacts.
      */
     (function () {
         'use strict';
@@ -19,7 +21,7 @@
         const MASTER_GAIN = 0.9;
 
         let ctx = null;
-        let bus = null;        // { master, dry, send }
+        let bus = null;        // { master, dry, send, room }
         let noiseBuf = null;
         let volume = 1;
 
@@ -76,7 +78,12 @@
             master.connect(comp);
             comp.connect(c.destination);
 
-            bus = { master, dry, send };
+            // Short room for wood hits: a long tail would blur the "crack"
+            const room = c.createConvolver();
+            room.buffer = makeImpulse(c, 0.28, 4);
+            room.connect(master);
+
+            bus = { master, dry, send, room };
 
             // 2s of white noise, reused by every noise voice
             noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
@@ -133,7 +140,7 @@
                 const s = ctx.createGain();
                 s.gain.value = o.wet;
                 last.connect(s);
-                s.connect(bus.send);
+                s.connect(o.tight ? bus.room : bus.send);
             }
         }
 
@@ -217,6 +224,80 @@
         // Instruments
         // ---------------------------------------------------------------------
 
+        // Resonances of a thick wooden disc hitting a wooden board.
+        // [frequency Hz, amplitude, decay time constant in seconds, is board]
+        const WOOD_MODES = [
+            [118, 0.55, 0.030, true],
+            [192, 0.90, 0.026, true],
+            [355, 0.70, 0.019, true],
+            [610, 0.55, 0.013, true],
+            [1040, 0.80, 0.0085, false],
+            [1720, 0.70, 0.0065, false],
+            [2650, 0.50, 0.0045, false],
+            [3900, 0.30, 0.0028, false]
+        ];
+
+        /**
+         * Render one impact into a mono buffer. Doing this per sample gives an
+         * instant attack and lets the hit be clipped like a real hard slam,
+         * which separate oscillators cannot do.
+         */
+        function renderImpact(pitch, vel, bright, size) {
+            const sr = ctx.sampleRate;
+            const len = Math.floor(sr * (0.06 + 0.14 * size));
+            const buf = ctx.createBuffer(1, len, sr);
+            const d = buf.getChannelData(0);
+
+            // `pitch` keeps its old meaning (210 = normal piece). The piece's
+            // resonances follow it closely; the big board barely moves.
+            const ratio = pitch / 210;
+
+            WOOD_MODES.forEach(function (m) {
+                const isBoard = m[3];
+                const f = m[0] * Math.pow(ratio, isBoard ? 0.25 : 0.55) * jit(1, 0.045);
+                const amp = m[1] * jit(1, 0.25) * (isBoard ? vel : bright);
+                const tau = m[2] * size * jit(1, 0.15);
+                const step = 2 * Math.PI * f / sr;
+                const fall = Math.exp(-1 / (tau * sr));
+                const phase = rnd(-0.3, 0.3);
+                let env = amp;
+                for (let i = 0; i < len; i++) {
+                    d[i] += env * Math.sin(step * i + phase);
+                    env *= fall;
+                }
+            });
+
+            // Contact noise: a very short bright "crack" over a duller "slap"
+            const crackFall = Math.exp(-1 / (0.0011 * sr));
+            const slapFall = Math.exp(-1 / (0.007 * size * sr));
+            const slapCoef = 1 - Math.exp(-2 * Math.PI * 2600 * bright / sr);
+            let crack = 2.4 * bright * vel;
+            let slap = 1.5;
+            let prev = 0;
+            let low = 0;
+            for (let i = 0; i < len; i++) {
+                const n = Math.random() * 2 - 1;
+                low += (n - low) * slapCoef;
+                d[i] += (n - prev) * 0.5 * crack + low * slap;
+                prev = n;
+                crack *= crackFall;
+                slap *= slapFall;
+            }
+
+            // Soft clip (harder hits drive harder), normalise, fade the tail out
+            const drive = 0.5 + 0.9 * vel;
+            let peak = 0;
+            for (let i = 0; i < len; i++) {
+                d[i] = Math.tanh(d[i] * drive * 0.55);
+                peak = Math.max(peak, Math.abs(d[i]));
+            }
+            const fade = Math.floor(sr * 0.008);
+            for (let i = 0; i < len; i++) {
+                d[i] *= Math.min(1, (len - i) / fade) / (peak || 1);
+            }
+            return buf;
+        }
+
         /**
          * Wooden piece striking a wooden board.
          * @param {number} t     start time
@@ -227,22 +308,20 @@
             const vel = o.vel !== undefined ? o.vel : 0.8;
             const bright = o.bright || 1;
             const size = o.size || 1;
-            const pan = o.pan || 0;
-            const wet = o.wet !== undefined ? o.wet : 0.12;
 
-            // 1. Contact click (the sharp "tak")
-            noise(t, { type: 'bandpass', freq: 3200 * bright, freqEnd: 1400, q: 0.9, gain: 0.5 * vel, decay: 0.012, pan: pan, wet: 0.05 });
-            noise(t, { type: 'highpass', freq: 5200, gain: 0.1 * vel, decay: 0.006, pan: pan, wet: 0 });
+            const src = ctx.createBufferSource();
+            src.buffer = renderImpact(pitch, vel, bright, size);
 
-            // 2. Wooden body — inharmonic partials with quick decays
-            const partials = [[1, 1, 0.07], [2.32, 0.55, 0.05], [3.76, 0.32, 0.035], [5.4, 0.16, 0.022]];
-            partials.forEach(function (p) {
-                const f = pitch * p[0] * jit(1, 0.01);
-                voice(t, { freq: f, freqEnd: f * 0.97, glide: p[2], gain: 0.4 * vel * p[1], decay: p[2] * size, pan: pan, wet: wet });
-            });
+            const g = ctx.createGain();
+            g.gain.value = 0.95 * vel;
 
-            // 3. Board thump (the hollow "thock" underneath)
-            voice(t, { freq: jit(115, 0.06), freqEnd: 62, glide: 0.06, gain: 0.5 * vel, decay: 0.09 * size, pan: pan, wet: 0.2 });
+            src.connect(g);
+            route(g, { pan: o.pan || 0, wet: o.wet !== undefined ? o.wet : 0.22, tight: true });
+
+            src.start(t);
+            src.onended = function () {
+                try { src.disconnect(); g.disconnect(); } catch (e) { /* already gone */ }
+            };
         }
 
         /** Inharmonic bell: bright strike that rings and fades. */
@@ -336,23 +415,25 @@
         // Public sound cues
         // ---------------------------------------------------------------------
         const XiangqiSound = {
-            /** Standard move: piece set down firmly, with a tiny settling contact. */
+            /** Standard move: piece slapped down, with a tiny rebound. */
             playMove() {
                 play(function (t) {
-                    woodHit(t, { pitch: rnd(190, 235), vel: rnd(0.75, 0.95), pan: rnd(-0.12, 0.12) });
-                    woodHit(t + 0.028, { pitch: rnd(330, 400), vel: 0.22, size: 0.5, bright: 1.2 });
+                    const pan = rnd(-0.12, 0.12);
+                    woodHit(t, { pitch: rnd(195, 230), vel: rnd(0.85, 1), size: 1.05, pan: pan });
+                    woodHit(t + rnd(0.026, 0.034), { pitch: rnd(330, 390), vel: 0.18, size: 0.45, pan: pan });
                 });
             },
 
-            /** Capture: a hard slam, a clash with the captured piece, then it rattles away. */
+            /** Capture: piece cracks onto piece, slams into the board, the loser clatters off. */
             playCapture() {
                 play(function (t) {
-                    woodHit(t, { pitch: rnd(165, 185), vel: 1, bright: 1.3, size: 1.25 });
-                    woodHit(t + 0.022, { pitch: rnd(300, 330), vel: 0.6, bright: 1.4, size: 0.8 });
-                    noise(t + 0.01, { type: 'bandpass', freq: 1800, freqEnd: 700, q: 0.8, gain: 0.12, decay: 0.06, wet: 0.1 });
+                    woodHit(t, { pitch: rnd(330, 370), vel: 0.8, bright: 1.45, size: 0.7 });
+                    woodHit(t + 0.016, { pitch: rnd(150, 170), vel: 1, bright: 1.25, size: 1.5 });
+                    noise(t + 0.03, { type: 'bandpass', freq: 2200, freqEnd: 900, q: 1.1, gain: 0.09, decay: 0.07, wet: 0.1 });
+                    let dt = 0.085;
                     for (let i = 0; i < 4; i++) {
-                        const dt = 0.07 + i * rnd(0.035, 0.06) * (1 + i * 0.5);
-                        woodHit(t + dt, { pitch: rnd(380, 520), vel: 0.3 / (i + 1), size: 0.6, pan: rnd(-0.3, 0.3) });
+                        woodHit(t + dt, { pitch: rnd(360, 500), vel: 0.45 / (i + 1), size: 0.55, pan: rnd(-0.3, 0.3) });
+                        dt += rnd(0.045, 0.065) * (1 - i * 0.18);
                     }
                 });
             },
