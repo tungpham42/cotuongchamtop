@@ -31,4 +31,23 @@
             @endif
         </dl>
     </div>
+
+    @if ($payment->shares->isNotEmpty() || $payment->status === \App\Models\PayosPayment::STATUS_PAID)
+        <div class="mt-6 max-w-3xl bg-white rounded-2xl shadow-soft border border-slate-100 p-6 text-sm">
+            <h2 class="mb-3 font-bold">Chia cho cổ đông</h2>
+            @forelse ($payment->shares as $share)
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-2">
+                    <a href="{{ route('admin.shareholder-payments.show', $share->payment) }}" class="font-semibold text-indigo-700">{{ $share->payment->transferNote() }}</a>
+                    <span>{{ $share->payment->shareholder->name }} · {{ $share->payment->percentageLabel() }}</span>
+                    <span class="text-slate-500">{{ $share->payment->isPaid() ? 'Đã thanh toán' : 'Chờ thanh toán' }}</span>
+                    <span class="font-semibold tabular-nums">{{ number_format($share->share_amount, 0, ',', '.') }} ₫</span>
+                </div>
+            @empty
+                <p class="text-slate-400">Giao dịch này chưa được chia cho cổ đông nào.</p>
+            @endforelse
+            @if ($payment->shares->isNotEmpty())
+                <p class="border-t border-slate-100 pt-3 text-slate-500">Tổng đã chia: <b class="text-slate-900">{{ number_format($payment->shares->sum('share_amount'), 0, ',', '.') }} ₫</b> trên {{ number_format($payment->amount, 0, ',', '.') }} ₫</p>
+            @endif
+        </div>
+    @endif
 @endsection

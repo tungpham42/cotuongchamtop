@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Shareholder;
 use App\Models\ShareholderPayment;
+use App\Models\ShareholderPaymentIncome;
 use App\Services\ShareholderPaymentNotifier;
 use App\Services\ShareholderPayoutCalculator;
 use App\Services\VietQrService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -19,7 +21,7 @@ class AdminShareholderPaymentController extends Controller
 {
     public function index(Request $request)
     {
-        $payments = ShareholderPayment::with('shareholder')->latest('id')->paginate(20);
+        $payments = ShareholderPayment::with('shareholder')->withCount('incomes')->latest('id')->paginate(20);
         $totalPaid = ShareholderPayment::paid()->sum('amount');
         $shareholders = Shareholder::orderBy('name')->get();
         $selected = (int) old('shareholder_id', $request->query('shareholder'));
@@ -31,16 +33,16 @@ class AdminShareholderPaymentController extends Controller
     public function quote(Request $request, ShareholderPayoutCalculator $calculator)
     {
         $data = $this->validateTerms($request);
+        $shareholder = Shareholder::findOrFail($data['shareholder_id']);
+        $quote = $calculator->quote($shareholder, ...$this->terms($data));
 
-        return response()->json($calculator->quote(...$this->terms($data)));
+        return response()->json(Arr::except($quote, 'incomes'));
     }
 
     /** Creates a payout and shows its QR. One pending payout per shareholder. */
     public function store(Request $request, ShareholderPayoutCalculator $calculator)
     {
-        $data = $this->validateTerms($request, [
-            'shareholder_id' => ['required', Rule::exists('shareholders', 'id')->withoutTrashed()],
-        ]);
+        $data = $this->validateTerms($request);
         [$from, $to, $percentage] = $this->terms($data);
 
         // One creation at a time, so two requests can't both take the last free percent.
@@ -52,12 +54,12 @@ class AdminShareholderPaymentController extends Controller
                     return $pending;
                 }
 
-                $quote = $calculator->quote($from, $to, $percentage);
+                $quote = $calculator->quote($shareholder, $from, $to, $percentage);
                 if ($quote['error']) {
                     throw ValidationException::withMessages(['percentage' => $quote['error']]);
                 }
 
-                return $shareholder->payments()->create([
+                $payment = $shareholder->payments()->create([
                     'amount' => $quote['amount'],
                     'percentage' => $percentage,
                     'period_from' => $from->toDateString(),
@@ -68,6 +70,16 @@ class AdminShareholderPaymentController extends Controller
                     'bank_account' => $shareholder->bank_account,
                     'status' => ShareholderPayment::PENDING,
                 ]);
+
+                // Cancelling the payout deletes these links, which frees the orders again.
+                foreach (array_chunk($quote['incomes'], 500) as $chunk) {
+                    ShareholderPaymentIncome::insert(array_map(
+                        fn (array $income) => $income + ['shareholder_payment_id' => $payment->id],
+                        $chunk
+                    ));
+                }
+
+                return $payment;
             }
         ));
 
@@ -91,7 +103,9 @@ class AdminShareholderPaymentController extends Controller
                 $payment->bank_bin, $payment->bank_account, $payment->amount, $payment->transferNote()
             ));
 
-        return view('admin.shareholder-payments.show', compact('payment', 'qr'));
+        $incomes = $payment->incomes()->orderBy('paid_at')->orderBy('id')->paginate(50);
+
+        return view('admin.shareholder-payments.show', compact('payment', 'qr', 'incomes'));
     }
 
     /**
@@ -144,9 +158,10 @@ class AdminShareholderPaymentController extends Controller
         );
     }
 
-    private function validateTerms(Request $request, array $extra = []): array
+    private function validateTerms(Request $request): array
     {
-        return $request->validate($extra + [
+        return $request->validate([
+            'shareholder_id' => ['required', Rule::exists('shareholders', 'id')->withoutTrashed()],
             'period_from' => ['required', 'date_format:Y-m-d'],
             // Only finished days: today's revenue can still grow.
             'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from', 'before:today'],

@@ -35,4 +35,10 @@ class PayosPayment extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /** What shareholder payouts have taken from this order. */
+    public function shares()
+    {
+        return $this->hasMany(ShareholderPaymentIncome::class);
+    }
 }

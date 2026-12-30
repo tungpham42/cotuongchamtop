@@ -32,7 +32,7 @@
             </label>
         </div>
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p id="payoutQuote" class="text-sm text-slate-500" aria-live="polite">Nhập tỷ lệ để xem số tiền sẽ chi.</p>
+            <p id="payoutQuote" class="text-sm text-slate-500" aria-live="polite">Chọn cổ đông và nhập tỷ lệ để xem số tiền sẽ chi.</p>
             <button class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold"><i class="fa-solid fa-qrcode mr-1"></i> Tạo mã VietQR</button>
         </div>
     </form>
@@ -55,8 +55,11 @@ document.addEventListener('DOMContentLoaded', function () {
     async function update() {
         const request = ++latest;
         const params = new URLSearchParams();
-        for (const name of ['period_from', 'period_to', 'percentage']) params.set(name, form.elements[name].value);
-        if (!params.get('percentage')) return;
+        for (const name of ['shareholder_id', 'period_from', 'period_to', 'percentage']) params.set(name, form.elements[name].value);
+        if (!params.get('shareholder_id') || !params.get('percentage')) {
+            output.textContent = 'Chọn cổ đông và nhập tỷ lệ để xem số tiền sẽ chi.';
+            return;
+        }
 
         let text;
         try {
@@ -64,8 +67,9 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = await response.json();
             text = !response.ok
                 ? data.message
-                : 'Doanh thu kỳ: ' + vnd(data.revenue) + ' → Số tiền chi: ' + vnd(data.amount)
+                : data.count + ' giao dịch PayOS, tổng ' + vnd(data.revenue) + ' → Số tiền chi: ' + vnd(data.amount)
                     + ' · Còn có thể chia: ' + data.available.toLocaleString('vi-VN') + '%'
+                    + (data.skipped ? ' · Bỏ qua ' + data.skipped + ' giao dịch đã chia cho cổ đông này' : '')
                     + (data.error ? '. ' + data.error : '');
         } catch (error) {
             text = 'Không tính được số tiền. Vui lòng thử lại.';

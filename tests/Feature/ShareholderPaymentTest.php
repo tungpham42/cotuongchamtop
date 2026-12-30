@@ -6,6 +6,7 @@ use App\Mail\ShareholderPaymentMail;
 use App\Models\PayosPayment;
 use App\Models\Shareholder;
 use App\Models\ShareholderPayment;
+use App\Models\ShareholderPaymentIncome;
 use App\Models\User;
 use App\Services\VietQrService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -123,9 +124,12 @@ class ShareholderPaymentTest extends TestCase
         $this->assertSame(600000, ShareholderPayment::first()->amount);
         $this->assertSame(1000001, ShareholderPayment::first()->revenue_base);
 
-        // Covering both: each day already has 60% taken, so 40% is free, not -20%.
-        $this->getJson(route('admin.shareholder-payments.quote', ['percentage' => 40] + $range(14, 1)))
-            ->assertOk()->assertJson(['revenue' => 2000001, 'amount' => 800000, 'available' => 40, 'error' => null]);
+        // Covering both: each order already has 60% taken, so 40% is free, not -20%.
+        $this->getJson(route('admin.shareholder-payments.quote', [
+            'shareholder_id' => $this->shareholder('Q')->id, 'percentage' => 40,
+        ] + $range(14, 1)))
+            ->assertOk()->assertJson(['revenue' => 2000001, 'amount' => 800000, 'available' => 40, 'count' => 2, 'error' => null])
+            ->assertJsonMissingPath('incomes');
         $pay('C', 40.01, $range(14, 1))->assertSessionHasErrors('percentage');
         $pay('D', 40, $range(14, 1))->assertSessionHasNoErrors();
         $pay('E', 0.01, $range(8, 8))->assertSessionHasErrors('percentage');
@@ -134,6 +138,75 @@ class ShareholderPaymentTest extends TestCase
         $pay('G', 10, $range(30, 20))->assertSessionHasErrors('percentage'); // no revenue
         $pay('H', 100.5, $range(30, 20))->assertSessionHasErrors('percentage');
         $this->assertSame(3, ShareholderPayment::count());
+    }
+
+    public function test_each_payout_is_linked_to_the_paid_payos_orders_it_takes_from(): void
+    {
+        $this->actingAs($this->admin());
+        $this->revenue(100000, now()->subDays(5));
+        $this->revenue(33333, now()->subDays(4));
+        [$first, $second] = PayosPayment::orderBy('id')->get()->all();
+        $a = $this->shareholder('A');
+        $terms = [
+            'shareholder_id' => $a->id, 'percentage' => 10,
+            'period_from' => now()->subDays(7)->toDateString(), 'period_to' => now()->subDay()->toDateString(),
+        ];
+
+        $this->post(route('admin.shareholder-payments.store'), $terms)->assertSessionHasNoErrors();
+        $payout = ShareholderPayment::firstOrFail();
+        $this->assertSame([10000, 3333], $payout->incomes()->orderBy('id')->pluck('share_amount')->all());
+        $this->assertSame(13333, $payout->amount);
+        $this->assertSame(133333, $payout->revenue_base);
+
+        // Cancelling frees the orders.
+        $this->delete(route('admin.shareholder-payments.destroy', $payout));
+        $this->assertSame(0, ShareholderPaymentIncome::count());
+
+        $this->post(route('admin.shareholder-payments.store'), $terms)->assertSessionHasNoErrors();
+        $payout = ShareholderPayment::firstOrFail();
+        $this->post(route('admin.shareholder-payments.confirm', $payout), ['transferred' => 1]);
+
+        // The same period again: nothing left for this shareholder.
+        $this->post(route('admin.shareholder-payments.store'), $terms)->assertSessionHasErrors('percentage');
+
+        // An order that shows up late in the period is paid on its own.
+        $this->revenue(50000, now()->subDays(3));
+        $this->post(route('admin.shareholder-payments.store'), $terms)->assertSessionHasNoErrors();
+        $late = ShareholderPayment::latest('id')->firstOrFail();
+        $this->assertSame(5000, $late->amount);
+        $this->assertSame(1, $late->incomes()->count());
+
+        $this->get(route('admin.shareholder-payments.show', $late))->assertOk()
+            ->assertSee('#' . $late->incomes()->first()->order_code);
+        $this->get(route('admin.finance.show', $first))->assertOk()->assertSee($payout->transferNote());
+        $this->get(route('admin.finance.transactions'))->assertOk()->assertSee('10.000 ₫');
+        $this->assertStringContainsString(",10000\n", $this->get(route('admin.finance.transactions.export'))->streamedContent());
+
+        // Payout history outlives a deleted order.
+        $second->delete();
+        $this->assertSame(13333, (int) $payout->incomes()->sum('share_amount'));
+        $this->get(route('admin.shareholder-payments.show', $payout))->assertOk()->assertSee('đơn đã bị xóa');
+    }
+
+    public function test_migration_links_existing_payouts_to_their_orders(): void
+    {
+        $migration = require database_path('migrations/2026_12_30_000003_create_shareholder_payment_incomes_table.php');
+        $migration->down();
+
+        $this->revenue(100005, now()->subDays(3));
+        $this->revenue(100005, now()->subDays(2));
+        $payout = $this->shareholder('Old')->payments()->create([
+            'amount' => 20001, 'percentage' => 10, 'revenue_base' => 200010,
+            'period_from' => now()->subDays(7), 'period_to' => now()->subDay(),
+            'bank_name' => 'Vietcombank', 'bank_bin' => '970436', 'bank_account' => '123456',
+        ]);
+        // Recorded after the payout was made, so it was not part of it.
+        $this->travel(1)->minutes();
+        $this->revenue(70000, now()->subDays(2));
+
+        $migration->up();
+
+        $this->assertSame([10000, 10001], $payout->incomes()->orderBy('id')->pluck('share_amount')->all());
     }
 
     public function test_finance_panel_counts_confirmed_payouts_as_money_out(): void

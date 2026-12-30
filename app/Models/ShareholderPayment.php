@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ShareholderPayment extends Model
 {
@@ -31,6 +32,12 @@ class ShareholderPayment extends Model
     public function shareholder(): BelongsTo
     {
         return $this->belongsTo(Shareholder::class)->withTrashed();
+    }
+
+    /** The PayOS orders this payout is taken from. */
+    public function incomes(): HasMany
+    {
+        return $this->hasMany(ShareholderPaymentIncome::class);
     }
 
     /** Confirmed payouts: the only money counted as "Tiền ra" in the Finance panel. */

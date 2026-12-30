@@ -55,14 +55,6 @@ class FinanceReportService
         ];
     }
 
-    /** PayOS revenue in a period. Payout percentages are applied to this figure. */
-    public function revenue(Carbon $from, Carbon $to): int
-    {
-        return (int) PayosPayment::where('status', PayosPayment::STATUS_PAID)
-            ->whereBetween('paid_at', [$from, $to])
-            ->sum('amount');
-    }
-
     /** The payouts that make up "money out" for the period. */
     public function payouts(Carbon $from, Carbon $to): Collection
     {

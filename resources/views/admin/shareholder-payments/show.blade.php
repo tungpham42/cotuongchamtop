@@ -46,4 +46,32 @@
             </div>
         @endif
     </div>
+
+    <div class="mt-6 max-w-3xl bg-white rounded-2xl shadow-soft border border-slate-100 overflow-x-auto">
+        <h2 class="px-5 py-4 font-bold">Giao dịch PayOS được chia ({{ $incomes->total() }})</h2>
+        <table class="min-w-full divide-y divide-slate-100 text-sm">
+            <thead class="bg-slate-50 text-left text-slate-500">
+                <tr><th class="px-5 py-3">Mã đơn</th><th class="px-5 py-3">Thanh toán lúc</th><th class="px-5 py-3 text-right">Số tiền đơn</th><th class="px-5 py-3 text-right">Phần chia</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($incomes as $income)
+                    <tr>
+                        <td class="px-5 py-3">
+                            @if ($income->payos_payment_id)
+                                <a href="{{ route('admin.finance.show', $income->payos_payment_id) }}" class="font-semibold text-indigo-700">#{{ $income->order_code }}</a>
+                            @else
+                                #{{ $income->order_code }} <span class="text-slate-400">(đơn đã bị xóa)</span>
+                            @endif
+                        </td>
+                        <td class="px-5 py-3 whitespace-nowrap">{{ $income->paid_at->format('d/m/Y H:i') }}</td>
+                        <td class="px-5 py-3 text-right tabular-nums whitespace-nowrap">{{ number_format($income->income_amount, 0, ',', '.') }} ₫</td>
+                        <td class="px-5 py-3 text-right tabular-nums whitespace-nowrap font-semibold">{{ number_format($income->share_amount, 0, ',', '.') }} ₫</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="px-5 py-8 text-center text-slate-400">Khoản này được tạo trước khi liên kết giao dịch PayOS.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    <div class="mt-4 max-w-3xl">{{ $incomes->links() }}</div>
 @endsection

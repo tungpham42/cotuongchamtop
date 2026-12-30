@@ -69,17 +69,17 @@ class AdminFinanceController extends Controller
     {
         $query = $this->filteredTransactions($request);
         $filteredTotal = (int) (clone $query)->sum('amount');
-        $payments = $query->with('user')->latest('id')->paginate(20)->withQueryString();
+        $payments = $query->with('user')->withSum('shares', 'share_amount')->latest('id')->paginate(20)->withQueryString();
 
         return view('admin.finance.transactions', compact('payments', 'filteredTotal'));
     }
 
     public function exportTransactions(Request $request): StreamedResponse
     {
-        $query = $this->filteredTransactions($request)->with('user');
+        $query = $this->filteredTransactions($request)->with('user')->withSum('shares', 'share_amount');
 
         return $this->csv('payos-transactions-' . now()->format('Y-m-d_His') . '.csv', function ($out) use ($query) {
-            fputcsv($out, ['Mã đơn', 'Người dùng', 'Email', 'Gói', 'Số tiền', 'Trạng thái', 'Tạo lúc', 'Thanh toán lúc']);
+            fputcsv($out, ['Mã đơn', 'Người dùng', 'Email', 'Gói', 'Số tiền', 'Trạng thái', 'Tạo lúc', 'Thanh toán lúc', 'Đã chia cổ đông']);
             $query->chunkById(1000, function ($payments) use ($out) {
                 foreach ($payments as $payment) {
                     fputcsv($out, [
@@ -91,6 +91,7 @@ class AdminFinanceController extends Controller
                         self::STATUSES[$payment->status] ?? $payment->status,
                         $payment->created_at?->format('Y-m-d H:i:s'),
                         $payment->paid_at?->format('Y-m-d H:i:s'),
+                        (int) $payment->shares_sum_share_amount,
                     ]);
                 }
             });
@@ -99,7 +100,7 @@ class AdminFinanceController extends Controller
 
     public function show(PayosPayment $payment)
     {
-        $payment->load('user');
+        $payment->load('user', 'shares.payment.shareholder');
 
         return view('admin.finance.show', compact('payment'));
     }

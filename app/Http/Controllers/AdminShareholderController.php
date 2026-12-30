@@ -41,7 +41,7 @@ class AdminShareholderController extends Controller
 
     public function show(Shareholder $shareholder)
     {
-        $payments = $shareholder->payments()->latest('id')->paginate(10);
+        $payments = $shareholder->payments()->withCount('incomes')->latest('id')->paginate(10);
 
         return view('admin.shareholders.show', compact('shareholder', 'payments'));
     }

@@ -32,7 +32,7 @@
     <div class="bg-white rounded-2xl shadow-soft border border-slate-100 overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-100 text-sm">
             <thead class="bg-slate-50 text-left text-slate-500">
-                <tr><th class="px-5 py-3">Mã đơn</th><th class="px-5 py-3">Người dùng</th><th class="px-5 py-3">Gói</th><th class="px-5 py-3 text-right">Số tiền</th><th class="px-5 py-3">Trạng thái</th><th class="px-5 py-3">Tạo lúc</th><th class="px-5 py-3">Thanh toán lúc</th></tr>
+                <tr><th class="px-5 py-3">Mã đơn</th><th class="px-5 py-3">Người dùng</th><th class="px-5 py-3">Gói</th><th class="px-5 py-3 text-right">Số tiền</th><th class="px-5 py-3">Trạng thái</th><th class="px-5 py-3">Tạo lúc</th><th class="px-5 py-3">Thanh toán lúc</th><th class="px-5 py-3 text-right">Đã chia cổ đông</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse ($payments as $payment)
@@ -44,9 +44,10 @@
                         <td class="px-5 py-3">@include('admin.finance.status', ['status' => $payment->status])</td>
                         <td class="px-5 py-3 whitespace-nowrap">{{ $payment->created_at?->format('d/m/Y H:i') }}</td>
                         <td class="px-5 py-3 whitespace-nowrap">{{ $payment->paid_at?->format('d/m/Y H:i') ?? '—' }}</td>
+                        <td class="px-5 py-3 text-right tabular-nums whitespace-nowrap">{{ $payment->shares_sum_share_amount === null ? '—' : number_format($payment->shares_sum_share_amount, 0, ',', '.') . ' ₫' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-5 py-10 text-center text-slate-400">Không có giao dịch nào.</td></tr>
+                    <tr><td colspan="8" class="px-5 py-10 text-center text-slate-400">Không có giao dịch nào.</td></tr>
                 @endforelse
             </tbody>
         </table>
