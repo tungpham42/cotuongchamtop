@@ -219,6 +219,8 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->name('admin.')->gr
     Route::controller(AdminShareholderPaymentController::class)->prefix('shareholder-payments')->name('shareholder-payments.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
+        // Must stay above {payment}, otherwise "quote" is read as a payment id.
+        Route::get('quote', 'quote')->name('quote');
         Route::get('{payment}', 'show')->name('show');
         Route::post('{payment}/confirm', 'confirm')->name('confirm');
         Route::post('{payment}/resend', 'resend')->name('resend');

@@ -23,7 +23,7 @@ class FinanceReportService
     {
         $monthly = $from->diffInDays($to) >= self::MAX_DAILY_DAYS;
         $in = $this->dailyTotals(PayosPayment::where('status', PayosPayment::STATUS_PAID), $from, $to);
-        $out = $this->dailyTotals(ShareholderPayment::where('status', ShareholderPayment::PAID), $from, $to);
+        $out = $this->dailyTotals(ShareholderPayment::paid(), $from, $to);
         $opening = $this->netBefore($from);
 
         $rows = $this->cashFlowRows($in, $out, $from, $to, $monthly, $opening);
@@ -53,6 +53,23 @@ class FinanceReportService
             'previousIn' => $previousIn,
             'changePct' => $previousIn ? round(($moneyIn - $previousIn) / $previousIn * 100, 1) : null,
         ];
+    }
+
+    /** PayOS revenue in a period. Payout percentages are applied to this figure. */
+    public function revenue(Carbon $from, Carbon $to): int
+    {
+        return (int) PayosPayment::where('status', PayosPayment::STATUS_PAID)
+            ->whereBetween('paid_at', [$from, $to])
+            ->sum('amount');
+    }
+
+    /** The payouts that make up "money out" for the period. */
+    public function payouts(Carbon $from, Carbon $to): Collection
+    {
+        return ShareholderPayment::paid()->with('shareholder')
+            ->whereBetween('paid_at', [$from, $to])
+            ->latest('paid_at')->latest('id')
+            ->get();
     }
 
     /**
@@ -102,7 +119,7 @@ class FinanceReportService
     {
         $dates = array_filter([
             PayosPayment::where('status', PayosPayment::STATUS_PAID)->min('paid_at'),
-            ShareholderPayment::where('status', ShareholderPayment::PAID)->min('paid_at'),
+            ShareholderPayment::paid()->min('paid_at'),
         ]);
 
         return $dates ? Carbon::parse(min($dates)) : null;
@@ -111,7 +128,7 @@ class FinanceReportService
     private function netBefore(Carbon $from): int
     {
         return (int) PayosPayment::where('status', PayosPayment::STATUS_PAID)->where('paid_at', '<', $from)->sum('amount')
-            - (int) ShareholderPayment::where('status', ShareholderPayment::PAID)->where('paid_at', '<', $from)->sum('amount');
+            - (int) ShareholderPayment::paid()->where('paid_at', '<', $from)->sum('amount');
     }
 
     /** DATE() works on both MySQL and SQLite; months are rolled up in PHP. */

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PayosPayment;
+use App\Models\ShareholderPayment;
 use App\Services\FinanceReportService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +41,8 @@ class AdminFinanceController extends Controller
             'report' => $finance->report($from, $to),
             'breakdown' => $finance->statusBreakdown($from, $to),
             'plans' => $finance->revenueByPlan($from, $to),
+            'payouts' => $finance->payouts($from, $to),
+            'pendingPayouts' => (int) ShareholderPayment::where('status', ShareholderPayment::PENDING)->sum('amount'),
             'pendingCount' => PayosPayment::where('status', PayosPayment::STATUS_PENDING)->count(),
             // Underpaid orders: some money arrived, but they are not counted as revenue.
             'underpaidCount' => PayosPayment::where('status', PayosPayment::STATUS_FAILED)

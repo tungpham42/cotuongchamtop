@@ -46,7 +46,12 @@
         <div class="{{ $card }}">
             <div class="text-sm text-slate-500">Tiền ra (chi cổ đông)</div>
             <div class="mt-1 text-2xl font-extrabold">{{ $money($report['moneyOut']) }}</div>
-            <a href="{{ route('admin.shareholder-payments.index') }}" class="mt-1 block text-xs text-indigo-700">Xem các khoản chi</a>
+            <div class="mt-1 text-xs text-slate-400">
+                @if ($report['moneyIn'])
+                    Bằng {{ number_format($report['moneyOut'] / $report['moneyIn'] * 100, 1, ',', '.') }}% tiền vào ·
+                @endif
+                <a href="#payouts" class="text-indigo-700">{{ $payouts->count() }} khoản chi</a>
+            </div>
         </div>
         <div class="{{ $card }}">
             <div class="text-sm text-slate-500">Dòng tiền ròng</div>
@@ -114,6 +119,38 @@
                 </p>
             @endif
         </div>
+    </div>
+
+    <div id="payouts" class="mb-6 bg-white rounded-2xl shadow-soft border border-slate-100 overflow-x-auto">
+        <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="font-bold">Tiền ra: chi cổ đông</h2>
+                @if ($pendingPayouts)
+                    <p class="text-xs text-amber-700">Đang chờ chuyển (mọi thời điểm, chưa tính vào tiền ra): {{ $money($pendingPayouts) }}</p>
+                @endif
+            </div>
+            <a href="{{ route('admin.shareholder-payments.index') }}" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Tạo khoản chi</a>
+        </div>
+        <table class="min-w-full text-sm tabular-nums">
+            <thead class="bg-slate-50 text-slate-500 text-left">
+                <tr><th class="px-5 py-3">Mã</th><th class="px-5 py-3">Cổ đông</th><th class="px-5 py-3">Kỳ doanh thu</th><th class="px-5 py-3 text-right">Tỷ lệ chia</th><th class="px-5 py-3 text-right">Số tiền</th><th class="px-5 py-3 text-right">% tiền ra</th><th class="px-5 py-3">Ngày chi</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($payouts as $payout)
+                    <tr>
+                        <td class="px-5 py-2.5"><a href="{{ route('admin.shareholder-payments.show', $payout) }}" class="font-semibold text-indigo-700">{{ $payout->transferNote() }}</a></td>
+                        <td class="px-5 py-2.5">{{ $payout->shareholder->name }}</td>
+                        <td class="px-5 py-2.5 whitespace-nowrap">{{ $payout->periodLabel() }}</td>
+                        <td class="px-5 py-2.5 text-right">{{ $payout->percentageLabel() }}</td>
+                        <td class="px-5 py-2.5 text-right whitespace-nowrap">{{ $money($payout->amount) }}</td>
+                        <td class="px-5 py-2.5 text-right">{{ $report['moneyOut'] ? number_format($payout->amount / $report['moneyOut'] * 100, 1, ',', '.') : 0 }}%</td>
+                        <td class="px-5 py-2.5 whitespace-nowrap">{{ $payout->paid_at->format('d/m/Y') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Chưa có khoản chi nào trong kỳ.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
 
     <div class="bg-white rounded-2xl shadow-soft border border-slate-100 overflow-auto max-h-[32rem]">

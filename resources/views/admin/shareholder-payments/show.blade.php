@@ -8,6 +8,10 @@
             <div><dt class="text-slate-400">Người nhận</dt><dd class="font-semibold">{{ $payment->shareholder->name }}</dd></div>
             <div><dt class="text-slate-400">Ngân hàng</dt><dd class="font-semibold">{{ $payment->bank_name }}</dd></div>
             <div><dt class="text-slate-400">Số tài khoản</dt><dd class="font-semibold">{{ $payment->bank_account }}</dd></div>
+            @if ($payment->percentage !== null)
+                <div><dt class="text-slate-400">Kỳ doanh thu</dt><dd class="font-semibold">{{ $payment->periodLabel() }}</dd></div>
+                <div><dt class="text-slate-400">Tỷ lệ chia</dt><dd class="font-semibold">{{ $payment->percentageLabel() }} của {{ number_format($payment->revenue_base, 0, ',', '.') }} ₫</dd></div>
+            @endif
             <div><dt class="text-slate-400">Số tiền</dt><dd class="text-2xl font-extrabold">{{ number_format($payment->amount, 0, ',', '.') }} ₫</dd></div>
             <div><dt class="text-slate-400">Nội dung chuyển khoản</dt><dd class="font-semibold">{{ $payment->transferNote() }}</dd></div>
         </dl>

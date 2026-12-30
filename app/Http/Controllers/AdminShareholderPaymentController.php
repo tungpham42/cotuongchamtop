@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Shareholder;
 use App\Models\ShareholderPayment;
 use App\Services\ShareholderPaymentNotifier;
+use App\Services\ShareholderPayoutCalculator;
 use App\Services\VietQrService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class AdminShareholderPaymentController extends Controller
@@ -16,38 +20,64 @@ class AdminShareholderPaymentController extends Controller
     public function index(Request $request)
     {
         $payments = ShareholderPayment::with('shareholder')->latest('id')->paginate(20);
-        $totalPaid = ShareholderPayment::where('status', ShareholderPayment::PAID)->sum('amount');
+        $totalPaid = ShareholderPayment::paid()->sum('amount');
         $shareholders = Shareholder::orderBy('name')->get();
         $selected = (int) old('shareholder_id', $request->query('shareholder'));
 
         return view('admin.shareholder-payments.index', compact('payments', 'totalPaid', 'shareholders', 'selected'));
     }
 
-    /** Creates a payout and shows its QR. One pending payout per shareholder. */
-    public function store(Request $request)
+    /** What a percentage of a period is worth, shown before the payout is created. */
+    public function quote(Request $request, ShareholderPayoutCalculator $calculator)
     {
-        $data = $request->validate([
+        $data = $this->validateTerms($request);
+
+        return response()->json($calculator->quote(...$this->terms($data)));
+    }
+
+    /** Creates a payout and shows its QR. One pending payout per shareholder. */
+    public function store(Request $request, ShareholderPayoutCalculator $calculator)
+    {
+        $data = $this->validateTerms($request, [
             'shareholder_id' => ['required', Rule::exists('shareholders', 'id')->withoutTrashed()],
-            'amount' => ['required', 'integer', 'min:1000', 'max:999999999999'],
-        ], [], ['shareholder_id' => 'cổ đông', 'amount' => 'số tiền']);
+        ]);
+        [$from, $to, $percentage] = $this->terms($data);
 
-        $payment = DB::transaction(function () use ($data) {
-            $shareholder = Shareholder::lockForUpdate()->findOrFail($data['shareholder_id']);
+        // One creation at a time, so two requests can't both take the last free percent.
+        $payment = Cache::lock('shareholder-payout', 10)->block(5, fn () => DB::transaction(
+            function () use ($data, $from, $to, $percentage, $calculator) {
+                $shareholder = Shareholder::lockForUpdate()->findOrFail($data['shareholder_id']);
+                $pending = $shareholder->payments()->where('status', ShareholderPayment::PENDING)->first();
+                if ($pending) {
+                    return $pending;
+                }
 
-            return $shareholder->payments()->where('status', ShareholderPayment::PENDING)->first()
-                ?? $shareholder->payments()->create([
-                    'amount' => $data['amount'],
+                $quote = $calculator->quote($from, $to, $percentage);
+                if ($quote['error']) {
+                    throw ValidationException::withMessages(['percentage' => $quote['error']]);
+                }
+
+                return $shareholder->payments()->create([
+                    'amount' => $quote['amount'],
+                    'percentage' => $percentage,
+                    'period_from' => $from->toDateString(),
+                    'period_to' => $to->toDateString(),
+                    'revenue_base' => $quote['revenue'],
                     'bank_name' => $shareholder->bank_name,
                     'bank_bin' => $shareholder->bank_bin,
                     'bank_account' => $shareholder->bank_account,
                     'status' => ShareholderPayment::PENDING,
                 ]);
-        });
+            }
+        ));
 
         $redirect = redirect()->route('admin.shareholder-payments.show', $payment);
 
         // Never swap the amount of a QR that may already have been scanned.
-        if (! $payment->wasRecentlyCreated && $payment->amount !== (int) $data['amount']) {
+        $sameTerms = $payment->percentage === $percentage
+            && $payment->period_from?->toDateString() === $from->toDateString()
+            && $payment->period_to?->toDateString() === $to->toDateString();
+        if (! $payment->wasRecentlyCreated && ! $sameTerms) {
             $redirect->with('error', 'Cổ đông này đang có khoản chờ thanh toán. Hãy xác nhận hoặc hủy khoản đó trước.');
         }
 
@@ -112,6 +142,31 @@ class AdminShareholderPaymentController extends Controller
             $deleted ? 'success' : 'error',
             $deleted ? 'Đã hủy khoản chờ thanh toán.' : 'Không thể hủy khoản đã thanh toán.'
         );
+    }
+
+    private function validateTerms(Request $request, array $extra = []): array
+    {
+        return $request->validate($extra + [
+            'period_from' => ['required', 'date_format:Y-m-d'],
+            // Only finished days: today's revenue can still grow.
+            'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from', 'before:today'],
+            'percentage' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:100'],
+        ], [
+            'period_to.before' => 'Kỳ doanh thu phải kết thúc trước hôm nay.',
+        ], [
+            'shareholder_id' => 'cổ đông', 'period_from' => 'ngày bắt đầu',
+            'period_to' => 'ngày kết thúc', 'percentage' => 'tỷ lệ',
+        ]);
+    }
+
+    /** @return array{0: Carbon, 1: Carbon, 2: float} */
+    private function terms(array $data): array
+    {
+        return [
+            Carbon::parse($data['period_from'])->startOfDay(),
+            Carbon::parse($data['period_to'])->endOfDay(),
+            (float) $data['percentage'],
+        ];
     }
 
     private function notify(Request $request, ShareholderPayment $payment, ShareholderPaymentNotifier $notifier, string $message)
