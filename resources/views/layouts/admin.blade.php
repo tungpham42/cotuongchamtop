@@ -169,6 +169,24 @@
                         </span>
                         Articles
                     </a>
+
+                    <a href="{{ route('admin.shareholders.index') }}"
+                       class="group flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition
+                       {{ request()->routeIs('admin.shareholders.*') ? 'bg-white/10 text-white nav-active' : 'text-slate-400 hover:bg-white/5 hover:text-white' }}">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-white/5">
+                            <i class="fa-solid fa-handshake text-sm"></i>
+                        </span>
+                        Shareholders
+                    </a>
+
+                    <a href="{{ route('admin.shareholder-payments.index') }}"
+                       class="group flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition
+                       {{ request()->routeIs('admin.shareholder-payments.*') ? 'bg-white/10 text-white nav-active' : 'text-slate-400 hover:bg-white/5 hover:text-white' }}">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-white/5">
+                            <i class="fa-solid fa-money-bill-transfer text-sm"></i>
+                        </span>
+                        Payouts
+                    </a>
                 </nav>
 
                 <div class="px-3 mt-6 mb-3 text-[11px] font-bold uppercase tracking-[.18em] text-slate-500">System</div>

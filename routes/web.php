@@ -27,6 +27,8 @@ use App\Http\Controllers\AdminTournamentController;
 use App\Http\Controllers\AdminTournamentParticipantController;
 use App\Http\Controllers\AdminAnalyticsController;
 use App\Http\Controllers\AdminMarketingController;
+use App\Http\Controllers\AdminShareholderController;
+use App\Http\Controllers\AdminShareholderPaymentController;
 use App\Actions\Room\GetRandomRoomAction;
 use App\Actions\Room\GetRoomQueriesAction;
 use App\Actions\User\GetUserQueriesAction;
@@ -203,6 +205,15 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->name('admin.')->gr
     Route::resource('tournaments', AdminTournamentController::class);
     Route::resource('articles', AdminArticleController::class);
     Route::resource('games', AdminGameController::class)->except(['show']);
+    Route::resource('shareholders', AdminShareholderController::class);
+    Route::controller(AdminShareholderPaymentController::class)->prefix('shareholder-payments')->name('shareholder-payments.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{payment}', 'show')->name('show');
+        Route::post('{payment}/confirm', 'confirm')->name('confirm');
+        Route::post('{payment}/resend', 'resend')->name('resend');
+        Route::delete('{payment}', 'destroy')->name('destroy');
+    });
     Route::get('tournaments/{tournament}/participants', [AdminTournamentParticipantController::class, 'index'])->name('tournaments.participants.index');
     Route::post('tournaments/{tournament}/participants', [AdminTournamentParticipantController::class, 'store'])->name('tournaments.participants.store');
     Route::delete('tournaments/{tournament}/participants/{user}', [AdminTournamentParticipantController::class, 'destroy'])->name('tournaments.participants.destroy');
