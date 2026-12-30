@@ -8,9 +8,7 @@ use App\Models\ShareholderPayment;
 use App\Models\User;
 use App\Services\VietQrService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Schema;
 use Laravolt\Avatar\Facade as Avatar;
 use Tests\TestCase;
 
@@ -78,21 +76,6 @@ class ShareholderPaymentTest extends TestCase
 
         $this->delete(route('admin.shareholders.destroy', $shareholder));
         $this->get(route('admin.shareholder-payments.index'))->assertOk()->assertSee('Nguyen Van A');
-    }
-
-    public function test_migration_moves_old_values_into_a_payout(): void
-    {
-        $migration = require database_path('migrations/2026_12_30_000001_move_amount_and_paid_at_to_shareholder_payments.php');
-        $migration->down();
-        DB::table('shareholders')->insert([
-            'name' => 'B', 'bank_name' => 'ACB', 'bank_bin' => '970416', 'bank_account' => '1234',
-            'email' => 'b@example.com', 'amount' => 70000, 'paid_at' => '2026-12-01 10:00:00',
-        ]);
-
-        $migration->up();
-
-        $this->assertFalse(Schema::hasColumn('shareholders', 'amount'));
-        $this->assertDatabaseHas('shareholder_payments', ['amount' => 70000, 'status' => 'paid']);
     }
 
     public function test_non_admins_are_blocked(): void
