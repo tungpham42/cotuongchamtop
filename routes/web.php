@@ -29,6 +29,7 @@ use App\Http\Controllers\AdminAnalyticsController;
 use App\Http\Controllers\AdminMarketingController;
 use App\Http\Controllers\AdminShareholderController;
 use App\Http\Controllers\AdminShareholderPaymentController;
+use App\Http\Controllers\AdminFinanceController;
 use App\Actions\Room\GetRandomRoomAction;
 use App\Actions\Room\GetRoomQueriesAction;
 use App\Actions\User\GetUserQueriesAction;
@@ -196,6 +197,15 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->name('admin.')->gr
     Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics');
     Route::get('/marketing', [AdminMarketingController::class, 'index'])->name('marketing');
     Route::get('/marketing/data', [AdminMarketingController::class, 'data'])->name('marketing.data');
+    Route::controller(AdminFinanceController::class)->prefix('finance')->name('finance.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->name('export');
+        Route::get('transactions', 'transactions')->name('transactions');
+        Route::get('transactions/export', 'exportTransactions')->name('transactions.export');
+        Route::get('transactions/{payment}', 'show')->name('show');
+        Route::post('transactions/{payment}/sync', 'sync')->middleware('throttle:30,1')->name('sync');
+        Route::post('sync-pending', 'syncPending')->middleware('throttle:6,1')->name('sync-pending');
+    });
     // Future routes can go here (e.g., users management, tournaments approval, etc.)
     // Must be declared BEFORE the resource, otherwise "export" is treated as {user}
     Route::get('users/export', [AdminUserController::class, 'export'])->name('users.export');

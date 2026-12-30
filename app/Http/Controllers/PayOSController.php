@@ -146,7 +146,8 @@ class PayOSController extends Controller
 
         if ($orderCode) {
             $payment = PayosPayment::where('order_code', $orderCode)->first();
-            if ($payment) {
+            // This URL is public, so it must never overwrite a paid (or failed) order.
+            if ($payment && in_array($payment->status, [PayosPayment::STATUS_PENDING, PayosPayment::STATUS_CANCELLED], true)) {
                 if ($payment->status !== PayosPayment::STATUS_CANCELLED) {
                     $payment->update([
                         'status' => PayosPayment::STATUS_CANCELLED,
@@ -235,7 +236,8 @@ class PayOSController extends Controller
         );
     }
 
-    private function syncPaymentStatus(PayosPayment $payment): PayosPayment
+    // Public: also used by the payos:sync-pending command and the admin Finance panel.
+    public function syncPaymentStatus(PayosPayment $payment, bool &$failed = false): PayosPayment
     {
         if ($payment->status === PayosPayment::STATUS_PAID) {
             return $payment;
@@ -265,6 +267,7 @@ class PayOSController extends Controller
                 }
             }
         } catch (\Throwable $e) {
+            $failed = true;
             Log::error('PayOS sync payment failed', [
                 'order_code' => $payment->order_code,
                 'error' => $e->getMessage(),

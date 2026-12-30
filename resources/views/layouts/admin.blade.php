@@ -187,6 +187,15 @@
                         </span>
                         Payouts
                     </a>
+
+                    <a href="{{ route('admin.finance.index') }}"
+                       class="group flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition
+                       {{ request()->routeIs('admin.finance.*') ? 'bg-white/10 text-white nav-active' : 'text-slate-400 hover:bg-white/5 hover:text-white' }}">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center bg-white/5">
+                            <i class="fa-solid fa-sack-dollar text-sm"></i>
+                        </span>
+                        Finance
+                    </a>
                 </nav>
 
                 <div class="px-3 mt-6 mb-3 text-[11px] font-bold uppercase tracking-[.18em] text-slate-500">System</div>
