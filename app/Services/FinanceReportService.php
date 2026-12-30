@@ -58,7 +58,7 @@ class FinanceReportService
     /** The payouts that make up "money out" for the period. */
     public function payouts(Carbon $from, Carbon $to): Collection
     {
-        return ShareholderPayment::paid()->with('shareholder')
+        return ShareholderPayment::paid()->with('shareholder', 'income')->withCount('incomes')
             ->whereBetween('paid_at', [$from, $to])
             ->latest('paid_at')->latest('id')
             ->get();

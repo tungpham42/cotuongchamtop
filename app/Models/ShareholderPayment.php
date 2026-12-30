@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ShareholderPayment extends Model
 {
@@ -34,7 +35,13 @@ class ShareholderPayment extends Model
         return $this->belongsTo(Shareholder::class)->withTrashed();
     }
 
-    /** The PayOS orders this payout is taken from. */
+    /** The PayOS order this payout is taken from. */
+    public function income(): HasOne
+    {
+        return $this->hasOne(ShareholderPaymentIncome::class)->ofMany();
+    }
+
+    /** All linked orders: exactly one, except for older payouts that covered a whole period. */
     public function incomes(): HasMany
     {
         return $this->hasMany(ShareholderPaymentIncome::class);
@@ -59,6 +66,18 @@ class ShareholderPayment extends Model
         return $this->period_from && $this->period_to
             ? $this->period_from->format('d/m/Y') . ' – ' . $this->period_to->format('d/m/Y')
             : '—';
+    }
+
+    /** "#123" for the order, or the order count and period of an older multi-order payout. */
+    public function sourceLabel(): string
+    {
+        $count = $this->incomes_count ?? $this->incomes()->count();
+
+        return match (true) {
+            $count === 1 => '#' . $this->income->order_code,
+            $count > 1 => $count . ' đơn, ' . $this->periodLabel(),
+            default => $this->periodLabel(),
+        };
     }
 
     public function isPaid(): bool

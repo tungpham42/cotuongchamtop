@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PayosPayment;
 use App\Models\Shareholder;
 use App\Models\ShareholderPayment;
-use App\Models\ShareholderPaymentIncome;
 use App\Services\ShareholderPaymentNotifier;
 use App\Services\ShareholderPayoutCalculator;
 use App\Services\VietQrService;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -21,40 +20,50 @@ class AdminShareholderPaymentController extends Controller
 {
     public function index(Request $request)
     {
-        $payments = ShareholderPayment::with('shareholder')->withCount('incomes')->latest('id')->paginate(20);
+        $payments = ShareholderPayment::with('shareholder', 'income')->withCount('incomes')->latest('id')->paginate(20);
         $totalPaid = ShareholderPayment::paid()->sum('amount');
         $shareholders = Shareholder::orderBy('name')->get();
         $selected = (int) old('shareholder_id', $request->query('shareholder'));
 
-        return view('admin.shareholder-payments.index', compact('payments', 'totalPaid', 'shareholders', 'selected'));
+        $orderCode = old('order_code', $request->query('order'));
+        // Suggestions only: the code of any older paid order can still be typed in.
+        $recentOrders = PayosPayment::where('status', PayosPayment::STATUS_PAID)
+            ->latest('paid_at')->latest('id')->limit(100)->get();
+
+        return view('admin.shareholder-payments.index', compact(
+            'payments', 'totalPaid', 'shareholders', 'selected', 'orderCode', 'recentOrders'
+        ));
     }
 
-    /** What a percentage of a period is worth, shown before the payout is created. */
+    /** What a percentage of an order is worth, shown before the payout is created. */
     public function quote(Request $request, ShareholderPayoutCalculator $calculator)
     {
         $data = $this->validateTerms($request);
-        $shareholder = Shareholder::findOrFail($data['shareholder_id']);
-        $quote = $calculator->quote($shareholder, ...$this->terms($data));
+        $quote = $calculator->quote(
+            Shareholder::findOrFail($data['shareholder_id']),
+            $this->order($data),
+            (float) $data['percentage']
+        );
 
-        return response()->json(Arr::except($quote, 'incomes'));
+        return response()->json(Arr::except($quote, 'income'));
     }
 
-    /** Creates a payout and shows its QR. One pending payout per shareholder. */
+    /** Creates a payout for one order and shows its QR. One pending payout per shareholder. */
     public function store(Request $request, ShareholderPayoutCalculator $calculator)
     {
         $data = $this->validateTerms($request);
-        [$from, $to, $percentage] = $this->terms($data);
+        $percentage = (float) $data['percentage'];
 
         // One creation at a time, so two requests can't both take the last free percent.
         $payment = Cache::lock('shareholder-payout', 10)->block(5, fn () => DB::transaction(
-            function () use ($data, $from, $to, $percentage, $calculator) {
+            function () use ($data, $percentage, $calculator) {
                 $shareholder = Shareholder::lockForUpdate()->findOrFail($data['shareholder_id']);
                 $pending = $shareholder->payments()->where('status', ShareholderPayment::PENDING)->first();
                 if ($pending) {
                     return $pending;
                 }
 
-                $quote = $calculator->quote($shareholder, $from, $to, $percentage);
+                $quote = $calculator->quote($shareholder, $this->order($data), $percentage);
                 if ($quote['error']) {
                     throw ValidationException::withMessages(['percentage' => $quote['error']]);
                 }
@@ -62,8 +71,6 @@ class AdminShareholderPaymentController extends Controller
                 $payment = $shareholder->payments()->create([
                     'amount' => $quote['amount'],
                     'percentage' => $percentage,
-                    'period_from' => $from->toDateString(),
-                    'period_to' => $to->toDateString(),
                     'revenue_base' => $quote['revenue'],
                     'bank_name' => $shareholder->bank_name,
                     'bank_bin' => $shareholder->bank_bin,
@@ -71,13 +78,8 @@ class AdminShareholderPaymentController extends Controller
                     'status' => ShareholderPayment::PENDING,
                 ]);
 
-                // Cancelling the payout deletes these links, which frees the orders again.
-                foreach (array_chunk($quote['incomes'], 500) as $chunk) {
-                    ShareholderPaymentIncome::insert(array_map(
-                        fn (array $income) => $income + ['shareholder_payment_id' => $payment->id],
-                        $chunk
-                    ));
-                }
+                // Cancelling the payout deletes this link, which frees the order again.
+                $payment->incomes()->create($quote['income']);
 
                 return $payment;
             }
@@ -87,8 +89,8 @@ class AdminShareholderPaymentController extends Controller
 
         // Never swap the amount of a QR that may already have been scanned.
         $sameTerms = $payment->percentage === $percentage
-            && $payment->period_from?->toDateString() === $from->toDateString()
-            && $payment->period_to?->toDateString() === $to->toDateString();
+            && $payment->incomes()->count() === 1
+            && $payment->incomes()->where('order_code', $data['order_code'])->exists();
         if (! $payment->wasRecentlyCreated && ! $sameTerms) {
             $redirect->with('error', 'Cổ đông này đang có khoản chờ thanh toán. Hãy xác nhận hoặc hủy khoản đó trước.');
         }
@@ -162,26 +164,21 @@ class AdminShareholderPaymentController extends Controller
     {
         return $request->validate([
             'shareholder_id' => ['required', Rule::exists('shareholders', 'id')->withoutTrashed()],
-            'period_from' => ['required', 'date_format:Y-m-d'],
-            // Only finished days: today's revenue can still grow.
-            'period_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:period_from', 'before:today'],
+            'order_code' => ['required', 'integer', Rule::exists('payos_payments', 'order_code')
+                ->where('status', PayosPayment::STATUS_PAID)],
             'percentage' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:100'],
         ], [
-            'period_to.before' => 'Kỳ doanh thu phải kết thúc trước hôm nay.',
+            'order_code.exists' => 'Không tìm thấy giao dịch PayOS đã thanh toán với mã này.',
         ], [
-            'shareholder_id' => 'cổ đông', 'period_from' => 'ngày bắt đầu',
-            'period_to' => 'ngày kết thúc', 'percentage' => 'tỷ lệ',
+            'shareholder_id' => 'cổ đông', 'order_code' => 'mã đơn PayOS', 'percentage' => 'tỷ lệ',
         ]);
     }
 
-    /** @return array{0: Carbon, 1: Carbon, 2: float} */
-    private function terms(array $data): array
+    private function order(array $data): PayosPayment
     {
-        return [
-            Carbon::parse($data['period_from'])->startOfDay(),
-            Carbon::parse($data['period_to'])->endOfDay(),
-            (float) $data['percentage'],
-        ];
+        return PayosPayment::where('status', PayosPayment::STATUS_PAID)
+            ->where('order_code', $data['order_code'])
+            ->firstOrFail();
     }
 
     private function notify(Request $request, ShareholderPayment $payment, ShareholderPaymentNotifier $notifier, string $message)

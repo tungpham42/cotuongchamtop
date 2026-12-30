@@ -140,7 +140,7 @@
                     <tr>
                         <td class="px-5 py-2.5"><a href="{{ route('admin.shareholder-payments.show', $payout) }}" class="font-semibold text-indigo-700">{{ $payout->transferNote() }}</a></td>
                         <td class="px-5 py-2.5">{{ $payout->shareholder->name }}</td>
-                        <td class="px-5 py-2.5 whitespace-nowrap">{{ $payout->periodLabel() }}</td>
+                        <td class="px-5 py-2.5 whitespace-nowrap">{{ $payout->sourceLabel() }}</td>
                         <td class="px-5 py-2.5 text-right">{{ $payout->percentageLabel() }}</td>
                         <td class="px-5 py-2.5 text-right whitespace-nowrap">{{ $money($payout->amount) }}</td>
                         <td class="px-5 py-2.5 text-right">{{ $report['moneyOut'] ? number_format($payout->amount / $report['moneyOut'] * 100, 1, ',', '.') : 0 }}%</td>

@@ -34,7 +34,12 @@
 
     @if ($payment->shares->isNotEmpty() || $payment->status === \App\Models\PayosPayment::STATUS_PAID)
         <div class="mt-6 max-w-3xl bg-white rounded-2xl shadow-soft border border-slate-100 p-6 text-sm">
-            <h2 class="mb-3 font-bold">Chia cho cổ đông</h2>
+            <div class="mb-3 flex items-center justify-between gap-3">
+                <h2 class="font-bold">Chia cho cổ đông</h2>
+                @if ($payment->status === \App\Models\PayosPayment::STATUS_PAID)
+                    <a href="{{ route('admin.shareholder-payments.index', ['order' => $payment->order_code]) }}" class="font-semibold text-indigo-700">Tạo khoản chi từ đơn này</a>
+                @endif
+            </div>
             @forelse ($payment->shares as $share)
                 <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-2">
                     <a href="{{ route('admin.shareholder-payments.show', $share->payment) }}" class="font-semibold text-indigo-700">{{ $share->payment->transferNote() }}</a>

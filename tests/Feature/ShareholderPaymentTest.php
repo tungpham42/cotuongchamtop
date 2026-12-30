@@ -46,11 +46,11 @@ class ShareholderPaymentTest extends TestCase
         $shareholder = Shareholder::firstOrFail();
         $this->assertSame('Vietcombank', $shareholder->bank_name);
 
-        // 10% of last week's 5.000.000 ₫ = 500.000 ₫.
+        // 10% of one 5.000.000 ₫ order = 500.000 ₫.
         $this->revenue(5000000, now()->subDays(3));
         $payout = [
             'shareholder_id' => $shareholder->id, 'percentage' => 10,
-            'period_from' => now()->subDays(7)->toDateString(), 'period_to' => now()->subDay()->toDateString(),
+            'order_code' => PayosPayment::firstOrFail()->order_code,
         ];
         $this->post(route('admin.shareholder-payments.store'), $payout)->assertSessionHasNoErrors();
         $this->post(route('admin.shareholder-payments.store'), ['percentage' => 20] + $payout)->assertSessionHas('error');
@@ -85,13 +85,13 @@ class ShareholderPaymentTest extends TestCase
         $this->get(route('admin.shareholder-payments.index'))->assertOk()->assertSee('Nguyen Van A');
     }
 
-    private function revenue(int $amount, $paidAt): void
+    private function revenue(int $amount, $paidAt, string $status = PayosPayment::STATUS_PAID): PayosPayment
     {
         static $code = 5000;
 
-        PayosPayment::create([
+        return PayosPayment::create([
             'user_id' => User::factory()->create()->id, 'order_code' => ++$code,
-            'amount' => $amount, 'status' => PayosPayment::STATUS_PAID, 'paid_at' => $paidAt,
+            'amount' => $amount, 'status' => $status, 'paid_at' => $paidAt,
         ]);
     }
 
@@ -103,62 +103,60 @@ class ShareholderPaymentTest extends TestCase
         ]);
     }
 
-    public function test_percentages_of_overlapping_periods_cannot_exceed_100(): void
+    public function test_percentages_of_one_order_cannot_exceed_100(): void
     {
         $this->actingAs($this->admin());
-        $this->revenue(1000001, now()->subDays(10));
-        $this->revenue(1000000, now()->subDays(3));
-        $range = fn (int $from, int $to) => [
-            'period_from' => now()->subDays($from)->toDateString(),
-            'period_to' => now()->subDays($to)->toDateString(),
-        ];
-        $pay = fn (string $name, float $percentage, array $period) => $this->post(
+        $order = $this->revenue(1000001, now()->subDays(3));
+        $other = $this->revenue(1000000, now()->subDays(2));
+        $unpaid = $this->revenue(1000000, null, PayosPayment::STATUS_PENDING);
+        $pay = fn (string $name, float $percentage, PayosPayment $from) => $this->post(
             route('admin.shareholder-payments.store'),
-            ['shareholder_id' => $this->shareholder($name)->id, 'percentage' => $percentage] + $period
+            ['shareholder_id' => $this->shareholder($name)->id, 'percentage' => $percentage, 'order_code' => $from->order_code]
         );
 
-        // Two periods that don't touch each other may each give 60%.
-        $pay('A', 60, $range(14, 8))->assertSessionHasNoErrors();
-        $pay('B', 60, $range(7, 1))->assertSessionHasNoErrors();
+        $pay('A', 60, $order)->assertSessionHasNoErrors();
         // Rounded down to whole đồng.
         $this->assertSame(600000, ShareholderPayment::first()->amount);
         $this->assertSame(1000001, ShareholderPayment::first()->revenue_base);
 
-        // Covering both: each order already has 60% taken, so 40% is free, not -20%.
         $this->getJson(route('admin.shareholder-payments.quote', [
-            'shareholder_id' => $this->shareholder('Q')->id, 'percentage' => 40,
-        ] + $range(14, 1)))
-            ->assertOk()->assertJson(['revenue' => 2000001, 'amount' => 800000, 'available' => 40, 'count' => 2, 'error' => null])
-            ->assertJsonMissingPath('incomes');
-        $pay('C', 40.01, $range(14, 1))->assertSessionHasErrors('percentage');
-        $pay('D', 40, $range(14, 1))->assertSessionHasNoErrors();
-        $pay('E', 0.01, $range(8, 8))->assertSessionHasErrors('percentage');
+            'shareholder_id' => $this->shareholder('Q')->id, 'percentage' => 40, 'order_code' => $order->order_code,
+        ]))
+            ->assertOk()->assertJson(['revenue' => 1000001, 'amount' => 400000, 'available' => 40, 'error' => null])
+            ->assertJsonMissingPath('income');
+        $pay('C', 40.01, $order)->assertSessionHasErrors('percentage');
+        $pay('D', 40, $order)->assertSessionHasNoErrors();
+        $pay('E', 0.01, $order)->assertSessionHasErrors('percentage');
+        // The limit is per order.
+        $pay('F', 100, $other)->assertSessionHasNoErrors();
 
-        $pay('F', 10, $range(7, 0))->assertSessionHasErrors('period_to');
-        $pay('G', 10, $range(30, 20))->assertSessionHasErrors('percentage'); // no revenue
-        $pay('H', 100.5, $range(30, 20))->assertSessionHasErrors('percentage');
+        $pay('G', 10, $unpaid)->assertSessionHasErrors('order_code');
+        $pay('H', 100.5, $other)->assertSessionHasErrors('percentage');
         $this->assertSame(3, ShareholderPayment::count());
     }
 
-    public function test_each_payout_is_linked_to_the_paid_payos_orders_it_takes_from(): void
+    public function test_each_payout_maps_to_exactly_one_payos_order(): void
     {
         $this->actingAs($this->admin());
-        $this->revenue(100000, now()->subDays(5));
-        $this->revenue(33333, now()->subDays(4));
-        [$first, $second] = PayosPayment::orderBy('id')->get()->all();
+        $first = $this->revenue(100000, now()->subDays(5));
+        $second = $this->revenue(33333, now()->subDays(4));
         $a = $this->shareholder('A');
-        $terms = [
-            'shareholder_id' => $a->id, 'percentage' => 10,
-            'period_from' => now()->subDays(7)->toDateString(), 'period_to' => now()->subDay()->toDateString(),
-        ];
+        $terms = ['shareholder_id' => $a->id, 'percentage' => 10, 'order_code' => $first->order_code];
 
         $this->post(route('admin.shareholder-payments.store'), $terms)->assertSessionHasNoErrors();
         $payout = ShareholderPayment::firstOrFail();
-        $this->assertSame([10000, 3333], $payout->incomes()->orderBy('id')->pluck('share_amount')->all());
-        $this->assertSame(13333, $payout->amount);
-        $this->assertSame(133333, $payout->revenue_base);
+        $this->assertSame(1, $payout->incomes()->count());
+        $this->assertSame($first->id, $payout->income->payos_payment_id);
+        $this->assertSame(10000, $payout->income->share_amount);
+        $this->assertSame(10000, $payout->amount);
+        $this->assertSame(100000, $payout->revenue_base);
 
-        // Cancelling frees the orders.
+        // While one is pending, asking for another order is refused.
+        $this->post(route('admin.shareholder-payments.store'), ['order_code' => $second->order_code] + $terms)
+            ->assertSessionHas('error');
+        $this->assertSame(1, ShareholderPayment::count());
+
+        // Cancelling frees the order.
         $this->delete(route('admin.shareholder-payments.destroy', $payout));
         $this->assertSame(0, ShareholderPaymentIncome::count());
 
@@ -166,25 +164,27 @@ class ShareholderPaymentTest extends TestCase
         $payout = ShareholderPayment::firstOrFail();
         $this->post(route('admin.shareholder-payments.confirm', $payout), ['transferred' => 1]);
 
-        // The same period again: nothing left for this shareholder.
-        $this->post(route('admin.shareholder-payments.store'), $terms)->assertSessionHasErrors('percentage');
+        // A shareholder takes from an order only once.
+        $this->post(route('admin.shareholder-payments.store'), ['percentage' => 5] + $terms)
+            ->assertSessionHasErrors('percentage');
 
-        // An order that shows up late in the period is paid on its own.
-        $this->revenue(50000, now()->subDays(3));
-        $this->post(route('admin.shareholder-payments.store'), $terms)->assertSessionHasNoErrors();
-        $late = ShareholderPayment::latest('id')->firstOrFail();
-        $this->assertSame(5000, $late->amount);
-        $this->assertSame(1, $late->incomes()->count());
+        $this->post(route('admin.shareholder-payments.store'), ['order_code' => $second->order_code] + $terms)
+            ->assertSessionHasNoErrors();
+        $next = ShareholderPayment::latest('id')->firstOrFail();
+        $this->assertSame(3333, $next->amount);
 
-        $this->get(route('admin.shareholder-payments.show', $late))->assertOk()
-            ->assertSee('#' . $late->incomes()->first()->order_code);
+        $this->get(route('admin.shareholder-payments.index', ['order' => $second->order_code]))->assertOk()
+            ->assertSee('value="' . $second->order_code . '"', false);
+        $this->get(route('admin.shareholder-payments.show', $next))->assertOk()->assertSee('#' . $second->order_code);
+        $this->assertStringContainsString('#' . $first->order_code, (new ShareholderPaymentMail($payout->refresh()))->render());
+        $this->get(route('admin.finance.index'))->assertOk()->assertSee('#' . $first->order_code);
         $this->get(route('admin.finance.show', $first))->assertOk()->assertSee($payout->transferNote());
         $this->get(route('admin.finance.transactions'))->assertOk()->assertSee('10.000 ₫');
         $this->assertStringContainsString(",10000\n", $this->get(route('admin.finance.transactions.export'))->streamedContent());
 
         // Payout history outlives a deleted order.
-        $second->delete();
-        $this->assertSame(13333, (int) $payout->incomes()->sum('share_amount'));
+        $first->delete();
+        $this->assertSame(10000, (int) $payout->incomes()->sum('share_amount'));
         $this->get(route('admin.shareholder-payments.show', $payout))->assertOk()->assertSee('đơn đã bị xóa');
     }
 
