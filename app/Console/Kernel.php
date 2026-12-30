@@ -6,6 +6,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\DeleteRoomsCommand;
 use App\Console\Commands\DeleteNonameRoomsCommand;
+use App\Console\Commands\DeleteUnplayedRoomsCommand;
 use App\Console\Commands\CensorBadWordsCommand;
 use App\Console\Commands\UpdatePointsCommand;
 use App\Console\Commands\UpdatePuzzleSlugsCommand;
@@ -32,6 +33,7 @@ class Kernel extends ConsoleKernel
     protected $commands = [
         \App\Console\Commands\DeleteRoomsCommand::class,
         \App\Console\Commands\DeleteNonameRoomsCommand::class,
+        \App\Console\Commands\DeleteUnplayedRoomsCommand::class,
         \App\Console\Commands\CensorBadWordsCommand::class,
         \App\Console\Commands\UpdatePointsCommand::class,
         \App\Console\Commands\UpdatePuzzleSlugsCommand::class,
@@ -53,6 +55,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(UpdateRoomsCommand::class)->hourly();
         $schedule->command(DeleteRoomsCommand::class)->hourly();
         $schedule->command(DeleteNonameRoomsCommand::class)->hourly();
+        $schedule->command(DeleteUnplayedRoomsCommand::class)->daily();
         $schedule->command(UpdatePointsCommand::class)->hourly();
         $schedule->command(UpdatePuzzleSlugsCommand::class)->hourly();
         $schedule->command(CreateNewRoom::class)->everySixHours($minutes = 0);
