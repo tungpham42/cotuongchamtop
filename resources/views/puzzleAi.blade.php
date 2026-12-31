@@ -57,4 +57,5 @@
         'autoStart'         => ['delay' => 0, 'ifBlackToMove' => true],
     ])
     @include('layouts.partials.ai.gameLists')
+    @include('layouts.partials.commentsPanel', ['location' => 'puzzle.ai.solve', 'locationId' => sha1($fen)])
 @endsection

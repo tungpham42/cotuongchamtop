@@ -378,6 +378,7 @@
             }
         });
     </script>
+    @include('layouts.partials.commentsPanel', ['location' => 'human.play'])
     @include('layouts.partials.players')
     @include('layouts.partials.userPuzzles')
     @include('layouts.partials.boards')

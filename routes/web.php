@@ -1621,6 +1621,8 @@ foreach ($localizedLevelPages as $pageKey => $localizedPages) {
 
             // 1. Generate the view response
             $response = response()->view('ai', localized_page_data($pageKey, $locale, [
+                // Which page this is, for the comments panel
+                'pageKey' => $pageKey,
                 'headTitle' => $page['title'],
                 'bodyClass' => 'home',
                 'randomRoom' => app(GetRandomRoomAction::class)->execute(),
@@ -1831,3 +1833,17 @@ foreach (config('locales.supported', []) as $locale) {
         return view($page['view'], localized_page_data('room.list', $locale, $data));
     })->middleware("locale:{$locale}");
 }
+
+// ==========================================
+// COMMENTS PANEL (logged-in players only)
+// ==========================================
+// The third throttle argument keeps each limit in its own counter.
+Route::middleware('auth')
+    ->prefix('comments-panel')
+    ->name('comments-panel.')
+    ->controller(\App\Http\Controllers\CommentsPanelController::class)
+    ->group(function () {
+        Route::get('/', 'index')->middleware('throttle:60,1,cp-read')->name('index');
+        Route::post('/', 'store')->middleware('throttle:10,1,cp-write')->name('store');
+        Route::post('{comment}/reaction', 'react')->middleware('throttle:60,1,cp-react')->whereNumber('comment')->name('react');
+    });

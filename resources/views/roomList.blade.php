@@ -491,6 +491,7 @@
     </script>
     <input type="hidden" name="piecesUrl" id="piecesUrl" value="{{ url('/') }}" >
     @include('layouts.partials.coup.previews')
+    @include('layouts.partials.commentsPanel', ['location' => 'room.list'])
     @include('layouts.partials.players')
     @include('layouts.partials.boards')
     @include('layouts.partials.playedBoards')

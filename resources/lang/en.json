@@ -1050,5 +1050,20 @@
     "Toàn màn hình": "Fullscreen",
     "Đối thủ": "Opponent",
     "Ván đấu và đồng hồ chỉ bắt đầu khi đủ 2 người chơi.": "The game and the clock only start once 2 players have joined.",
-    "Chưa đủ 2 người chơi, chưa thể đi quân.": "Both players must be in the room before a move can be made."
+    "Chưa đủ 2 người chơi, chưa thể đi quân.": "Both players must be in the room before a move can be made.",
+    "Bình luận kỳ thủ": "Player comments",
+    "Viết bình luận...": "Write a comment...",
+    "Viết câu trả lời...": "Write a reply...",
+    "Gửi bình luận": "Post comment",
+    "Gửi trả lời": "Post reply",
+    "Không thích": "Dislike",
+    "Xem thêm bình luận": "Show more comments",
+    "Đang tải bình luận...": "Loading comments...",
+    "Chưa có bình luận. Hãy mở đầu cuộc trò chuyện.": "No comments yet. Start the conversation.",
+    "Không tải được bình luận.": "Could not load comments.",
+    "Thử lại": "Try again",
+    "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang.": "Your session has expired. Please reload the page.",
+    "Bạn thao tác quá nhanh. Vui lòng đợi một lát.": "You are going too fast. Please wait a moment.",
+    "Đã xảy ra lỗi. Vui lòng thử lại.": "Something went wrong. Please try again.",
+    "Không thể trả lời bình luận này.": "You cannot reply to this comment."
 }

@@ -201,6 +201,7 @@
         });
     </script>
     <input type="hidden" name="piecesUrl" id="piecesUrl" value="{{ url('/') }}" >
+    @include('layouts.partials.commentsPanel', ['location' => 'puzzle.list'])
     @include('layouts.partials.players')
     @include('layouts.partials.boards')
     @include('layouts.partials.playedBoards')

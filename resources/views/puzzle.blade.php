@@ -630,6 +630,7 @@
             }
         });
     </script>
+    @include('layouts.partials.commentsPanel', ['location' => empty($board) ? 'puzzle.setup' : 'puzzle.board'])
     @include('layouts.partials.players')
     @include('layouts.partials.userPuzzles')
     @include('layouts.partials.boards')

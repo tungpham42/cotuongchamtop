@@ -288,4 +288,5 @@
     @if(isset($level) && $level != '8')
         @include('layouts.partials.ai.gameLists')
     @endif
+    @include('layouts.partials.commentsPanel', ['location' => $pageKey])
 @endsection

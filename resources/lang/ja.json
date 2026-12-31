@@ -1052,5 +1052,20 @@
     "Toàn màn hình": "全画面表示",
     "Đối thủ": "対戦相手",
     "Ván đấu và đồng hồ chỉ bắt đầu khi đủ 2 người chơi.": "2人のプレイヤーが揃うまで、対局と時計は始まりません。",
-    "Chưa đủ 2 người chơi, chưa thể đi quân.": "2人のプレイヤーが揃うまで指せません。"
+    "Chưa đủ 2 người chơi, chưa thể đi quân.": "2人のプレイヤーが揃うまで指せません。",
+    "Bình luận kỳ thủ": "棋士のコメント",
+    "Viết bình luận...": "コメントを書く...",
+    "Viết câu trả lời...": "返信を書く...",
+    "Gửi bình luận": "コメントを投稿",
+    "Gửi trả lời": "返信を投稿",
+    "Không thích": "よくないね",
+    "Xem thêm bình luận": "コメントをもっと見る",
+    "Đang tải bình luận...": "コメントを読み込み中...",
+    "Chưa có bình luận. Hãy mở đầu cuộc trò chuyện.": "まだコメントはありません。会話を始めましょう。",
+    "Không tải được bình luận.": "コメントを読み込めませんでした。",
+    "Thử lại": "再試行",
+    "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang.": "セッションの有効期限が切れました。ページを再読み込みしてください。",
+    "Bạn thao tác quá nhanh. Vui lòng đợi một lát.": "操作が速すぎます。少しお待ちください。",
+    "Đã xảy ra lỗi. Vui lòng thử lại.": "エラーが発生しました。もう一度お試しください。",
+    "Không thể trả lời bình luận này.": "このコメントには返信できません。"
 }

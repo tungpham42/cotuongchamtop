@@ -184,4 +184,5 @@
         </div>
     </div>
 </div>
+    @include('layouts.partials.commentsPanel', ['location' => 'app.dashboard'])
 @endsection
