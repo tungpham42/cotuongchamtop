@@ -46,11 +46,31 @@ class CommentsPanelTest extends TestCase
         return $this->actingAs($user)->postJson('/comments-panel', $page + ['body' => 'Hay quá', 'parent_id' => $parentId]);
     }
 
-    public function test_guests_are_rejected(): void
+    public function test_guests_can_read_but_not_write(): void
     {
-        $this->getJson('/comments-panel?location=ai.home')->assertUnauthorized();
-        $this->postJson('/comments-panel', ['location' => 'ai.home', 'body' => 'x'])->assertUnauthorized();
-        $this->assertSame('', trim(view('layouts.partials.commentsPanel', ['location' => 'ai.home'])->render()));
+        $id = $this->comment($this->player('an'))->json('comment.id');
+        $this->app['auth']->logout();
+
+        $this->getJson('/comments-panel?location=ai.hardest')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('comments.0.my_reaction', 0);
+        $this->postJson('/comments-panel', ['location' => 'ai.hardest', 'body' => 'x'])->assertUnauthorized();
+        $this->postJson("/comments-panel/{$id}/reaction", ['value' => 1])->assertUnauthorized();
+
+        $html = view('layouts.partials.commentsPanel', ['location' => 'ai.hardest'])->render();
+        $this->assertStringContainsString('data-auth="0"', $html);
+        $this->assertStringContainsString('comments-panel/login', $html);
+        $this->assertStringNotContainsString('<textarea', $html);
+    }
+
+    public function test_login_link_only_remembers_pages_on_this_site(): void
+    {
+        $this->get('/comments-panel/login?to=/the-co')->assertSessionHas('previousUrl', url('/the-co') . '#xq-comments');
+
+        session()->forget('previousUrl');
+        $this->get('/comments-panel/login?to=//evil.example')->assertSessionMissing('previousUrl');
+        $this->get('/comments-panel/login?to=https://evil.example')->assertSessionMissing('previousUrl');
     }
 
     public function test_replies_stop_at_three_levels(): void

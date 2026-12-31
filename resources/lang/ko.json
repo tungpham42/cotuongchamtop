@@ -1066,5 +1066,9 @@
     "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang.": "세션이 만료되었습니다. 페이지를 새로고침하세요.",
     "Bạn thao tác quá nhanh. Vui lòng đợi một lát.": "너무 빠릅니다. 잠시 기다려 주세요.",
     "Đã xảy ra lỗi. Vui lòng thử lại.": "오류가 발생했습니다. 다시 시도해 주세요.",
-    "Không thể trả lời bình luận này.": "이 댓글에는 답글을 달 수 없습니다."
+    "Không thể trả lời bình luận này.": "이 댓글에는 답글을 달 수 없습니다.",
+    "Đăng nhập để bình luận": "로그인하고 댓글 쓰기",
+    "Góp một nước cờ vào cuộc bàn luận": "토론에 한 수를 보태 보세요",
+    "Ai cũng đọc được. Đăng nhập để bình luận, trả lời, thích hoặc không thích.": "읽기는 누구나 가능합니다. 댓글, 답글, 좋아요와 싫어요는 로그인 후 이용하세요.",
+    "Ctrl + Enter để gửi": "Ctrl + Enter로 보내기"
 }

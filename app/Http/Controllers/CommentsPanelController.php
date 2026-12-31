@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PanelComment;
 use App\Models\PanelCommentReaction;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -16,13 +17,40 @@ class CommentsPanelController extends Controller
     /** Avatar URLs built during this request (generated avatars are costly). */
     private array $avatars = [];
 
+    /**
+     * Sends a guest to the login page and remembers where they were reading,
+     * so LoginController / RegisterController bring them back afterwards.
+     */
+    public function login(Request $request): RedirectResponse
+    {
+        $to = $request->query('to');
+        $locale = $request->query('locale');
+
+        // Only a path on this site: no scheme, no "//host", no backslashes or control characters.
+        $safe = is_string($to) && preg_match('#^/(?!/)[^\\\\\x00-\x20]*$#', $to) === 1;
+        $target = $safe ? url($to) . '#xq-comments' : url('/');
+
+        if ($request->user()) {
+            return redirect()->to($target);
+        }
+
+        $locale = in_array($locale, config('locales.supported', []), true) ? $locale : config('locales.default', 'vi');
+        $page = $request->query('register') ? 'register' : 'login';
+
+        if ($safe) {
+            $request->session()->put('previousUrl', $target);
+        }
+
+        return redirect()->to(localized_url($page, [], $locale));
+    }
+
     public function index(Request $request): JsonResponse
     {
         [$location, $locationId] = $this->location($request);
         $request->validate(['before' => ['nullable', 'integer', 'min:1']]);
 
         // Newest comments first; replies under each one read oldest first.
-        $comments = $this->withDetails(PanelComment::query(), $request->user()->id)
+        $comments = $this->withDetails(PanelComment::query(), (int) $request->user()?->id)
             ->at($location, $locationId)
             ->whereNull('parent_id')
             ->when($request->integer('before'), fn ($query, $before) => $query->where('id', '<', $before))

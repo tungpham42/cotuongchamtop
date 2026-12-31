@@ -1067,5 +1067,9 @@
     "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang.": "セッションの有効期限が切れました。ページを再読み込みしてください。",
     "Bạn thao tác quá nhanh. Vui lòng đợi một lát.": "操作が速すぎます。少しお待ちください。",
     "Đã xảy ra lỗi. Vui lòng thử lại.": "エラーが発生しました。もう一度お試しください。",
-    "Không thể trả lời bình luận này.": "このコメントには返信できません。"
+    "Không thể trả lời bình luận này.": "このコメントには返信できません。",
+    "Đăng nhập để bình luận": "ログインしてコメント",
+    "Góp một nước cờ vào cuộc bàn luận": "あなたも議論に一手を",
+    "Ai cũng đọc được. Đăng nhập để bình luận, trả lời, thích hoặc không thích.": "閲覧は誰でもできます。コメント、返信、評価にはログインが必要です。",
+    "Ctrl + Enter để gửi": "Ctrl + Enter で送信"
 }

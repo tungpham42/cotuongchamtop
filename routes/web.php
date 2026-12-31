@@ -1835,15 +1835,18 @@ foreach (config('locales.supported', []) as $locale) {
 }
 
 // ==========================================
-// COMMENTS PANEL (logged-in players only)
+// COMMENTS PANEL (everyone reads, logged-in players write)
 // ==========================================
 // The third throttle argument keeps each limit in its own counter.
-Route::middleware('auth')
-    ->prefix('comments-panel')
+Route::prefix('comments-panel')
     ->name('comments-panel.')
     ->controller(\App\Http\Controllers\CommentsPanelController::class)
     ->group(function () {
         Route::get('/', 'index')->middleware('throttle:60,1,cp-read')->name('index');
-        Route::post('/', 'store')->middleware('throttle:10,1,cp-write')->name('store');
-        Route::post('{comment}/reaction', 'react')->middleware('throttle:60,1,cp-react')->whereNumber('comment')->name('react');
+        Route::get('login', 'login')->middleware('throttle:30,1,cp-login')->name('login');
+
+        Route::middleware('auth')->group(function () {
+            Route::post('/', 'store')->middleware('throttle:10,1,cp-write')->name('store');
+            Route::post('{comment}/reaction', 'react')->middleware('throttle:60,1,cp-react')->whereNumber('comment')->name('react');
+        });
     });

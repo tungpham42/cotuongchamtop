@@ -1065,5 +1065,9 @@
     "Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang.": "Votre session a expiré. Veuillez recharger la page.",
     "Bạn thao tác quá nhanh. Vui lòng đợi một lát.": "Vous allez trop vite. Patientez un instant.",
     "Đã xảy ra lỗi. Vui lòng thử lại.": "Une erreur s’est produite. Veuillez réessayer.",
-    "Không thể trả lời bình luận này.": "Impossible de répondre à ce commentaire."
+    "Không thể trả lời bình luận này.": "Impossible de répondre à ce commentaire.",
+    "Đăng nhập để bình luận": "Se connecter pour commenter",
+    "Góp một nước cờ vào cuộc bàn luận": "Jouez votre coup dans la discussion",
+    "Ai cũng đọc được. Đăng nhập để bình luận, trả lời, thích hoặc không thích.": "Tout le monde peut lire. Connectez-vous pour commenter, répondre ou réagir.",
+    "Ctrl + Enter để gửi": "Ctrl + Entrée pour envoyer"
 }
