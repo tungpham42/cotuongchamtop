@@ -30,6 +30,7 @@ use App\Http\Controllers\AdminMarketingController;
 use App\Http\Controllers\AdminShareholderController;
 use App\Http\Controllers\AdminShareholderPaymentController;
 use App\Http\Controllers\AdminFinanceController;
+use App\Http\Controllers\AdminCommentController;
 use App\Actions\Room\GetRandomRoomAction;
 use App\Actions\Room\GetRoomQueriesAction;
 use App\Actions\User\GetUserQueriesAction;
@@ -215,6 +216,9 @@ Route::middleware(['auth', IsAdmin::class])->prefix('admin')->name('admin.')->gr
     Route::resource('tournaments', AdminTournamentController::class);
     Route::resource('articles', AdminArticleController::class);
     Route::resource('games', AdminGameController::class)->except(['show']);
+    // Comments panel moderation. The bulk delete has no {comment} segment, so it never collides with destroy.
+    Route::delete('comments', [AdminCommentController::class, 'bulkDestroy'])->name('comments.bulk-destroy');
+    Route::resource('comments', AdminCommentController::class);
     Route::resource('shareholders', AdminShareholderController::class);
     Route::controller(AdminShareholderPaymentController::class)->prefix('shareholder-payments')->name('shareholder-payments.')->group(function () {
         Route::get('/', 'index')->name('index');
