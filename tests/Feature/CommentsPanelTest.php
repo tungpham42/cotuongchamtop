@@ -33,6 +33,7 @@ class CommentsPanelTest extends TestCase
         });
 
         (require database_path('migrations/2027_01_01_000001_create_panel_comments_table.php'))->up();
+        (require database_path('migrations/2027_01_01_000002_add_locale_to_panel_comments_table.php'))->up();
     }
 
     private function player(string $name): User
@@ -41,9 +42,9 @@ class CommentsPanelTest extends TestCase
         return User::forceCreate(['name' => $name, 'email' => "{$name}@example.com", 'profile_picture' => 'avatar.png']);
     }
 
-    private function comment(User $user, ?int $parentId = null, array $page = ['location' => 'ai.hardest'])
+    private function comment(User $user, ?int $parentId = null, array $page = ['location' => 'ai.hardest'], string $locale = 'vi')
     {
-        return $this->actingAs($user)->postJson('/comments-panel', $page + ['body' => 'Hay quá', 'parent_id' => $parentId]);
+        return $this->actingAs($user)->postJson('/comments-panel', $page + ['locale' => $locale, 'body' => 'Hay quá', 'parent_id' => $parentId]);
     }
 
     public function test_guests_can_read_but_not_write(): void
@@ -51,11 +52,11 @@ class CommentsPanelTest extends TestCase
         $id = $this->comment($this->player('an'))->json('comment.id');
         $this->app['auth']->logout();
 
-        $this->getJson('/comments-panel?location=ai.hardest')
+        $this->getJson('/comments-panel?locale=vi&location=ai.hardest')
             ->assertOk()
             ->assertJsonPath('total', 1)
             ->assertJsonPath('comments.0.my_reaction', 0);
-        $this->postJson('/comments-panel', ['location' => 'ai.hardest', 'body' => 'x'])->assertUnauthorized();
+        $this->postJson('/comments-panel', ['locale' => 'vi', 'location' => 'ai.hardest', 'body' => 'x'])->assertUnauthorized();
         $this->postJson("/comments-panel/{$id}/reaction", ['value' => 1])->assertUnauthorized();
 
         $html = view('layouts.partials.commentsPanel', ['location' => 'ai.hardest'])->render();
@@ -82,7 +83,7 @@ class CommentsPanelTest extends TestCase
         $third = $this->comment($user, $second)->assertCreated()->assertJsonPath('comment.depth', 3)->json('comment.id');
         $this->comment($user, $third)->assertStatus(422);
 
-        $this->actingAs($user)->getJson('/comments-panel?location=ai.hardest')
+        $this->actingAs($user)->getJson('/comments-panel?locale=vi&location=ai.hardest')
             ->assertOk()
             ->assertJsonPath('total', 3)
             ->assertJsonPath('comments.0.replies.0.replies.0.id', $third);
@@ -95,13 +96,37 @@ class CommentsPanelTest extends TestCase
         $id = $this->comment($user, null, $puzzle)->assertCreated()->json('comment.id');
 
         $this->assertDatabaseHas('panel_comments', $puzzle);
-        $this->actingAs($user)->getJson('/comments-panel?location=ai.home')->assertJsonPath('total', 0);
-        $this->actingAs($user)->getJson('/comments-panel?location=puzzle.rating&location_id=the-co-2')->assertJsonPath('total', 0);
+        $this->actingAs($user)->getJson('/comments-panel?locale=vi&location=ai.home')->assertJsonPath('total', 0);
+        $this->actingAs($user)->getJson('/comments-panel?locale=vi&location=puzzle.rating&location_id=the-co-2')->assertJsonPath('total', 0);
 
         // A reply cannot cross pages, unknown pages and missing item ids are refused.
         $this->comment($user, $id)->assertStatus(422);
         $this->comment($user, null, ['location' => 'nope'])->assertStatus(422);
         $this->comment($user, null, ['location' => 'puzzle.rating'])->assertStatus(422);
+    }
+
+    public function test_each_language_has_its_own_thread(): void
+    {
+        $user = $this->player('an');
+        $page = ['location' => 'ai.hardest'];
+        $vi = $this->comment($user)->assertCreated()->json('comment.id');
+        $en = $this->comment($user, null, $page, 'en')->assertCreated()->json('comment.id');
+
+        foreach (['vi' => $vi, 'en' => $en] as $locale => $id) {
+            $this->getJson("/comments-panel?locale={$locale}&location=ai.hardest")
+                ->assertJsonPath('total', 1)
+                ->assertJsonPath('comments.0.id', $id);
+        }
+        $this->getJson('/comments-panel?locale=ja&location=ai.hardest')->assertJsonPath('total', 0);
+
+        // A reply cannot cross languages; a missing or unknown language is refused.
+        $this->comment($user, $vi, $page, 'en')->assertStatus(422);
+        $this->comment($user, null, $page, 'xx')->assertStatus(422);
+        $this->getJson('/comments-panel?location=ai.hardest')->assertStatus(422);
+
+        app()->setLocale('en');
+        $html = view('layouts.partials.commentsPanel', $page)->render();
+        $this->assertStringContainsString('data-locale="en"', $html);
     }
 
     public function test_like_and_dislike_toggle_and_replace_each_other(): void

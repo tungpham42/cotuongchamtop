@@ -19,6 +19,7 @@ class AdminCommentController extends Controller
     {
         $filters = [
             'q' => trim($request->string('q')->toString()),
+            'locale' => $request->string('locale')->toString(),
             'location' => $request->string('location')->toString(),
             'location_id' => $request->string('location_id')->toString(),
             'type' => $request->string('type')->toString(),
@@ -31,6 +32,7 @@ class AdminCommentController extends Controller
                 ->orWhereHas('user', fn (Builder $user) => $user
                     ->where('name', 'like', "%{$filters['q']}%")
                     ->orWhere('email', 'like', "%{$filters['q']}%"))))
+            ->when($filters['locale'] !== '', fn (Builder $query) => $query->where('locale', $filters['locale']))
             ->when($filters['location'] !== '', fn (Builder $query) => $query->where('location', $filters['location']))
             ->when($filters['location_id'] !== '', fn (Builder $query) => $query->where('location_id', $filters['location_id']))
             ->when($filters['type'] === 'root', fn (Builder $query) => $query->whereNull('parent_id'))
@@ -50,6 +52,7 @@ class AdminCommentController extends Controller
             'filters' => $filters,
             'stats' => $stats,
             'locations' => $this->locations(),
+            'locales' => config('locales.labels', []),
         ]);
     }
 
@@ -66,6 +69,7 @@ class AdminCommentController extends Controller
             'comment' => new PanelComment(),
             'parent' => $parent,
             'locations' => $this->locations(),
+            'locales' => config('locales.labels', []),
         ]);
     }
 
@@ -84,10 +88,13 @@ class AdminCommentController extends Controller
                 return back()->withInput()->withErrors(['body' => 'Không thể trả lời bình luận này.']);
             }
 
-            // A reply always stays on its parent's page.
-            [$location, $locationId] = [$parent->location, $parent->location_id];
+            // A reply always stays in its parent's thread.
+            [$locale, $location, $locationId] = [$parent->locale, $parent->location, $parent->location_id];
         } else {
             $locations = config('comments_panel.locations', []);
+            $locale = $request->validate([
+                'locale' => ['required', 'string', Rule::in(config('locales.supported', []))],
+            ])['locale'];
             $location = $request->validate([
                 'location' => ['required', 'string', Rule::in(array_keys($locations))],
             ])['location'];
@@ -97,6 +104,7 @@ class AdminCommentController extends Controller
         }
 
         $comment = PanelComment::create([
+            'locale' => $locale,
             'location' => $location,
             'location_id' => $locationId,
             'user_id' => $request->user()->id,
@@ -120,6 +128,7 @@ class AdminCommentController extends Controller
             'comment' => $comment,
             'replies' => $replies,
             'locations' => $this->locations(),
+            'locales' => config('locales.labels', []),
             'pageUrl' => $this->pageUrl($comment),
         ]);
     }
@@ -130,6 +139,7 @@ class AdminCommentController extends Controller
             'comment' => $comment->load('user'),
             'parent' => $comment->parent()->with('user')->first(),
             'locations' => $this->locations(),
+            'locales' => config('locales.labels', []),
         ]);
     }
 
@@ -212,6 +222,6 @@ class AdminCommentController extends Controller
 
         $parameters = $comment->location === 'puzzle.rating' ? ['slug' => $comment->location_id] : [];
 
-        return localized_url($comment->location, $parameters, config('locales.default', 'vi')) . '#xq-comments';
+        return localized_url($comment->location, $parameters, $comment->locale) . '#xq-comments';
     }
 }

@@ -23,6 +23,7 @@
                 <div>Trang: {{ $locations[$comment->location] ?? $comment->location }}
                     @if ($comment->location_id !== '') <span class="text-slate-400 break-all">({{ $comment->location_id }})</span> @endif
                 </div>
+                <div>Ngôn ngữ: {{ $locales[$comment->locale] ?? $comment->locale }}</div>
                 <div>👍 {{ $comment->likes_count }} · 👎 {{ $comment->dislikes_count }} · 💬 {{ $comment->replies_count }}</div>
                 @if ($comment->parent)
                     <div>Trả lời cho:

@@ -22,7 +22,7 @@
             @if ($comment->exists)
                 @method('PUT')
                 <p class="text-sm text-slate-500">
-                    Người viết: <strong>{{ $comment->user->name }}</strong> · Trang: {{ $locations[$comment->location] ?? $comment->location }}
+                    Người viết: <strong>{{ $comment->user->name }}</strong> · Trang: {{ $locations[$comment->location] ?? $comment->location }} · Ngôn ngữ: {{ $locales[$comment->locale] ?? $comment->locale }}
                 </p>
             @else
                 <p class="text-sm text-slate-500">Bình luận sẽ được đăng bằng tài khoản <strong>{{ auth()->user()->name }}</strong>.</p>
@@ -30,6 +30,14 @@
                 @if ($parent)
                     <input type="hidden" name="parent_id" value="{{ $parent->id }}">
                 @else
+                    <label class="block">
+                        <span class="text-sm font-semibold text-slate-700">Ngôn ngữ</span>
+                        <select name="locale" required class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                            @foreach ($locales as $key => $label)
+                                <option value="{{ $key }}" @selected(old('locale', config('locales.default', 'vi')) === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </label>
                     <label class="block">
                         <span class="text-sm font-semibold text-slate-700">Trang</span>
                         <select name="location" required class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">

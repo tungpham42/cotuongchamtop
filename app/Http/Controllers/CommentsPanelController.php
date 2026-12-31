@@ -46,12 +46,12 @@ class CommentsPanelController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        [$location, $locationId] = $this->location($request);
+        [$locale, $location, $locationId] = $this->thread($request);
         $request->validate(['before' => ['nullable', 'integer', 'min:1']]);
 
         // Newest comments first; replies under each one read oldest first.
         $comments = $this->withDetails(PanelComment::query(), (int) $request->user()?->id)
-            ->at($location, $locationId)
+            ->at($locale, $location, $locationId)
             ->whereNull('parent_id')
             ->when($request->integer('before'), fn ($query, $before) => $query->where('id', '<', $before))
             ->orderByDesc('id')
@@ -61,13 +61,13 @@ class CommentsPanelController extends Controller
         return response()->json([
             'comments' => $comments->take(self::PER_PAGE)->map(fn ($comment) => $this->transform($comment))->values(),
             'has_more' => $comments->count() > self::PER_PAGE,
-            'total' => PanelComment::query()->at($location, $locationId)->count(),
+            'total' => PanelComment::query()->at($locale, $location, $locationId)->count(),
         ]);
     }
 
     public function store(Request $request): JsonResponse
     {
-        [$location, $locationId] = $this->location($request);
+        [$locale, $location, $locationId] = $this->thread($request);
 
         $data = $request->validate([
             'body' => ['required', 'string', 'max:1000'],
@@ -77,8 +77,8 @@ class CommentsPanelController extends Controller
         $parent = null;
 
         if (!empty($data['parent_id'])) {
-            // The parent must be on the same page, and not already at the deepest level.
-            $parent = PanelComment::query()->at($location, $locationId)->find($data['parent_id']);
+            // The parent must be on the same page in the same language, and not already at the deepest level.
+            $parent = PanelComment::query()->at($locale, $location, $locationId)->find($data['parent_id']);
 
             if (!$parent || $parent->depth >= PanelComment::MAX_DEPTH) {
                 return response()->json(['message' => __('Không thể trả lời bình luận này.')], 422);
@@ -86,6 +86,7 @@ class CommentsPanelController extends Controller
         }
 
         $comment = PanelComment::create([
+            'locale' => $locale,
             'location' => $location,
             'location_id' => $locationId,
             'user_id' => $request->user()->id,
@@ -133,21 +134,28 @@ class CommentsPanelController extends Controller
         ]);
     }
 
-    /** Validates which page is being read or written: [location, location_id]. */
-    private function location(Request $request): array
+    /** Validates which thread is being read or written: [locale, location, location_id]. */
+    private function thread(Request $request): array
     {
+        $locale = $request->validate([
+            'locale' => ['required', 'string', Rule::in(config('locales.supported', []))],
+        ])['locale'];
+
+        // This route has no locale middleware: answer in the language of the page.
+        app()->setLocale($locale);
+
         $locations = config('comments_panel.locations', []);
 
         $request->validate(['location' => ['required', 'string', Rule::in(array_keys($locations))]]);
         $location = $request->input('location');
 
         if (!$locations[$location]) {
-            return [$location, ''];
+            return [$locale, $location, ''];
         }
 
         $request->validate(['location_id' => ['required', 'string', 'max:191']]);
 
-        return [$location, $request->input('location_id')];
+        return [$locale, $location, $request->input('location_id')];
     }
 
     /** Eager loads authors, counts and the viewer's reaction for every level. */

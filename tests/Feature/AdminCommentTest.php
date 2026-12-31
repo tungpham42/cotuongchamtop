@@ -36,6 +36,7 @@ class AdminCommentTest extends TestCase
         });
 
         (require database_path('migrations/2027_01_01_000001_create_panel_comments_table.php'))->up();
+        (require database_path('migrations/2027_01_01_000002_add_locale_to_panel_comments_table.php'))->up();
     }
 
     private function user(string $name, bool $admin = false): User
@@ -71,19 +72,29 @@ class AdminCommentTest extends TestCase
         $this->get('/admin/comments?location=puzzle.rating&location_id=the-co-1')->assertSee('Thế cờ khó')->assertDontSee('Đồng ý nhé');
     }
 
+    public function test_filter_by_language(): void
+    {
+        $admin = $this->user('admin', true);
+        $this->comment($admin, ['body' => 'Khai cuộc hay']);
+        $this->comment($admin, ['body' => 'Nice opening', 'locale' => 'en']);
+
+        $this->actingAs($admin)->get('/admin/comments?locale=en')
+            ->assertOk()->assertSee('Nice opening')->assertDontSee('Khai cuộc hay');
+    }
+
     public function test_create_reply_read_and_update(): void
     {
         $admin = $this->user('admin', true);
         $this->actingAs($admin);
 
         $this->get('/admin/comments/create')->assertOk();
-        $this->post('/admin/comments', ['location' => 'puzzle.rating', 'body' => 'x'])->assertSessionHasErrors('location_id');
-        $this->post('/admin/comments', ['location' => 'puzzle.rating', 'location_id' => 'the-co-1', 'body' => 'Chào'])->assertRedirect();
+        $this->post('/admin/comments', ['locale' => 'en', 'location' => 'puzzle.rating', 'body' => 'x'])->assertSessionHasErrors('location_id');
+        $this->post('/admin/comments', ['locale' => 'en', 'location' => 'puzzle.rating', 'location_id' => 'the-co-1', 'body' => 'Chào'])->assertRedirect();
         $root = PanelComment::firstOrFail();
 
         $this->get("/admin/comments/create?parent_id={$root->id}")->assertOk()->assertSee('Chào');
         $this->post('/admin/comments', ['parent_id' => $root->id, 'body' => 'Trả lời'])->assertRedirect();
-        $this->assertDatabaseHas('panel_comments', ['parent_id' => $root->id, 'depth' => 2, 'location_id' => 'the-co-1']);
+        $this->assertDatabaseHas('panel_comments', ['parent_id' => $root->id, 'depth' => 2, 'locale' => 'en', 'location_id' => 'the-co-1']);
 
         $this->get("/admin/comments/{$root->id}")->assertOk()->assertSee('Trả lời')->assertSee('Xem trên trang');
         $this->get("/admin/comments/{$root->id}/edit")->assertOk();

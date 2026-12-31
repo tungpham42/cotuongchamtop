@@ -20,6 +20,12 @@
         <form method="GET" action="{{ route('admin.comments.index') }}" class="flex flex-wrap gap-2">
             <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="Nội dung, tên, email"
                    class="w-64 max-w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm">
+<select name="locale" aria-label="Ngôn ngữ" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
+                <option value="">Tất cả ngôn ngữ</option>
+                @foreach ($locales as $key => $label)
+                    <option value="{{ $key }}" @selected($filters['locale'] === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
             <select name="location" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm">
                 <option value="">Tất cả trang</option>
                 @foreach ($locations as $key => $label)
@@ -83,9 +89,10 @@
                                 <a href="{{ route('admin.comments.show', $comment) }}" class="text-slate-700 hover:text-indigo-700 break-words">{{ Str::limit($comment->body, 140) }}</a>
                             </td>
                             <td class="px-5 py-4 align-top">
-                                <a href="{{ route('admin.comments.index', ['location' => $comment->location, 'location_id' => $comment->location_id]) }}" class="text-indigo-700">
+                                <a href="{{ route('admin.comments.index', ['locale' => $comment->locale, 'location' => $comment->location, 'location_id' => $comment->location_id]) }}" class="text-indigo-700">
                                     {{ $locations[$comment->location] ?? $comment->location }}
                                 </a>
+                                <div class="text-xs font-semibold text-slate-500">{{ $locales[$comment->locale] ?? $comment->locale }}</div>
                                 @if ($comment->location_id !== '')
                                     <div class="text-xs text-slate-400">{{ Str::limit($comment->location_id, 30) }}</div>
                                 @endif

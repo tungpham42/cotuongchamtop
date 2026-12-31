@@ -10,13 +10,14 @@ class PanelComment extends Model
     /** Comment -> reply -> reply to a reply. */
     public const MAX_DEPTH = 3;
 
-    protected $fillable = ['location', 'location_id', 'user_id', 'parent_id', 'depth', 'body'];
+    protected $fillable = ['locale', 'location', 'location_id', 'user_id', 'parent_id', 'depth', 'body'];
 
     protected $casts = ['depth' => 'integer'];
 
-    public function scopeAt(Builder $query, string $location, string $locationId = ''): Builder
+    /** One thread: a page (and the item on it) in one language. */
+    public function scopeAt(Builder $query, string $locale, string $location, string $locationId = ''): Builder
     {
-        return $query->where('location', $location)->where('location_id', $locationId);
+        return $query->where('locale', $locale)->where('location', $location)->where('location_id', $locationId);
     }
 
     public function user()

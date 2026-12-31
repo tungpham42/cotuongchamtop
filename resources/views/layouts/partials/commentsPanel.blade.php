@@ -2,6 +2,7 @@
      @include('layouts.partials.commentsPanel', ['location' => 'ai.hardest'])
      @include('layouts.partials.commentsPanel', ['location' => 'puzzle.rating', 'locationId' => $puzzle->slug])
      Allowed locations: config/comments_panel.php
+     Every language of a page has its own thread (app()->getLocale()).
      Colours follow <html data-board-theme> and the artwork follows <html data-pieces-theme>
      (tokens: common/criticalCSS). --}}
 @php
@@ -10,6 +11,7 @@
     $registerUrl = route('comments-panel.login', $loginQuery + ['register' => 1], false);
 @endphp
 <section id="xq-comments" class="xqc w-100 px-3 my-4" data-comments-panel
+         data-locale="{{ app()->getLocale() }}"
          data-location="{{ $location }}"
          data-location-id="{{ $locationId ?? '' }}"
          data-url="{{ route('comments-panel.index', [], false) }}"
@@ -251,7 +253,7 @@
         var oldestId = null;
         var signedIn = root.dataset.auth === '1';
         var loginUrl = root.dataset.login;
-        var page = { location: root.dataset.location, location_id: root.dataset.locationId };
+        var page = { locale: root.dataset.locale, location: root.dataset.location, location_id: root.dataset.locationId };
 
         function say(message) { status.textContent = message || ''; }
 
