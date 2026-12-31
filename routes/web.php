@@ -1831,19 +1831,3 @@ foreach (config('locales.supported', []) as $locale) {
         return view($page['view'], localized_page_data('room.list', $locale, $data));
     })->middleware("locale:{$locale}");
 }
-
-/*
-|--------------------------------------------------------------------------
-| Player comments panel (logged-in players only)
-|--------------------------------------------------------------------------
-| The third throttle argument keeps each limit in its own counter.
-*/
-Route::middleware('auth')
-    ->prefix('player-comments')
-    ->name('player-comments.')
-    ->controller(\App\Http\Controllers\PlayerCommentController::class)
-    ->group(function () {
-        Route::get('/', 'index')->middleware('throttle:60,1,pc-read')->name('index');
-        Route::post('/', 'store')->middleware('throttle:10,1,pc-write')->name('store');
-        Route::post('{comment}/reaction', 'react')->middleware('throttle:60,1,pc-react')->whereNumber('comment')->name('react');
-    });
