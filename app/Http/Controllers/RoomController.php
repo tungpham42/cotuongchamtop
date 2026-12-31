@@ -103,7 +103,8 @@ class RoomController extends Controller
     /**
      * Narrow the lobby query to one table and one variant.
      *
-     *  scope   public  - casual rooms (no host account) without a password
+     *  scope   public  - casual rooms (no host account) without a password,
+     *                    excluding tournament rooms (tournament_id set)
      *          private - casual rooms (no host account) protected by a password
      *          auth    - ranked rooms created by a logged-in player (host_id set)
      *  variant standard - normal xiangqi
@@ -117,6 +118,8 @@ class RoomController extends Controller
         switch ($scope) {
             case self::LIST_SCOPE_PUBLIC:
                 $query->whereNull('host_id')
+                      // Bracket slots still waiting for players have no host either.
+                      ->whereNull('tournament_id')
                       ->where(fn ($q) => $q->whereNull('pass')->orWhere('pass', ''));
                 break;
             case self::LIST_SCOPE_PRIVATE:
