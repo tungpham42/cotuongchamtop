@@ -37,7 +37,7 @@ use App\Actions\User\GetUserQueriesAction;
 use App\Actions\Puzzle\GetPuzzleQueriesAction;
 use App\Actions\User\GetUserStatsAction;
 use Illuminate\Http\Request;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use DefectiveCode\QrCode\Laravel\Facades\QrCode;
 use Spatie\Sitemap\SitemapGenerator;
 use Spatie\Sitemap\Sitemap;
 use Illuminate\Support\Facades\Cache;

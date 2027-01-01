@@ -163,7 +163,6 @@ return [
         Illuminate\View\ViewServiceProvider::class,
         Yajra\DataTables\DataTablesServiceProvider::class,
         Creativeorange\Gravatar\GravatarServiceProvider::class,
-        Vrkansagara\LaraOutPress\ServiceProvider::class,
         /*
          * Package Service Providers...
          */
