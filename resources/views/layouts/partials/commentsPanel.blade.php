@@ -17,12 +17,12 @@
          data-url="{{ route('comments-panel.index', [], false) }}"
          data-auth="{{ auth()->check() ? 1 : 0 }}"
          @auth data-token="{{ csrf_token() }}" @else data-login="{{ $loginUrl }}" @endauth
-         aria-label="{{ __('Bình luận kỳ thủ') }}">
+         aria-label="{{ __('Góc bình luận') }}">
     <div class="xqc__box">
         <header class="xqc__banner">
             <span class="xqc__piece xqc__piece--red" aria-hidden="true"></span>
             <div class="xqc__heading">
-                <h2 class="xqc__title">{{ __('Bình luận kỳ thủ') }} <span class="xqc__total"></span></h2>
+                <h2 class="xqc__title">{{ __('Góc bình luận') }} <span class="xqc__total"></span></h2>
                 <p class="xqc__sub">{{ __('Góp một nước cờ vào cuộc bàn luận') }}</p>
             </div>
             <span class="xqc__piece xqc__piece--black" aria-hidden="true"></span>
