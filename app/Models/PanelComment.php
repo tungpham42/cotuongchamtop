@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class PanelComment extends Model
 {
     /** Comment -> reply -> reply to a reply. */
-    public const MAX_DEPTH = 3;
+    public const MAX_DEPTH = 5;
 
     protected $fillable = ['locale', 'location', 'location_id', 'user_id', 'parent_id', 'depth', 'body'];
 
